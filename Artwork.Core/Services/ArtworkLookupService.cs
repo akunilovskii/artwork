@@ -1,23 +1,23 @@
 using System.Text.Json;
-using System.Linq;
 
 namespace Artwork.Services;
 
-public interface IItunesService
+public interface IArtworkLookupService
 {
-    Task<string> SearchForCoverArtAsync(string artist, string title);
+    Task<string?> SearchForCoverArtAsync(string artist, string title);
 }
 
-public class ItunesService : IItunesService
+// Formerly ItunesService. Uses Apple iTunes Search API to resolve album artwork.
+public class ArtworkLookupService : IArtworkLookupService
 {
     private readonly HttpClient httpClient;
 
-    public ItunesService(HttpClient httpClient)
+    public ArtworkLookupService(HttpClient httpClient)
     {
         this.httpClient = httpClient;
     }
 
-    public async Task<string> SearchForCoverArtAsync(string artist, string title)
+    public async Task<string?> SearchForCoverArtAsync(string artist, string title)
     {
         try
         {
@@ -26,8 +26,8 @@ public class ItunesService : IItunesService
             var response = await httpClient.GetStringAsync(url);
             using var doc = JsonDocument.Parse(response);
             var root = doc.RootElement;
-            
-            if (!root.TryGetProperty("results", out var results)) 
+
+            if (!root.TryGetProperty("results", out var results))
                 return null;
 
             foreach (var result in results.EnumerateArray())
@@ -51,16 +51,16 @@ public class ItunesService : IItunesService
 
     private static bool IsMatchingTrack(JsonElement result, string artist, string title)
     {
-        var resultArtist = result.GetProperty("artistName").GetString() ?? "";
-        var resultTrack = result.GetProperty("trackName").GetString() ?? "";
+        var resultArtist = result.TryGetProperty("artistName", out var an) ? (an.GetString() ?? string.Empty) : string.Empty;
+        var resultTrack = result.TryGetProperty("trackName", out var tn) ? (tn.GetString() ?? string.Empty) : string.Empty;
 
-        return Normalize(resultArtist).Contains(Normalize(artist)) && 
+        return Normalize(resultArtist).Contains(Normalize(artist)) &&
                Normalize(resultTrack).Contains(Normalize(title));
     }
 
-    private static string GetArtworkUrl(JsonElement result)
+    private static string? GetArtworkUrl(JsonElement result)
     {
-        if (result.ValueKind == JsonValueKind.Undefined || 
+        if (result.ValueKind == JsonValueKind.Undefined ||
             !result.TryGetProperty("artworkUrl100", out var artwork))
             return null;
 
@@ -68,8 +68,8 @@ public class ItunesService : IItunesService
         return string.IsNullOrEmpty(url) ? null : url.Replace("100x100bb.jpg", "600x600bb.jpg");
     }
 
-    private static string Normalize(string input) => 
-        new string(input.ToLowerInvariant()
+    private static string Normalize(string input) =>
+        new string((input ?? string.Empty).ToLowerInvariant()
             .Where(c => !char.IsPunctuation(c) && !char.IsWhiteSpace(c))
             .ToArray());
 }

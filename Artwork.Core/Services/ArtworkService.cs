@@ -1,23 +1,19 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Runtime.Versioning;
 using TagLib;
 
-namespace Artwork.Services;
+namespace Artwork.Core.Services;
 
 public interface IArtworkService
 {
     Task DownloadAndEmbedArtworkAsync(string coverUrl, string filePath, int size = 500, int quality = 70);
 }
 
-public class ArtworkService : IArtworkService
+public class ArtworkService(HttpClient httpClient) : IArtworkService
 {
-    private readonly HttpClient httpClient;
-
-    public ArtworkService(HttpClient httpClient)
-    {
-        this.httpClient = httpClient;
-    }
+    private readonly HttpClient httpClient = httpClient;
 
     public async Task DownloadAndEmbedArtworkAsync(string coverUrl, string filePath, int size = 500, int quality = 70)
     {
@@ -28,7 +24,8 @@ public class ArtworkService : IArtworkService
         await EmbedArtworkAsync(filePath, imageBytes);
     }
 
-    private async Task<byte[]> DownloadAndProcessImageAsync(string coverUrl, int size, int quality)
+    [SupportedOSPlatform("windows6.1")]
+    private async Task<byte[]?> DownloadAndProcessImageAsync(string coverUrl, int size, int quality)
     {
         var response = await httpClient.GetAsync(coverUrl);
         if (!response.IsSuccessStatusCode)
@@ -57,16 +54,17 @@ public class ArtworkService : IArtworkService
         return output.ToArray();
     }
 
-    private async Task EmbedArtworkAsync(string filePath, byte[] imageBytes)
+    [SupportedOSPlatform("windows6.1")]
+    private static async Task EmbedArtworkAsync(string filePath, byte[] imageBytes)
     {
         var file = TagLib.File.Create(filePath);
-        var picture = new Picture(new TagLib.ByteVector(imageBytes))
+        var picture = new Picture([..imageBytes])
         {
             Type = PictureType.FrontCover,
             MimeType = "image/jpeg"
         };
         
-        file.Tag.Pictures = new IPicture[] { picture };
+        file.Tag.Pictures = [ picture ];
         await Task.Run(() => file.Save());
     }
 }

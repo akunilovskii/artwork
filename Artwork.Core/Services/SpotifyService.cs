@@ -10,6 +10,8 @@ public interface ISpotifyService
     Task AddUrisToPlaylistAsync(IEnumerable<string> uris, Action<int, int>? onBatchProgress = null);
     Task<HashSet<string>> GetPlaylistTrackUrisAsync();
     Task<string?> FindTrackUriAsync(string artist, string title);
+    Task<(string? uri, string name, string artist)?> FindTrackAsync(string artist, string title);
+    Task<List<(string id, string name)>> GetUserPlaylistsAsync();
 }
 
 public class SpotifyService : ISpotifyService
@@ -107,37 +109,86 @@ public class SpotifyService : ISpotifyService
 
     public async Task<string?> FindTrackUriAsync(string artist, string title)
     {
+        var result = await FindTrackAsync(artist, title);
+        return result?.uri;
+    }
+
+    public async Task<(string? uri, string name, string artist)?> FindTrackAsync(string artist, string title)
+    {
         await EnsureAccessTokenAsync();
         var query = Uri.EscapeDataString($"track:{title} artist:{artist}");
         var url = $"https://api.spotify.com/v1/search?type=track&limit=5&q={query}";
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
         var resp = await _http.SendAsync(req);
-        if (!resp.IsSuccessStatusCode)
+      if (!resp.IsSuccessStatusCode)
             return null;
         using var stream = await resp.Content.ReadAsStreamAsync();
         using var doc = await JsonDocument.ParseAsync(stream);
         if (!doc.RootElement.TryGetProperty("tracks", out var tracks) ||
-            !tracks.TryGetProperty("items", out var items))
-            return null;
+       !tracks.TryGetProperty("items", out var items))
+ return null;
 
         foreach (var item in items.EnumerateArray())
-        {
+  {
             var name = item.GetProperty("name").GetString() ?? string.Empty;
-            var artists = item.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
-            if (IsLooseMatch(artist, string.Join(" ", artists)) && IsLooseMatch(title, name))
-            {
-                var uri = item.GetProperty("uri").GetString();
-                if (!string.IsNullOrEmpty(uri))
-                    return uri;
-            }
+var artists = item.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
+        var artistsJoined = string.Join(" ", artists);
+         if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
+        {
+     var uri = item.GetProperty("uri").GetString();
+          return (uri, name, artistsJoined);
+   }
         }
 
         // fallback to first item
         var first = items.EnumerateArray().FirstOrDefault();
-        if (first.ValueKind != JsonValueKind.Undefined && first.TryGetProperty("uri", out var u))
-            return u.GetString();
-        return null;
+     if (first.ValueKind != JsonValueKind.Undefined)
+        {
+    var name = first.GetProperty("name").GetString() ?? string.Empty;
+            var artists = first.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
+ var uri = first.TryGetProperty("uri", out var u) ? u.GetString() : null;
+            return (uri, name, string.Join(" ", artists));
+        }
+   return null;
+    }
+
+    public async Task<List<(string id, string name)>> GetUserPlaylistsAsync()
+    {
+   await EnsureAccessTokenAsync();
+        var playlists = new List<(string id, string name)>();
+      var url = "https://api.spotify.com/v1/me/playlists?limit=50";
+      
+        while (!string.IsNullOrEmpty(url))
+  {
+    using var req = new HttpRequestMessage(HttpMethod.Get, url);
+    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        var resp = await _http.SendAsync(req);
+        resp.EnsureSuccessStatusCode();
+         
+            using var stream = await resp.Content.ReadAsStreamAsync();
+         using var doc = await JsonDocument.ParseAsync(stream);
+            var root = doc.RootElement;
+            
+  if (root.TryGetProperty("items", out var items))
+          {
+      foreach (var item in items.EnumerateArray())
+  {
+         var id = item.GetProperty("id").GetString();
+        var name = item.GetProperty("name").GetString();
+           if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(name))
+              {
+      playlists.Add((id, name));
+    }
+   }
+  }
+        
+    url = root.TryGetProperty("next", out var next) && next.ValueKind == JsonValueKind.String 
+ ? next.GetString() 
+        : null;
+        }
+        
+        return playlists;
     }
 
     private static bool IsLooseMatch(string expected, string actual)

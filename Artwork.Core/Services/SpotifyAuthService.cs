@@ -2,25 +2,19 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using Artwork.Configuration;
+using Artwork.Core.Configuration;
 
-namespace Artwork.Services;
+namespace Artwork.Core.Services;
 
 public interface ISpotifyAuthService
 {
     Task<string> AcquireRefreshTokenAsync();
 }
 
-public class SpotifyAuthService : ISpotifyAuthService
+public class SpotifyAuthService(HttpClient http, AppSettings settings) : ISpotifyAuthService
 {
-    private readonly HttpClient _http;
-    private readonly AppSettings _settings;
-
-    public SpotifyAuthService(HttpClient http, AppSettings settings)
-    {
-        _http = http;
-        _settings = settings;
-    }
+    private readonly HttpClient _http = http;
+    private readonly AppSettings _settings = settings;
 
     public async Task<string> AcquireRefreshTokenAsync()
     {
@@ -72,10 +66,7 @@ public class SpotifyAuthService : ISpotifyAuthService
         listener.Start();
 
         using var cts = new CancellationTokenSource(timeout);
-        var ctxTask = listener.GetContextAsync();
-        using var reg = cts.Token.Register(() => ((IAsyncResult)ctxTask).AsyncWaitHandle.Close());
-
-        var ctx = await ctxTask;
+        var ctx = await listener.GetContextAsync().WaitAsync(cts.Token);
         var request = ctx.Request;
         var code = request.QueryString["code"] ?? string.Empty;
         var state = request.QueryString["state"] ?? string.Empty;
@@ -84,7 +75,7 @@ public class SpotifyAuthService : ISpotifyAuthService
         var buffer = Encoding.UTF8.GetBytes(responseHtml);
         ctx.Response.ContentLength64 = buffer.Length;
         ctx.Response.ContentType = "text/html; charset=utf-8";
-        await ctx.Response.OutputStream.WriteAsync(buffer, 0, buffer.Length);
+        await ctx.Response.OutputStream.WriteAsync(buffer.AsMemory(), cts.Token);
         ctx.Response.OutputStream.Close();
         listener.Stop();
 
