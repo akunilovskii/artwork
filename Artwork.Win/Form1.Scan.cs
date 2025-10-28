@@ -35,8 +35,10 @@ public partial class Form1
         _scanRunning = true;
         SetButtonSoftDisabled(btnScanStart, true);
         SetButtonSoftDisabled(btnScanReportOnly, true);
-        progressScan.Value = 0;
-        progressScan.Refresh();
+
+        // Ensure the progress control exists before using it
+        EnsureProgressScanExists();
+        SetProgressSafe(0);
 
         // Clear the progress label
         lblScanProgress.Text = "";
@@ -234,8 +236,8 @@ public partial class Form1
             UpdateProgressBar(processed, totalFiles);
         }
 
-        progressScan.Value = 100;
-        progressScan.Refresh();
+        // Safely set progress to 100 if control exists
+        SetProgressSafe(100);
 
         // Show persistent summary message
         lblScanProgress.Text = $"Found {filesNeedingWork} out of {totalFiles} files missing tags or artwork";
@@ -358,8 +360,8 @@ public partial class Form1
             UpdateProgressBar(processed, totalFiles);
         }
 
-        progressScan.Value = 100;
-        progressScan.Refresh();
+        // Safely set progress to 100 if control exists
+        SetProgressSafe(100);
 
         // Show persistent summary message
         lblScanProgress.Text = $"Processed {successCount} out of {totalFiles} files to update tags and artwork";
@@ -385,7 +387,7 @@ public partial class Form1
         {
             // Calculate percentage correctly
             int percentage = (int)((double)processed / total * 100);
-            progressScan.Value = Math.Min(percentage, 100);
+            SetProgressSafe(Math.Min(percentage, 100));
 
             // Force UI update periodically to keep responsive
             if (processed % 3 == 0)
@@ -427,5 +429,56 @@ public partial class Form1
             }
         }
         return true;
+    }
+
+    // Ensure the progressScan control exists and is added to the scan layout
+    private void EnsureProgressScanExists()
+    {
+        if (progressScan != null) return;
+
+        // Create control with same sizing as other progress bars
+        progressScan = new SegmentedProgressBar
+        {
+            Dock = DockStyle.Top,
+            Height = 39,
+            Margin = new Padding(0, 0, 0, 16)
+        };
+
+        try
+        {
+            // Place into the reserved cell (column0, row3) of the scan TableLayoutPanel
+            if (tableLayoutPanelScanMain != null)
+            {
+                // Avoid adding duplicate controls
+                if (!tableLayoutPanelScanMain.Controls.Contains(progressScan))
+                {
+                    tableLayoutPanelScanMain.Controls.Add(progressScan, 0, 3);
+                }
+            }
+            else
+            {
+                // Fallback: add to panelScan if layout not available
+                panelScan?.Controls.Add(progressScan);
+            }
+        }
+        catch
+        {
+            // Swallow exceptions during UI init to avoid crashing - methods using progress are defensive
+        }
+    }
+
+    // Centralized safe progress setter to avoid NREs and clamp values
+    private void SetProgressSafe(int value)
+    {
+        if (progressScan == null) return;
+        try
+        {
+            progressScan.Value = Math.Clamp(value, 0, 100);
+            progressScan.Refresh();
+        }
+        catch
+        {
+            // Ignore any unexpected exceptions updating UI
+        }
     }
 }

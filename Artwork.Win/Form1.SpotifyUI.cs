@@ -84,6 +84,12 @@ public partial class Form1
 
         spotifyMainLayout.Controls.Add(playlistLayout, 0, rowIndex++);
 
+        // Ensure progressSpotify exists (custom control may not be instantiated by designer)
+        if (progressSpotify == null)
+        {
+            progressSpotify = new SegmentedProgressBar();
+        }
+
         // Row 2: Progress Bar
         progressSpotify.Dock = DockStyle.Top;
         progressSpotify.Height = 39;
