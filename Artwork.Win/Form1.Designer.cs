@@ -546,6 +546,15 @@ partial class Form1
         tableLayoutPanelScanMain.Controls.Add(tableLayoutPanelScanInputs, 0, 0);
         tableLayoutPanelScanMain.Controls.Add(tableLayoutPanelScanButtons, 0, 1);
         tableLayoutPanelScanMain.Controls.Add(lblScanProgress, 0, 2);
+        // Ensure the progress control exists at initialization so it's visible on app launch.
+        progressScan = new SegmentedProgressBar();
+        progressScan.Dock = DockStyle.Fill;
+        progressScan.Margin = new Padding(24,0,24,0);
+        progressScan.Name = "progressScan";
+        progressScan.Size = new Size(1852,39);
+        progressScan.TabIndex =3;
+        // Add the progress control into the reserved row (row index3) of the scan layout
+        tableLayoutPanelScanMain.Controls.Add(progressScan,0,3);
         tableLayoutPanelScanMain.Controls.Add(gridScanLog, 0, 4);
         tableLayoutPanelScanMain.Dock = DockStyle.Fill;
         tableLayoutPanelScanMain.Location = new Point(24, 24);
@@ -712,13 +721,13 @@ partial class Form1
         // 
         lblScanProgress.AutoSize = true;
         lblScanProgress.Dock = DockStyle.Fill;
-        lblScanProgress.Font = new Font("Segoe UI", 9F);
-        lblScanProgress.ForeColor = Color.FromArgb(60, 60, 60);
-        lblScanProgress.Location = new Point(24, 275);
-        lblScanProgress.Margin = new Padding(24, 16, 24, 4);
+        lblScanProgress.Font = new Font("Segoe UI",9F);
+        lblScanProgress.ForeColor = Color.FromArgb(60,60,60);
+        lblScanProgress.Location = new Point(24,275);
+        lblScanProgress.Margin = new Padding(24,16,24,4);
         lblScanProgress.Name = "lblScanProgress";
-        lblScanProgress.Size = new Size(1852, 32);
-        lblScanProgress.TabIndex = 2;
+        lblScanProgress.Size = new Size(1852,32);
+        lblScanProgress.TabIndex =2;
         lblScanProgress.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // gridScanLog
@@ -736,11 +745,11 @@ partial class Form1
         gridScanLog.Name = "gridScanLog";
         gridScanLog.ReadOnly = true;
         gridScanLog.RowHeadersVisible = false;
-        gridScanLog.RowHeadersWidth = 51;
-        gridScanLog.RowTemplate.Height = 32;
+        gridScanLog.RowHeadersWidth =51;
+        gridScanLog.RowTemplate.Height =32;
         gridScanLog.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        gridScanLog.Size = new Size(1852, 1);
-        gridScanLog.TabIndex = 4;
+        gridScanLog.Size = new Size(1852,1);
+        gridScanLog.TabIndex =4;
         // 
         // tableLayoutPanelMain
         // 
