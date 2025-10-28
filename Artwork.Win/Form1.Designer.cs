@@ -100,7 +100,6 @@ partial class Form1
         btnSpotifyDiscover = new Button();
         chkSelectAll = new CheckBox();
         gridSpotify = new DataGridView();
-        progressSpotify = new SegmentedProgressBar();
         lblSpotifyInfo = new Label();
         cmbSpotifyPlaylist = new ComboBox();
         lblSpotifyPlaylist = new Label();
@@ -117,7 +116,6 @@ partial class Form1
         btnScanReportOnly = new Button();
         btnScanStart = new Button();
         lblScanProgress = new Label();
-        progressScan = new SegmentedProgressBar();
         gridScanLog = new DataGridView();
         tableLayoutPanelMain = new TableLayoutPanel();
         content = new Panel();
@@ -422,7 +420,6 @@ partial class Form1
         panelSpotify.Controls.Add(btnSpotifyDiscover);
         panelSpotify.Controls.Add(chkSelectAll);
         panelSpotify.Controls.Add(gridSpotify);
-        panelSpotify.Controls.Add(progressSpotify);
         panelSpotify.Controls.Add(lblSpotifyInfo);
         panelSpotify.Controls.Add(cmbSpotifyPlaylist);
         panelSpotify.Controls.Add(lblSpotifyPlaylist);
@@ -493,15 +490,6 @@ partial class Form1
         gridSpotify.Size = new Size(1900, 0);
         gridSpotify.TabIndex = 3;
         // 
-        // progressSpotify
-        // 
-        progressSpotify.Dock = DockStyle.Bottom;
-        progressSpotify.Location = new Point(24, -38);
-        progressSpotify.Margin = new Padding(5);
-        progressSpotify.Name = "progressSpotify";
-        progressSpotify.Size = new Size(1900, 32);
-        progressSpotify.TabIndex = 4;
-        // 
         // lblSpotifyInfo
         // 
         lblSpotifyInfo.Dock = DockStyle.Fill;
@@ -558,7 +546,6 @@ partial class Form1
         tableLayoutPanelScanMain.Controls.Add(tableLayoutPanelScanInputs, 0, 0);
         tableLayoutPanelScanMain.Controls.Add(tableLayoutPanelScanButtons, 0, 1);
         tableLayoutPanelScanMain.Controls.Add(lblScanProgress, 0, 2);
-        tableLayoutPanelScanMain.Controls.Add(progressScan, 0, 3);
         tableLayoutPanelScanMain.Controls.Add(gridScanLog, 0, 4);
         tableLayoutPanelScanMain.Dock = DockStyle.Fill;
         tableLayoutPanelScanMain.Location = new Point(24, 24);
@@ -594,7 +581,7 @@ partial class Form1
         tableLayoutPanelScanInputs.RowStyles.Add(new RowStyle());
         tableLayoutPanelScanInputs.RowStyles.Add(new RowStyle());
         tableLayoutPanelScanInputs.RowStyles.Add(new RowStyle());
-        tableLayoutPanelScanInputs.Size = new Size(1900, 185);
+        tableLayoutPanelScanInputs.Size = new Size(1900, 183);
         tableLayoutPanelScanInputs.TabIndex = 0;
         // 
         // lblMusicFolder
@@ -653,7 +640,7 @@ partial class Form1
         lblScanAlbum.AutoSize = true;
         lblScanAlbum.Font = new Font("Segoe UI", 10F);
         lblScanAlbum.ForeColor = Color.FromArgb(60, 60, 60);
-        lblScanAlbum.Location = new Point(24, 139);
+        lblScanAlbum.Location = new Point(24, 138);
         lblScanAlbum.Margin = new Padding(0, 8, 16, 8);
         lblScanAlbum.Name = "lblScanAlbum";
         lblScanAlbum.Size = new Size(174, 37);
@@ -680,7 +667,7 @@ partial class Form1
         tableLayoutPanelScanButtons.Controls.Add(btnScanReportOnly, 0, 0);
         tableLayoutPanelScanButtons.Controls.Add(btnScanStart, 1, 0);
         tableLayoutPanelScanButtons.Dock = DockStyle.Fill;
-        tableLayoutPanelScanButtons.Location = new Point(0, 201);
+        tableLayoutPanelScanButtons.Location = new Point(0, 199);
         tableLayoutPanelScanButtons.Margin = new Padding(0, 16, 0, 0);
         tableLayoutPanelScanButtons.Name = "tableLayoutPanelScanButtons";
         tableLayoutPanelScanButtons.Padding = new Padding(24, 0, 24, 0);
@@ -727,21 +714,12 @@ partial class Form1
         lblScanProgress.Dock = DockStyle.Fill;
         lblScanProgress.Font = new Font("Segoe UI", 9F);
         lblScanProgress.ForeColor = Color.FromArgb(60, 60, 60);
-        lblScanProgress.Location = new Point(24, 277);
+        lblScanProgress.Location = new Point(24, 275);
         lblScanProgress.Margin = new Padding(24, 16, 24, 4);
         lblScanProgress.Name = "lblScanProgress";
         lblScanProgress.Size = new Size(1852, 32);
         lblScanProgress.TabIndex = 2;
         lblScanProgress.TextAlign = ContentAlignment.MiddleLeft;
-        // 
-        // progressScan
-        // 
-        progressScan.Dock = DockStyle.Fill;
-        progressScan.Location = new Point(24, 313);
-        progressScan.Margin = new Padding(24, 0, 24, 0);
-        progressScan.Name = "progressScan";
-        progressScan.Size = new Size(1852, 39);
-        progressScan.TabIndex = 3;
         // 
         // gridScanLog
         // 
@@ -752,7 +730,7 @@ partial class Form1
         gridScanLog.BackgroundColor = Color.White;
         gridScanLog.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         gridScanLog.Dock = DockStyle.Fill;
-        gridScanLog.Location = new Point(24, 368);
+        gridScanLog.Location = new Point(24, 366);
         gridScanLog.Margin = new Padding(24, 16, 24, 24);
         gridScanLog.MultiSelect = false;
         gridScanLog.Name = "gridScanLog";

@@ -4,7 +4,7 @@ This document provides guidance for contributing to the Artwork project, ensurin
 
 ## Project Overview
 
-Artwork is a .NET 9 WinForms application designed to manage music library metadata, specifically album artwork. It features a main UI project (`Artwork.Win`) and a separate class library for core business logic (`Artwork.Core`). The application interacts with external services like Spotify.
+Artwork is a .NET10 WinForms application designed to manage music library metadata, specifically album artwork. It features a main UI project (`Artwork.Win`) and a separate class library for core business logic (`Artwork.Core`). The application interacts with external services like Spotify.
 
 ## Key Architectural Patterns
 
