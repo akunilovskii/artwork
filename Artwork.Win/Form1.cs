@@ -48,6 +48,9 @@ public partial class Form1 : Form
         // Build the Spotify UI layout
         BuildSpotifyUI();
 
+        // Apply centralized styling for Scan buttons
+        ApplyScanButtonStyles();
+
         // Configure the scan log DataGridView (already created by InitializeComponent)
         ConfigureScanGrid();
 

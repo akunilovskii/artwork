@@ -33,7 +33,7 @@ public partial class Form1
             MusicFolder = musicFolder,
             ArtworkSize = (int)numArtworkSize.Value,
             JpegQuality = (int)numJpegQuality.Value,
-            DefaultPlaylist = playlistName,
+            SpotifyPlaylistName = playlistName,
             AlbumName = txtScanAlbum.Text,
             FilenamePattern = txtScanPattern.Text,
             SpotifyEnabled = chkEnableSpotify.Checked,
@@ -59,7 +59,7 @@ public partial class Form1
         currentSettings.MusicFolder = newSettings.MusicFolder;
         currentSettings.ArtworkSize = newSettings.ArtworkSize;
         currentSettings.JpegQuality = newSettings.JpegQuality;
-        currentSettings.DefaultPlaylist = newSettings.DefaultPlaylist;
+        currentSettings.SpotifyPlaylistName = newSettings.SpotifyPlaylistName;
         currentSettings.AlbumName = newSettings.AlbumName;
         currentSettings.FilenamePattern = newSettings.FilenamePattern;
         currentSettings.SpotifyEnabled = newSettings.SpotifyEnabled;

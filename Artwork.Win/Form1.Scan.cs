@@ -9,6 +9,7 @@ public partial class Form1
 {
     private async void BtnScanStart_Click(object? sender, EventArgs e)
     {
+        if (_scanRunning) return;
         if (!ValidateSettings(out var err))
         {
             MessageBox.Show(this, err, "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -20,6 +21,7 @@ public partial class Form1
     // Scan report-only
     private async void BtnScanReportOnly_Click(object? sender, EventArgs e)
     {
+        if (_scanRunning) return;
         if (!ValidateSettings(out var err))
         {
             MessageBox.Show(this, err, "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -30,8 +32,9 @@ public partial class Form1
 
     private async Task RunScanAsync(bool embedArtwork)
     {
-        btnScanStart.Enabled = false;
-        btnScanReportOnly.Enabled = false;
+        _scanRunning = true;
+        SetButtonSoftDisabled(btnScanStart, true);
+        SetButtonSoftDisabled(btnScanReportOnly, true);
         progressScan.Value = 0;
         progressScan.Refresh();
 
@@ -54,33 +57,34 @@ public partial class Form1
             var metadata = _services.GetRequiredService<ITrackMetadataService>();
             var lookup = _services.GetRequiredService<IArtworkLookupService>();
             var artwork = _services.GetRequiredService<IArtworkService>();
-            var report = _services.GetRequiredService<IReportService>();
-
-            await report.InitializeReportAsync();
 
             // If embedding and we have existing results, process only those files
             if (embedArtwork && hasExistingResults)
             {
-                await ProcessExistingResultsAsync(settings, metadata, lookup, artwork, report);
+                await ProcessExistingResultsAsync(settings, metadata, lookup, artwork);
             }
             else
             {
                 // Full scan of all files
-                await PerformFullScanAsync(embedArtwork, settings, metadata, lookup, artwork, report);
+                await PerformFullScanAsync(embedArtwork, settings, metadata, lookup, artwork);
             }
-
-            await report.FinalizeReportAsync();
         }
         finally
         {
+            _scanRunning = false;
+            // Restore visual state and enabled state based on directory validity
+            SetButtonSoftDisabled(btnScanStart, false);
+            SetButtonSoftDisabled(btnScanReportOnly, false);
             btnScanStart.Enabled = _directoryValid;
             btnScanReportOnly.Enabled = _directoryValid;
+            ApplyVisualState(btnScanStart);
+            ApplyVisualState(btnScanReportOnly);
         }
     }
 
     private async Task PerformFullScanAsync(bool embedArtwork, AppSettings settings,
         ITrackMetadataService metadata, IArtworkLookupService lookup,
-          IArtworkService artwork, IReportService report)
+          IArtworkService artwork)
     {
         var mp3Files = Directory.GetFiles(txtMusicFolder.Text, "*.mp3", SearchOption.AllDirectories);
         int totalFiles = mp3Files.Length;
@@ -133,7 +137,6 @@ public partial class Form1
 
                 if (!track.HasValidMetadata)
                 {
-                    await report.AddErrorEntryAsync(filePath, "missing artist/title info");
                     artworkStatus = "N/A";
 
                     if (existingRowIndex >= 0)
@@ -157,7 +160,6 @@ public partial class Form1
                 var coverUrl = await lookup.SearchForCoverArtAsync(track.Artist, track.Title);
                 if (string.IsNullOrWhiteSpace(coverUrl))
                 {
-                    await report.AddMissingArtworkEntryAsync(track.Artist, track.Title);
                     artworkStatus = "Not found";
 
                     if (existingRowIndex >= 0)
@@ -215,7 +217,6 @@ public partial class Form1
             catch (Exception ex)
             {
                 filesNeedingWork++;
-                await report.AddErrorEntryAsync(filePath, ex.Message);
                 string artworkStatus = $"Error: {ex.Message}";
 
                 int existingRowIndex = FindScanLogEntry(fileName);
@@ -243,7 +244,7 @@ public partial class Form1
 
     private async Task ProcessExistingResultsAsync(AppSettings settings,
       ITrackMetadataService metadata, IArtworkLookupService lookup,
-        IArtworkService artwork, IReportService report)
+        IArtworkService artwork)
     {
         int totalFiles = gridScanLog.Rows.Count;
         int processed = 0;
@@ -304,7 +305,6 @@ public partial class Form1
                     coverUrl = await lookup.SearchForCoverArtAsync(track.Artist, track.Title);
                     if (string.IsNullOrWhiteSpace(coverUrl))
                     {
-                        await report.AddMissingArtworkEntryAsync(track.Artist, track.Title);
                         row.Cells["Artwork"].Value = "Not found";
 
                         // Still update tags even if artwork not found
@@ -351,7 +351,6 @@ public partial class Form1
             }
             catch (Exception ex)
             {
-                await report.AddErrorEntryAsync(fileName, ex.Message);
                 row.Cells["Artwork"].Value = $"Error: {ex.Message}";
             }
 

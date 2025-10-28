@@ -11,6 +11,7 @@ public interface ISpotifyService
     Task<HashSet<string>> GetPlaylistTrackUrisAsync();
     Task<string?> FindTrackUriAsync(string artist, string title);
     Task<(string? uri, string name, string artist)?> FindTrackAsync(string artist, string title);
+    Task<string?> FindTrackArtworkUrlAsync(string artist, string title);
     Task<List<(string id, string name)>> GetUserPlaylistsAsync();
 }
 
@@ -115,79 +116,202 @@ public class SpotifyService : ISpotifyService
 
     public async Task<(string? uri, string name, string artist)?> FindTrackAsync(string artist, string title)
     {
+        var (result, foundGoodMatch) = await SearchTrackAsync(artist, title);
+
+        // If no result found OR no good match found, and artist contains "feat.", retry with ", " instead
+        if ((result == null || !foundGoodMatch) && artist.Contains(" feat. ", StringComparison.OrdinalIgnoreCase))
+        {
+            var modifiedArtist = artist.Replace(" feat. ", ", ", StringComparison.OrdinalIgnoreCase);
+            var (retryResult, retryFoundGoodMatch) = await SearchTrackAsync(modifiedArtist, title);
+
+            // Use retry result if it's better (has a result or is a good match)
+            if (retryResult != null && (result == null || retryFoundGoodMatch))
+            {
+                return retryResult;
+            }
+        }
+
+        return result;
+    }
+
+    private async Task<((string? uri, string name, string artist)? result, bool foundGoodMatch)> SearchTrackAsync(string artist, string title)
+    {
         await EnsureAccessTokenAsync();
         var query = Uri.EscapeDataString($"track:{title} artist:{artist}");
         var url = $"https://api.spotify.com/v1/search?type=track&limit=5&q={query}";
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
         var resp = await _http.SendAsync(req);
-      if (!resp.IsSuccessStatusCode)
-            return null;
+        if (!resp.IsSuccessStatusCode)
+            return (null, false);
+
         using var stream = await resp.Content.ReadAsStreamAsync();
         using var doc = await JsonDocument.ParseAsync(stream);
         if (!doc.RootElement.TryGetProperty("tracks", out var tracks) ||
-       !tracks.TryGetProperty("items", out var items))
- return null;
+                !tracks.TryGetProperty("items", out var items))
+            return (null, false);
 
-        foreach (var item in items.EnumerateArray())
-  {
+        // Check if items array is empty (no results)
+        var itemsArray = items.EnumerateArray().ToList();
+        if (itemsArray.Count == 0)
+            return (null, false);
+
+        // Try to find a good match
+        foreach (var item in itemsArray)
+        {
             var name = item.GetProperty("name").GetString() ?? string.Empty;
-var artists = item.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
-        var artistsJoined = string.Join(" ", artists);
-         if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
-        {
-     var uri = item.GetProperty("uri").GetString();
-          return (uri, name, artistsJoined);
-   }
+            var artists = item.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
+            var artistsJoined = string.Join(" ", artists);
+            if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
+            {
+                var uri = item.GetProperty("uri").GetString();
+                return ((uri, name, artistsJoined), true);
+            }
         }
 
-        // fallback to first item
-        var first = items.EnumerateArray().FirstOrDefault();
-     if (first.ValueKind != JsonValueKind.Undefined)
+        // Fallback to first item (we know at least one exists from the count check)
+        var first = itemsArray[0];
+        var firstName = first.GetProperty("name").GetString() ?? string.Empty;
+        var firstArtists = first.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
+        var firstUri = first.TryGetProperty("uri", out var u) ? u.GetString() : null;
+        return ((firstUri, firstName, string.Join(" ", firstArtists)), false);  // This is a fallback, not a good match
+    }
+
+    public async Task<string?> FindTrackArtworkUrlAsync(string artist, string title)
+    {
+        var (result, _) = await SearchTrackAsync(artist, title);
+
+        // If no result found and artist contains "feat.", retry with ", " instead
+        if (result == null && artist.Contains(" feat. ", StringComparison.OrdinalIgnoreCase))
         {
-    var name = first.GetProperty("name").GetString() ?? string.Empty;
-            var artists = first.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
- var uri = first.TryGetProperty("uri", out var u) ? u.GetString() : null;
-            return (uri, name, string.Join(" ", artists));
+            var modifiedArtist = artist.Replace(" feat. ", ", ", StringComparison.OrdinalIgnoreCase);
+            (result, _) = await SearchTrackAsync(modifiedArtist, title);
         }
-   return null;
+
+        // Extract artwork URL from the result
+        if (result != null)
+        {
+            // We need to get the album artwork URL from the full track response
+            // The SearchTrackAsync doesn't return album info, so we need to modify it
+            // For now, let's create a new method that returns the artwork URL
+            var artworkUrl = await GetArtworkUrlFromSearchAsync(artist, title);
+            return artworkUrl;
+        }
+
+        return null;
+    }
+
+    private async Task<string?> GetArtworkUrlFromSearchAsync(string artist, string title)
+    {
+        await EnsureAccessTokenAsync();
+        var query = Uri.EscapeDataString($"track:{title} artist:{artist}");
+        var url = $"https://api.spotify.com/v1/search?type=track&limit=5&q={query}";
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        var resp = await _http.SendAsync(req);
+        if (!resp.IsSuccessStatusCode)
+            return null;
+
+        using var stream = await resp.Content.ReadAsStreamAsync();
+        using var doc = await JsonDocument.ParseAsync(stream);
+        if (!doc.RootElement.TryGetProperty("tracks", out var tracks) ||
+            !tracks.TryGetProperty("items", out var items))
+            return null;
+
+        var itemsArray = items.EnumerateArray().ToList();
+        if (itemsArray.Count == 0)
+        {
+            // Retry with comma if feat. is present
+            if (artist.Contains(" feat. ", StringComparison.OrdinalIgnoreCase))
+            {
+                var modifiedArtist = artist.Replace(" feat. ", ", ", StringComparison.OrdinalIgnoreCase);
+                return await GetArtworkUrlFromSearchAsync(modifiedArtist, title);
+            }
+            return null;
+        }
+
+        // Try to find a good match first
+        foreach (var item in itemsArray)
+        {
+            var name = item.GetProperty("name").GetString() ?? string.Empty;
+            var artistsProp = item.GetProperty("artists").EnumerateArray()
+                .Select(a => a.GetProperty("name").GetString() ?? string.Empty);
+            var artistsJoined = string.Join(" ", artistsProp);
+
+            if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
+            {
+                // Found a good match, extract artwork URL
+                if (item.TryGetProperty("album", out var album) &&
+                    album.TryGetProperty("images", out var images))
+                {
+                    var imagesArray = images.EnumerateArray().ToList();
+                    if (imagesArray.Count > 0)
+                    {
+                        // Get the highest quality image (first one is typically 640x640)
+                        var firstImage = imagesArray[0];
+                        if (firstImage.TryGetProperty("url", out var urlProp))
+                        {
+                            return urlProp.GetString();
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fallback to first item
+        var first = itemsArray[0];
+        if (first.TryGetProperty("album", out var firstAlbum) &&
+            firstAlbum.TryGetProperty("images", out var firstImages))
+        {
+            var imagesArray = firstImages.EnumerateArray().ToList();
+            if (imagesArray.Count > 0)
+            {
+                var firstImage = imagesArray[0];
+                if (firstImage.TryGetProperty("url", out var urlProp))
+                {
+                    return urlProp.GetString();
+                }
+            }
+        }
+
+        return null;
     }
 
     public async Task<List<(string id, string name)>> GetUserPlaylistsAsync()
     {
-   await EnsureAccessTokenAsync();
+        await EnsureAccessTokenAsync();
         var playlists = new List<(string id, string name)>();
-      var url = "https://api.spotify.com/v1/me/playlists?limit=50";
-      
+        var url = "https://api.spotify.com/v1/me/playlists?limit=50";
+
         while (!string.IsNullOrEmpty(url))
-  {
-    using var req = new HttpRequestMessage(HttpMethod.Get, url);
-    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
-        var resp = await _http.SendAsync(req);
-        resp.EnsureSuccessStatusCode();
-         
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+            var resp = await _http.SendAsync(req);
+            resp.EnsureSuccessStatusCode();
+
             using var stream = await resp.Content.ReadAsStreamAsync();
-         using var doc = await JsonDocument.ParseAsync(stream);
+            using var doc = await JsonDocument.ParseAsync(stream);
             var root = doc.RootElement;
-            
-  if (root.TryGetProperty("items", out var items))
-          {
-      foreach (var item in items.EnumerateArray())
-  {
-         var id = item.GetProperty("id").GetString();
-        var name = item.GetProperty("name").GetString();
-           if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(name))
-              {
-      playlists.Add((id, name));
-    }
-   }
-  }
-        
-    url = root.TryGetProperty("next", out var next) && next.ValueKind == JsonValueKind.String 
- ? next.GetString() 
-        : null;
+
+            if (root.TryGetProperty("items", out var items))
+            {
+                foreach (var item in items.EnumerateArray())
+                {
+                    var id = item.GetProperty("id").GetString();
+                    var name = item.GetProperty("name").GetString();
+                    if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(name))
+                    {
+                        playlists.Add((id, name));
+                    }
+                }
+            }
+
+            url = root.TryGetProperty("next", out var next) && next.ValueKind == JsonValueKind.String
+         ? next.GetString()
+                : null;
         }
-        
+
         return playlists;
     }
 

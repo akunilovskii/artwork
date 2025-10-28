@@ -5,7 +5,7 @@ public class AppSettings
     public string MusicFolder { get; set; } = string.Empty;
     public int ArtworkSize { get; set; } = 500;
     public int JpegQuality { get; set; } = 75;
-    public string DefaultPlaylist { get; set; } = string.Empty;
+    public string SpotifyPlaylistName { get; set; } = string.Empty;
     public string AlbumName { get; set; } = "Russian Indie";
     
     // Pattern used to extract artist and title from filename (e.g., "%artist% - %title%")

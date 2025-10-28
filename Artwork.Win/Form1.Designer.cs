@@ -1,6 +1,5 @@
 using Artwork.Win;
 using Artwork.Core.Configuration;
-using Microsoft.Web.WebView2.WinForms;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -8,228 +7,239 @@ namespace Artwork.Win;
 
 partial class Form1
 {
- private System.ComponentModel.Container components = null;
- private System.Windows.Forms.Button? currentSelectedButton = null;
+    private System.ComponentModel.Container components = null;
 
- private System.Windows.Forms.Panel sidebar;
- private System.Windows.Forms.Button btnScan;
- private System.Windows.Forms.Button btnReport;
- private System.Windows.Forms.Button btnSpotify;
- private System.Windows.Forms.Button btnSettings;
- private TableLayoutPanel tableLayoutPanelScanButtons;
- private Microsoft.Web.WebView2.WinForms.WebView2 webViewReport;
- private System.Windows.Forms.Panel header;
- private System.Windows.Forms.Label lblTitle;
- private System.Windows.Forms.Button btnSpotifyStart;
- private System.Windows.Forms.NumericUpDown numArtworkSize;
- private System.Windows.Forms.NumericUpDown numJpegQuality;
- private System.Windows.Forms.CheckBox chkEnableSpotify;
- private System.Windows.Forms.TextBox txtSpotifyClientId;
- private System.Windows.Forms.TextBox txtSpotifyClientSecret;
- private System.Windows.Forms.TextBox txtSpotifyRefreshToken;
- private System.Windows.Forms.TextBox txtSpotifyPlaylistId;
- private System.Windows.Forms.TextBox txtSpotifyRedirectUri;
- private System.Windows.Forms.Button btnSaveSettings;
- private System.Windows.Forms.Button btnTestSpotify;
- private System.Windows.Forms.Button btnOpenScanFolder;
- private Panel panelSettings;
- private Panel panelSpotify;
- private Button btnSpotifyAddSelected;
- private Button btnSpotifyDiscover;
- private CheckBox chkSelectAll;
- private DataGridView gridSpotify;
- private SegmentedProgressBar progressSpotify;
- private Label lblSpotifyInfo;
- private ComboBox cmbSpotifyPlaylist;
- private Label lblSpotifyPlaylist;
- private Panel panelReport;
- private Panel panelScan;
- private TableLayoutPanel tableLayoutPanelScanMain;
- private TableLayoutPanel tableLayoutPanelMain;
- private DataGridView gridScanLog;
- private Button btnScanReportOnly;
- private Button btnScanStart;
- private SegmentedProgressBar progressScan;
- private Label lblScanProgress;
- private Panel content;
- private Panel settingsScrollPanel;
- private TableLayoutPanel tableLayoutPanelSettingsLayout;
- private TableLayoutPanel tableLayoutPanelSettingsButtons;
- private TextBox txtScanPattern;
- private TextBox txtScanAlbum;
- private Label lblScanPattern;
- private Label lblScanAlbum;
- private Label lblMusicFolder;
- private TableLayoutPanel tableLayoutPanelScanInputs;
- private System.Windows.Forms.TextBox txtMusicFolder;
- private System.Windows.Forms.TextBox txtSettingsMusicFolder;
+  // Remove sidebar and individual nav buttons - replaced by header panels
+    private TableLayoutPanel tableLayoutPanelScanButtons;
+    private System.Windows.Forms.Panel header;
+    private System.Windows.Forms.Panel headerScan;
+    private System.Windows.Forms.Panel headerSpotify;
+    private System.Windows.Forms.Panel headerSettings;
+ private System.Windows.Forms.Label lblHeaderScan;
+    private System.Windows.Forms.Label lblHeaderSpotify;
+    private System.Windows.Forms.Label lblHeaderSettings;
+    private System.Windows.Forms.Button btnSpotifyStart;
+    private System.Windows.Forms.NumericUpDown numArtworkSize;
+    private System.Windows.Forms.NumericUpDown numJpegQuality;
+    private System.Windows.Forms.CheckBox chkEnableSpotify;
+    private System.Windows.Forms.TextBox txtSpotifyClientId;
+    private System.Windows.Forms.TextBox txtSpotifyClientSecret;
+    private System.Windows.Forms.TextBox txtSpotifyRefreshToken;
+    private System.Windows.Forms.TextBox txtSpotifyPlaylistId;
+    private System.Windows.Forms.TextBox txtSpotifyRedirectUri;
+    private System.Windows.Forms.Button btnSaveSettings;
+    private System.Windows.Forms.Button btnTestSpotify;
+    private System.Windows.Forms.Button btnOpenScanFolder;
+    private Panel panelSettings;
+    private Panel panelSpotify;
+    private Button btnSpotifyAddSelected;
+    private Button btnSpotifyDiscover;
+    private CheckBox chkSelectAll;
+    private DataGridView gridSpotify;
+    private SegmentedProgressBar progressSpotify;
+    private Label lblSpotifyInfo;
+    private ComboBox cmbSpotifyPlaylist;
+    private Label lblSpotifyPlaylist;
+    private Panel panelScan;
+    private TableLayoutPanel tableLayoutPanelScanMain;
+    private TableLayoutPanel tableLayoutPanelMain;
+    private DataGridView gridScanLog;
+    private Button btnScanReportOnly;
+    private Button btnScanStart;
+    private SegmentedProgressBar progressScan;
+    private Label lblScanProgress;
+    private Panel content;
+    private Panel settingsScrollPanel;
+    private TableLayoutPanel tableLayoutPanelSettingsLayout;
+    private TableLayoutPanel tableLayoutPanelSettingsButtons;
+    private TextBox txtScanPattern;
+    private TextBox txtScanAlbum;
+    private Label lblScanPattern;
+    private Label lblScanAlbum;
+    private Label lblMusicFolder;
+    private TableLayoutPanel tableLayoutPanelScanInputs;
+    private System.Windows.Forms.TextBox txtMusicFolder;
+    private System.Windows.Forms.TextBox txtSettingsMusicFolder;
 
- protected override void Dispose(bool disposing)
- {
- if (disposing && (components != null))
- {
- components.Dispose();
- }
- base.Dispose(disposing);
- }
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && (components != null))
+        {
+            components.Dispose();
+        }
+        base.Dispose(disposing);
+    }
 
     private void InitializeComponent()
     {
-        sidebar = new Panel();
-     btnSettings = new Button();
-      btnSpotify = new Button();
-        btnReport = new Button();
-     btnScan = new Button();
+     // Remove sidebar initialization
         header = new Panel();
-        lblTitle = new Label();
+    headerScan = new Panel();
+        headerSpotify = new Panel();
+        headerSettings = new Panel();
+        lblHeaderScan = new Label();
+        lblHeaderSpotify = new Label();
+        lblHeaderSettings = new Label();
         btnSpotifyStart = new Button();
         numArtworkSize = new NumericUpDown();
         numJpegQuality = new NumericUpDown();
         chkEnableSpotify = new CheckBox();
         txtSpotifyClientId = new TextBox();
-  txtSpotifyClientSecret = new TextBox();
+        txtSpotifyClientSecret = new TextBox();
         txtSpotifyRefreshToken = new TextBox();
-   txtSpotifyPlaylistId = new TextBox();
-        txtSpotifyRedirectUri = new TextBox();
-        btnSaveSettings = new Button();
-btnTestSpotify = new Button();
+        txtSpotifyPlaylistId = new TextBox();
+    txtSpotifyRedirectUri = new TextBox();
+     btnSaveSettings = new Button();
+        btnTestSpotify = new Button();
         btnOpenScanFolder = new Button();
-   panelSettings = new Panel();
+        panelSettings = new Panel();
         settingsScrollPanel = new Panel();
         tableLayoutPanelSettingsLayout = new TableLayoutPanel();
         tableLayoutPanelSettingsButtons = new TableLayoutPanel();
-      panelSpotify = new Panel();
+        panelSpotify = new Panel();
         btnSpotifyAddSelected = new Button();
-    btnSpotifyDiscover = new Button();
- chkSelectAll = new CheckBox();
+        btnSpotifyDiscover = new Button();
+    chkSelectAll = new CheckBox();
         gridSpotify = new DataGridView();
         progressSpotify = new SegmentedProgressBar();
-        lblSpotifyInfo = new Label();
-        cmbSpotifyPlaylist = new ComboBox();
-        lblSpotifyPlaylist = new Label();
-        panelReport = new Panel();
-     panelScan = new Panel();
- tableLayoutPanelScanMain = new TableLayoutPanel();
-     tableLayoutPanelScanInputs = new TableLayoutPanel();
+    lblSpotifyInfo = new Label();
+  cmbSpotifyPlaylist = new ComboBox();
+ lblSpotifyPlaylist = new Label();
+        panelScan = new Panel();
+        tableLayoutPanelScanMain = new TableLayoutPanel();
+        tableLayoutPanelScanInputs = new TableLayoutPanel();
         lblMusicFolder = new Label();
         txtMusicFolder = new TextBox();
         lblScanPattern = new Label();
-      txtScanPattern = new TextBox();
+    txtScanPattern = new TextBox();
         lblScanAlbum = new Label();
         txtScanAlbum = new TextBox();
-    tableLayoutPanelScanButtons = new TableLayoutPanel();
-        btnScanReportOnly = new Button();
-        btnScanStart = new Button();
+ tableLayoutPanelScanButtons = new TableLayoutPanel();
+ btnScanReportOnly = new Button();
+  btnScanStart = new Button();
         lblScanProgress = new Label();
-        progressScan = new SegmentedProgressBar();
-  gridScanLog = new DataGridView();
-        tableLayoutPanelMain = new TableLayoutPanel();
+  progressScan = new SegmentedProgressBar();
+        gridScanLog = new DataGridView();
+    tableLayoutPanelMain = new TableLayoutPanel();
         content = new Panel();
-   sidebar.SuspendLayout();
-     header.SuspendLayout();
+        header.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numArtworkSize).BeginInit();
-   ((System.ComponentModel.ISupportInitialize)numJpegQuality).BeginInit();
-  panelSettings.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)numJpegQuality).BeginInit();
+   panelSettings.SuspendLayout();
         settingsScrollPanel.SuspendLayout();
-   panelSpotify.SuspendLayout();
-        ((System.ComponentModel.ISupportInitialize)gridSpotify).BeginInit();
+panelSpotify.SuspendLayout();
+      ((System.ComponentModel.ISupportInitialize)gridSpotify).BeginInit();
         panelScan.SuspendLayout();
         tableLayoutPanelScanMain.SuspendLayout();
    tableLayoutPanelScanInputs.SuspendLayout();
-tableLayoutPanelScanButtons.SuspendLayout();
- ((System.ComponentModel.ISupportInitialize)gridScanLog).EndInit();
+      tableLayoutPanelScanButtons.SuspendLayout();
+  ((System.ComponentModel.ISupportInitialize)gridScanLog).EndInit();
         tableLayoutPanelMain.SuspendLayout();
-  content.SuspendLayout();
+        content.SuspendLayout();
         SuspendLayout();
         // 
-        // sidebar
-  // 
-        sidebar.BackColor = Color.White;
-sidebar.BorderStyle = BorderStyle.FixedSingle;
-        sidebar.Controls.Add(btnSettings);
-        sidebar.Controls.Add(btnSpotify);
-        sidebar.Controls.Add(btnReport);
-        sidebar.Controls.Add(btnScan);
-        sidebar.Dock = DockStyle.Fill;
-        sidebar.Location = new Point(0, 0);
-        sidebar.Margin = new Padding(0);
-        sidebar.Name = "sidebar";
-        sidebar.Padding = new Padding(20, 19, 20, 19);
-        tableLayoutPanelMain.SetRowSpan(sidebar, 2);
-    sidebar.Size = new Size(406, 1280);
-        sidebar.TabIndex = 2;
+        // header
         // 
-        // btnSettings
-        // 
-        btnSettings.Location = new Point(0, 0);
-      btnSettings.Margin = new Padding(5, 5, 5, 5);
-  btnSettings.Name = "btnSettings";
-  btnSettings.Size = new Size(122, 37);
-        btnSettings.TabIndex = 0;
-     // 
-        // btnSpotify
-        // 
-        btnSpotify.Location = new Point(0, 0);
-        btnSpotify.Margin = new Padding(5, 5, 5, 5);
-        btnSpotify.Name = "btnSpotify";
-        btnSpotify.Size = new Size(122, 37);
-   btnSpotify.TabIndex = 1;
-        // 
-     // btnReport
-    // 
-        btnReport.Location = new Point(0, 0);
-        btnReport.Margin = new Padding(5, 5, 5, 5);
-        btnReport.Name = "btnReport";
-  btnReport.Size = new Size(122, 37);
-        btnReport.TabIndex = 2;
-   // 
- // btnScan
-      // 
-        btnScan.Location = new Point(0, 0);
-        btnScan.Margin = new Padding(5, 5, 5, 5);
-        btnScan.Name = "btnScan";
-        btnScan.Size = new Size(122, 37);
-   btnScan.TabIndex = 3;
-        // 
-   // header
- // 
         header.BackColor = Color.White;
-header.BorderStyle = BorderStyle.FixedSingle;
-        header.Controls.Add(lblTitle);
-        header.Dock = DockStyle.Fill;
-        header.Location = new Point(406, 0);
+        header.BorderStyle = BorderStyle.None;
+      header.Controls.Add(headerSettings);
+      header.Controls.Add(headerSpotify);
+        header.Controls.Add(headerScan);
+     header.Dock = DockStyle.Fill;
+        header.Location = new Point(0, 0);
         header.Margin = new Padding(0);
         header.Name = "header";
-        header.Padding = new Padding(26, 19, 26, 19);
-        header.Size = new Size(1544, 128);
-        header.TabIndex = 1;
-    // 
-        // lblTitle
+      header.Size = new Size(1950, 100);
+     header.TabIndex = 1;
         // 
-        lblTitle.Dock = DockStyle.Fill;
-        lblTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-        lblTitle.ForeColor = Color.FromArgb(33, 33, 33);
-        lblTitle.Location = new Point(26, 19);
- lblTitle.Margin = new Padding(5, 0, 5, 0);
-  lblTitle.Name = "lblTitle";
-        lblTitle.Size = new Size(1482, 80);
-  lblTitle.TabIndex = 0;
-        lblTitle.Text = "Scan";
-        lblTitle.TextAlign = ContentAlignment.MiddleCenter;
+        // headerScan
+        // 
+      headerScan.BackColor = Color.FromArgb(0, 122, 204);
+        headerScan.BorderStyle = BorderStyle.FixedSingle;
+  headerScan.Controls.Add(lblHeaderScan);
+        headerScan.Cursor = Cursors.Hand;
+        headerScan.Dock = DockStyle.Left;
+        headerScan.Location = new Point(0, 0);
+        headerScan.Margin = new Padding(0);
+        headerScan.Name = "headerScan";
+     headerScan.Size = new Size(650, 100);
+        headerScan.TabIndex = 0;
+        // 
+        // lblHeaderScan
+        // 
+     lblHeaderScan.Dock = DockStyle.Fill;
+        lblHeaderScan.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
+        lblHeaderScan.ForeColor = Color.White;
+        lblHeaderScan.Location = new Point(0, 0);
+ lblHeaderScan.Name = "lblHeaderScan";
+        lblHeaderScan.Size = new Size(648, 98);
+        lblHeaderScan.TabIndex = 0;
+        lblHeaderScan.Text = "Scan";
+ lblHeaderScan.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+  // headerSpotify
+        // 
+        headerSpotify.BackColor = Color.FromArgb(240, 240, 240);
+ headerSpotify.BorderStyle = BorderStyle.FixedSingle;
+        headerSpotify.Controls.Add(lblHeaderSpotify);
+        headerSpotify.Cursor = Cursors.Hand;
+        headerSpotify.Dock = DockStyle.Left;
+ headerSpotify.Location = new Point(650, 0);
+   headerSpotify.Margin = new Padding(0);
+     headerSpotify.Name = "headerSpotify";
+        headerSpotify.Size = new Size(650, 100);
+        headerSpotify.TabIndex = 1;
+        // 
+        // lblHeaderSpotify
+        // 
+        lblHeaderSpotify.Dock = DockStyle.Fill;
+        lblHeaderSpotify.Font = new Font("Segoe UI", 14F, FontStyle.Regular);
+        lblHeaderSpotify.ForeColor = Color.FromArgb(60, 60, 60);
+        lblHeaderSpotify.Location = new Point(0, 0);
+        lblHeaderSpotify.Name = "lblHeaderSpotify";
+     lblHeaderSpotify.Size = new Size(648, 98);
+        lblHeaderSpotify.TabIndex = 0;
+        lblHeaderSpotify.Text = "Spotify";
+     lblHeaderSpotify.TextAlign = ContentAlignment.MiddleCenter;
    // 
-     // btnSpotifyStart
-    // 
+   // headerSettings
+ // 
+    headerSettings.BackColor = Color.FromArgb(240, 240, 240);
+        headerSettings.BorderStyle = BorderStyle.FixedSingle;
+        headerSettings.Controls.Add(lblHeaderSettings);
+ headerSettings.Cursor = Cursors.Hand;
+        headerSettings.Dock = DockStyle.Fill;
+        headerSettings.Location = new Point(1300, 0);
+        headerSettings.Margin = new Padding(0);
+        headerSettings.Name = "headerSettings";
+        headerSettings.Size = new Size(650, 100);
+        headerSettings.TabIndex = 2;
+        // 
+        // lblHeaderSettings
+        // 
+     lblHeaderSettings.Dock = DockStyle.Fill;
+        lblHeaderSettings.Font = new Font("Segoe UI", 14F, FontStyle.Regular);
+        lblHeaderSettings.ForeColor = Color.FromArgb(60, 60, 60);
+        lblHeaderSettings.Location = new Point(0, 0);
+        lblHeaderSettings.Name = "lblHeaderSettings";
+        lblHeaderSettings.Size = new Size(648, 98);
+    lblHeaderSettings.TabIndex = 0;
+        lblHeaderSettings.Text = "Settings";
+        lblHeaderSettings.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // btnSpotifyStart
+        // 
         btnSpotifyStart.BackColor = Color.FromArgb(29, 185, 84);
         btnSpotifyStart.FlatAppearance.BorderSize = 0;
         btnSpotifyStart.FlatStyle = FlatStyle.Flat;
         btnSpotifyStart.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         btnSpotifyStart.ForeColor = Color.White;
-     btnSpotifyStart.Location = new Point(0, 46);
-    btnSpotifyStart.Name = "btnSpotifyStart";
-        btnSpotifyStart.Size = new Size(120, 34);
-        btnSpotifyStart.TabIndex = 0;
-        btnSpotifyStart.Text = "Start sync";
-        btnSpotifyStart.UseVisualStyleBackColor = false;
+btnSpotifyStart.Location = new Point(0, 46);
+        btnSpotifyStart.Name = "btnSpotifyStart";
+  btnSpotifyStart.Size = new Size(120, 34);
+ btnSpotifyStart.TabIndex = 0;
+   btnSpotifyStart.Text = "Start sync";
+   btnSpotifyStart.UseVisualStyleBackColor = false;
         // 
         // numArtworkSize
         // 
@@ -364,13 +374,15 @@ btnSaveSettings.ForeColor = Color.White;
    // 
         panelSettings.AutoScroll = true;
         panelSettings.BackColor = Color.White;
-   panelSettings.Controls.Add(settingsScrollPanel);
+        panelSettings.BorderStyle = BorderStyle.FixedSingle;
+        panelSettings.Controls.Add(settingsScrollPanel);
         panelSettings.Dock = DockStyle.Fill;
-        panelSettings.Location = new Point(406, 128);
+        panelSettings.Location = new Point(0, 100);
         panelSettings.Margin = new Padding(0);
         panelSettings.Name = "panelSettings";
-        panelSettings.Size = new Size(1544, 1112);
-      panelSettings.TabIndex = 4;
+        panelSettings.Padding = new Padding(24);
+        panelSettings.Size = new Size(1950, 1180);
+        panelSettings.TabIndex = 4;
         panelSettings.Visible = false;
     // 
         // tableLayoutPanelSettingsLayout
@@ -391,29 +403,31 @@ tableLayoutPanelSettingsLayout.TabIndex = 0;
      // 
         settingsScrollPanel.AutoScroll = true;
         settingsScrollPanel.BackColor = Color.White;
-        settingsScrollPanel.Dock = DockStyle.Fill;
-        settingsScrollPanel.Location = new Point(0, 0);
- settingsScrollPanel.Margin = new Padding(0);
-      settingsScrollPanel.Name = "settingsScrollPanel";
-        settingsScrollPanel.Size = new Size(1544, 1112);
-        settingsScrollPanel.TabIndex = 0;
+     settingsScrollPanel.Dock = DockStyle.Fill;
+     settingsScrollPanel.Location = new Point(24, 24);
+        settingsScrollPanel.Margin = new Padding(0);
+        settingsScrollPanel.Name = "settingsScrollPanel";
+        settingsScrollPanel.Size = new Size(1902, 1132);
+settingsScrollPanel.TabIndex = 0;
         // 
         // panelSpotify
-        // 
-  panelSpotify.BackColor = Color.White;
+   // 
+ panelSpotify.BackColor = Color.White;
+        panelSpotify.BorderStyle = BorderStyle.FixedSingle;
         panelSpotify.Controls.Add(btnSpotifyAddSelected);
-        panelSpotify.Controls.Add(btnSpotifyDiscover);
+  panelSpotify.Controls.Add(btnSpotifyDiscover);
         panelSpotify.Controls.Add(chkSelectAll);
- panelSpotify.Controls.Add(gridSpotify);
-   panelSpotify.Controls.Add(progressSpotify);
+    panelSpotify.Controls.Add(gridSpotify);
+    panelSpotify.Controls.Add(progressSpotify);
         panelSpotify.Controls.Add(lblSpotifyInfo);
-        panelSpotify.Controls.Add(cmbSpotifyPlaylist);
-      panelSpotify.Controls.Add(lblSpotifyPlaylist);
-        panelSpotify.Dock = DockStyle.Fill;
-        panelSpotify.Location = new Point(406, 128);
-        panelSpotify.Margin = new Padding(0);
-     panelSpotify.Name = "panelSpotify";
-        panelSpotify.Size = new Size(1544, 1112);
+    panelSpotify.Controls.Add(cmbSpotifyPlaylist);
+   panelSpotify.Controls.Add(lblSpotifyPlaylist);
+    panelSpotify.Dock = DockStyle.Fill;
+ panelSpotify.Location = new Point(0, 100);
+ panelSpotify.Margin = new Padding(0);
+      panelSpotify.Name = "panelSpotify";
+ panelSpotify.Padding = new Padding(24);
+        panelSpotify.Size = new Size(1950, 1180);
         panelSpotify.TabIndex = 0;
         panelSpotify.Visible = false;
         // 
@@ -455,7 +469,7 @@ btnSpotifyAddSelected.TabIndex = 0;
      chkSelectAll.Location = new Point(0, 80);
         chkSelectAll.Margin = new Padding(0, 6, 0, 6);
      chkSelectAll.Name = "chkSelectAll";
-        chkSelectAll.Size = new Size(1544, 36);
+        chkSelectAll.Size = new Size(1950, 36);
         chkSelectAll.TabIndex = 2;
    chkSelectAll.Text = "Select all";
         chkSelectAll.UseVisualStyleBackColor = true;
@@ -472,16 +486,16 @@ btnSpotifyAddSelected.TabIndex = 0;
         gridSpotify.ReadOnly = true;
      gridSpotify.RowHeadersWidth = 51;
         gridSpotify.RowTemplate.Height = 24;
-        gridSpotify.Size = new Size(1544, 1000);
+        gridSpotify.Size = new Size(1950, 1100);
    gridSpotify.TabIndex = 3;
         // 
         // progressSpotify
     // 
         progressSpotify.Dock = DockStyle.Bottom;
-    progressSpotify.Location = new Point(0, 1080);
+    progressSpotify.Location = new Point(0, 1180);
         progressSpotify.Margin = new Padding(5, 5, 5, 5);
       progressSpotify.Name = "progressSpotify";
-        progressSpotify.Size = new Size(1544, 32);
+        progressSpotify.Size = new Size(1950, 32);
         progressSpotify.TabIndex = 4;
         // 
         // lblSpotifyInfo
@@ -493,7 +507,7 @@ btnSpotifyAddSelected.TabIndex = 0;
    lblSpotifyInfo.Margin = new Padding(5, 0, 5, 0);
  lblSpotifyInfo.Name = "lblSpotifyInfo";
    lblSpotifyInfo.Padding = new Padding(13, 0, 0, 0);
-lblSpotifyInfo.Size = new Size(1544, 1032);
+lblSpotifyInfo.Size = new Size(1950, 1100);
         lblSpotifyInfo.TabIndex = 5;
      lblSpotifyInfo.Text = "Info: ";
         // 
@@ -505,7 +519,7 @@ lblSpotifyInfo.Size = new Size(1544, 1032);
       cmbSpotifyPlaylist.Location = new Point(0, 40);
         cmbSpotifyPlaylist.Margin = new Padding(5, 5, 5, 5);
         cmbSpotifyPlaylist.Name = "cmbSpotifyPlaylist";
-        cmbSpotifyPlaylist.Size = new Size(1544, 40);
+        cmbSpotifyPlaylist.Size = new Size(1950, 40);
      cmbSpotifyPlaylist.TabIndex = 6;
 // 
         // lblSpotifyPlaylist
@@ -517,34 +531,23 @@ lblSpotifyInfo.Size = new Size(1544, 1032);
         lblSpotifyPlaylist.Margin = new Padding(5, 0, 5, 0);
         lblSpotifyPlaylist.Name = "lblSpotifyPlaylist";
         lblSpotifyPlaylist.Padding = new Padding(13, 0, 0, 0);
-        lblSpotifyPlaylist.Size = new Size(1544, 40);
+        lblSpotifyPlaylist.Size = new Size(1950, 40);
         lblSpotifyPlaylist.TabIndex = 7;
   lblSpotifyPlaylist.Text = "Playlist:";
       // 
- // panelReport
-        // 
-        panelReport.BackColor = Color.White;
- panelReport.Dock = DockStyle.Fill;
-        panelReport.Location = new Point(5, 1265);
-        panelReport.Margin = new Padding(5, 5, 5, 5);
-        panelReport.Name = "panelReport";
-    panelReport.Size = new Size(396, 10);
-        panelReport.TabIndex = 3;
-        panelReport.Visible = false;
-        // 
-        // panelScan
+ // panelScan
         // 
         panelScan.BackColor = Color.White;
- panelScan.BorderStyle = BorderStyle.FixedSingle;
+     panelScan.BorderStyle = BorderStyle.FixedSingle;
         panelScan.Controls.Add(tableLayoutPanelScanMain);
         panelScan.Dock = DockStyle.Fill;
-        panelScan.Location = new Point(406, 128);
-        panelScan.Margin = new Padding(0);
+  panelScan.Location = new Point(0, 100);
+     panelScan.Margin = new Padding(0);
         panelScan.Name = "panelScan";
-        panelScan.Padding = new Padding(24);
-        panelScan.Size = new Size(1544, 1152);
-      panelScan.TabIndex = 2;
-        // 
+  panelScan.Padding = new Padding(24);
+      panelScan.Size = new Size(1950, 1180);
+        panelScan.TabIndex = 2;
+    // 
         // tableLayoutPanelScanMain
         // 
         tableLayoutPanelScanMain.ColumnCount = 1;
@@ -564,7 +567,7 @@ lblSpotifyInfo.Size = new Size(1544, 1032);
      tableLayoutPanelScanMain.RowStyles.Add(new RowStyle(SizeType.AutoSize));
      tableLayoutPanelScanMain.RowStyles.Add(new RowStyle(SizeType.AutoSize));
       tableLayoutPanelScanMain.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
- tableLayoutPanelScanMain.Size = new Size(1496, 1064);
+ tableLayoutPanelScanMain.Size = new Size(1902, 1052);
       tableLayoutPanelScanMain.TabIndex = 0;
         // 
         // tableLayoutPanelScanInputs
@@ -588,7 +591,7 @@ tableLayoutPanelScanInputs.Controls.Add(txtMusicFolder, 1, 0);
         tableLayoutPanelScanInputs.RowStyles.Add(new RowStyle());
   tableLayoutPanelScanInputs.RowStyles.Add(new RowStyle());
   tableLayoutPanelScanInputs.RowStyles.Add(new RowStyle());
-    tableLayoutPanelScanInputs.Size = new Size(1496, 144);
+    tableLayoutPanelScanInputs.Size = new Size(1902, 144);
         tableLayoutPanelScanInputs.TabIndex = 0;
         // 
         // lblMusicFolder
@@ -627,7 +630,7 @@ txtScanPattern.Location = new Point(190, 32);
         txtScanPattern.Margin = new Padding(0, 8, 0, 8);
         txtScanPattern.MaximumSize = new Size(0, 32);
         txtScanPattern.Name = "txtScanPattern";
-  txtScanPattern.Size = new Size(1282, 32);
+  txtScanPattern.Size = new Size(1712, 32);
         txtScanPattern.TabIndex = 2;
    // 
    // lblScanAlbum
@@ -652,7 +655,7 @@ txtScanPattern.Location = new Point(190, 32);
   txtScanAlbum.Margin = new Padding(0, 8, 0, 8);
         txtScanAlbum.MaximumSize = new Size(0, 32);
         txtScanAlbum.Name = "txtScanAlbum";
-  txtScanAlbum.Size = new Size(1282, 32);
+  txtScanAlbum.Size = new Size(1712, 32);
       txtScanAlbum.TabIndex = 4;
         // 
         // tableLayoutPanelScanButtons
@@ -669,7 +672,7 @@ txtScanPattern.Location = new Point(190, 32);
      tableLayoutPanelScanButtons.Padding = new Padding(24, 0, 24, 0);
         tableLayoutPanelScanButtons.RowCount = 1;
         tableLayoutPanelScanButtons.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tableLayoutPanelScanButtons.Size = new Size(1496, 76);
+        tableLayoutPanelScanButtons.Size = new Size(1902, 76);
       tableLayoutPanelScanButtons.TabIndex = 1;
         // 
         // btnScanReportOnly
@@ -683,7 +686,7 @@ txtScanPattern.Location = new Point(190, 32);
         btnScanReportOnly.Location = new Point(24, 8);
         btnScanReportOnly.Margin = new Padding(0, 8, 6, 8);
         btnScanReportOnly.Name = "btnScanReportOnly";
-        btnScanReportOnly.Size = new Size(718, 60);
+        btnScanReportOnly.Size = new Size(859, 60);
         btnScanReportOnly.TabIndex = 0;
 btnScanReportOnly.Text = "Report Only";
      btnScanReportOnly.UseVisualStyleBackColor = false;
@@ -696,10 +699,10 @@ btnScanReportOnly.Text = "Report Only";
         btnScanStart.FlatStyle = FlatStyle.Flat;
     btnScanStart.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         btnScanStart.ForeColor = Color.White;
-     btnScanStart.Location = new Point(754, 8);
+     btnScanStart.Location = new Point(889, 8);
         btnScanStart.Margin = new Padding(6, 8, 0, 8);
         btnScanStart.Name = "btnScanStart";
-  btnScanStart.Size = new Size(718, 60);
+  btnScanStart.Size = new Size(859, 60);
       btnScanStart.TabIndex = 1;
         btnScanStart.Text = "Scan + Embed";
     btnScanStart.UseVisualStyleBackColor = false;
@@ -713,7 +716,7 @@ btnScanReportOnly.Text = "Report Only";
         lblScanProgress.Location = new Point(24, 236);
         lblScanProgress.Margin = new Padding(24, 16, 24, 4);
         lblScanProgress.Name = "lblScanProgress";
-    lblScanProgress.Size = new Size(1448, 32);
+    lblScanProgress.Size = new Size(1902, 32);
    lblScanProgress.TabIndex = 2;
         lblScanProgress.Text = "";
    lblScanProgress.TextAlign = ContentAlignment.MiddleLeft;
@@ -724,7 +727,7 @@ btnScanReportOnly.Text = "Report Only";
       progressScan.Location = new Point(24, 272);
         progressScan.Margin = new Padding(24, 0, 24, 0);
         progressScan.Name = "progressScan";
-    progressScan.Size = new Size(1448, 32);
+    progressScan.Size = new Size(1902, 32);
      progressScan.TabIndex = 3;
         // 
         // gridScanLog
@@ -746,80 +749,76 @@ gridScanLog.Name = "gridScanLog";
     gridScanLog.RowHeadersWidth = 51;
      gridScanLog.RowTemplate.Height = 32;
  gridScanLog.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        gridScanLog.Size = new Size(1448, 720);
+        gridScanLog.Size = new Size(1902, 720);
         gridScanLog.TabIndex = 4;
-        //
-// txtMusicFolder
-// 
-txtMusicFolder.Dock = DockStyle.Fill;
+        // 
+        // txtMusicFolder
+        // 
+        txtMusicFolder.Dock = DockStyle.Fill;
         txtMusicFolder.Font = new Font("Segoe UI", 9F);
         txtMusicFolder.Location = new Point(190, 32);
         txtMusicFolder.Margin = new Padding(0, 8, 0, 8);
         txtMusicFolder.MaximumSize = new Size(0, 32);
         txtMusicFolder.Name = "txtMusicFolder";
         txtMusicFolder.Size = new Size(1282, 32);
-        txtMusicFolder.TabIndex = 0;
+ txtMusicFolder.TabIndex = 0;
         // 
-        // tableLayoutPanelMain
-        // 
-        tableLayoutPanelMain.ColumnCount = 2;
-        tableLayoutPanelMain.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 406F));
+     // tableLayoutPanelMain
+    // 
+        tableLayoutPanelMain.ColumnCount = 1;
         tableLayoutPanelMain.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        tableLayoutPanelMain.Controls.Add(sidebar, 0, 0);
- tableLayoutPanelMain.Controls.Add(header, 1, 0);
-        tableLayoutPanelMain.Controls.Add(panelScan, 1, 1);
-        tableLayoutPanelMain.Controls.Add(panelReport, 1, 1);
-        tableLayoutPanelMain.Controls.Add(panelSpotify, 1, 1);
-        tableLayoutPanelMain.Controls.Add(panelSettings, 1, 1);
-    tableLayoutPanelMain.Dock = DockStyle.Fill;
-      tableLayoutPanelMain.Location = new Point(0, 0);
- tableLayoutPanelMain.Margin = new Padding(0);
+  tableLayoutPanelMain.Controls.Add(header, 0, 0);
+      tableLayoutPanelMain.Controls.Add(panelScan, 0, 1);
+    tableLayoutPanelMain.Controls.Add(panelSpotify, 0, 1);
+  tableLayoutPanelMain.Controls.Add(panelSettings, 0, 1);
+        tableLayoutPanelMain.Dock = DockStyle.Fill;
+        tableLayoutPanelMain.Location = new Point(0, 0);
+        tableLayoutPanelMain.Margin = new Padding(0);
         tableLayoutPanelMain.Name = "tableLayoutPanelMain";
         tableLayoutPanelMain.RowCount = 2;
-     tableLayoutPanelMain.RowStyles.Add(new RowStyle(SizeType.Absolute, 128F));
-     tableLayoutPanelMain.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tableLayoutPanelMain.RowStyles.Add(new RowStyle(SizeType.Absolute, 100F));
+        tableLayoutPanelMain.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tableLayoutPanelMain.Size = new Size(1950, 1280);
-   tableLayoutPanelMain.TabIndex = 0;
-        // 
- // content
-        // 
-        content.Controls.Add(tableLayoutPanelMain);
+  tableLayoutPanelMain.TabIndex = 0;
+     // 
+   // content
+      // 
+    content.Controls.Add(tableLayoutPanelMain);
         content.Dock = DockStyle.Fill;
-        content.Location = new Point(0, 0);
-     content.Margin = new Padding(5, 5, 5, 5);
-        content.Name = "content";
+   content.Location = new Point(0, 0);
+    content.Margin = new Padding(5, 5, 5, 5);
+      content.Name = "content";
         content.Size = new Size(1950, 1280);
         content.TabIndex = 0;
         // 
-      // Form1
+        // Form1
         // 
         AutoScaleDimensions = new SizeF(13F, 32F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(1950, 1280);
         Controls.Add(content);
-     Margin = new Padding(5, 5, 5, 5);
+   Margin = new Padding(5, 5, 5, 5);
         Name = "Form1";
-        Text = "Artwork Scanner";
-        Load += Form1_Load;
-        sidebar.ResumeLayout(false);
+    Text = "Artwork Scanner";
+   Load += Form1_Load;
         header.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)numArtworkSize).EndInit();
         ((System.ComponentModel.ISupportInitialize)numJpegQuality).EndInit();
-    panelSettings.ResumeLayout(false);
-  panelSettings.PerformLayout();
-        settingsScrollPanel.ResumeLayout(false);
+        panelSettings.ResumeLayout(false);
+    panelSettings.PerformLayout();
+ settingsScrollPanel.ResumeLayout(false);
         panelSpotify.ResumeLayout(false);
         panelSpotify.PerformLayout();
-        ((System.ComponentModel.ISupportInitialize)gridSpotify).EndInit();
-    panelScan.ResumeLayout(false);
-      tableLayoutPanelScanMain.ResumeLayout(false);
-  tableLayoutPanelScanMain.PerformLayout();
+     ((System.ComponentModel.ISupportInitialize)gridSpotify).EndInit();
+        panelScan.ResumeLayout(false);
+        tableLayoutPanelScanMain.ResumeLayout(false);
+        tableLayoutPanelScanMain.PerformLayout();
         tableLayoutPanelScanInputs.ResumeLayout(false);
         tableLayoutPanelScanInputs.PerformLayout();
-   tableLayoutPanelScanButtons.ResumeLayout(false);
+        tableLayoutPanelScanButtons.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)gridScanLog).EndInit();
         tableLayoutPanelMain.ResumeLayout(false);
         content.ResumeLayout(false);
-     ResumeLayout(false);
+        ResumeLayout(false);
     }
 }

@@ -156,9 +156,12 @@ public partial class Form1
         try
         {
             // Only save if the selected item is a valid PlaylistItem
-            if (cmbSpotifyPlaylist.SelectedItem is PlaylistItem)
+            if (cmbSpotifyPlaylist.SelectedItem is PlaylistItem selectedItem)
             {
                 var newSettings = BuildSettingsFromUi();
+                // Save both the name and ID
+                newSettings.SpotifyPlaylistName = selectedItem.Name;
+                newSettings.SpotifyPlaylistId = selectedItem.Id;
                 PersistSettings(newSettings);
             }
         }

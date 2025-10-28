@@ -13,109 +13,109 @@ namespace Artwork.Win;
 
 public partial class Form1
 {
-  private async Task LoadSpotifyPlaylistsAsync()
+    private async Task LoadSpotifyPlaylistsAsync()
     {
-      // Skip if already loaded
+        // Skip if already loaded
         if (_spotifyPlaylistsLoaded)
-     return;
+            return;
 
         try
-    {
-   var settings = _services.GetRequiredService<AppSettings>();
+        {
+            var settings = _services.GetRequiredService<AppSettings>();
         
- // Only load if Spotify is enabled and we have credentials
-            if (!settings.SpotifyEnabled || 
-     string.IsNullOrEmpty(settings.SpotifyClientId) || 
-       string.IsNullOrEmpty(settings.SpotifyRefreshToken))
-      {
-          cmbSpotifyPlaylist.Items.Clear();
-       cmbSpotifyPlaylist.Items.Add("Configure Spotify in Settings first");
+            // Only load if Spotify is enabled and we have credentials
+     if (!settings.SpotifyEnabled || 
+  string.IsNullOrEmpty(settings.SpotifyClientId) || 
+                string.IsNullOrEmpty(settings.SpotifyRefreshToken))
+            {
+   cmbSpotifyPlaylist.Items.Clear();
+                cmbSpotifyPlaylist.Items.Add("Configure Spotify in Settings first");
           cmbSpotifyPlaylist.SelectedIndex = 0;
         cmbSpotifyPlaylist.Enabled = false;
-     _spotifyPlaylistsLoaded = true; // Mark as loaded to avoid retry
- return;
-        }
+                _spotifyPlaylistsLoaded = true; // Mark as loaded to avoid retry
+     return;
+     }
 
-      cmbSpotifyPlaylist.Enabled = false;
-            cmbSpotifyPlaylist.Items.Clear();
-  cmbSpotifyPlaylist.Items.Add("Loading playlists...");
+         cmbSpotifyPlaylist.Enabled = false;
+        cmbSpotifyPlaylist.Items.Clear();
+          cmbSpotifyPlaylist.Items.Add("Loading playlists...");
             cmbSpotifyPlaylist.SelectedIndex = 0;
 
-    var spotify = _services.GetRequiredService<ISpotifyService>();
+            var spotify = _services.GetRequiredService<ISpotifyService>();
             var playlists = await spotify.GetUserPlaylistsAsync();
 
-cmbSpotifyPlaylist.Items.Clear();
+   cmbSpotifyPlaylist.Items.Clear();
   
-          if (playlists.Count == 0)
-  {
- cmbSpotifyPlaylist.Items.Add("No playlists found");
-           cmbSpotifyPlaylist.SelectedIndex = 0;
-           _spotifyPlaylistsLoaded = true;
-     return;
- }
-
-            // Store playlist items with ID and display name
-  foreach (var (id, name) in playlists)
+     if (playlists.Count == 0)
             {
-          cmbSpotifyPlaylist.Items.Add(new PlaylistItem(id, name));
-  }
-
-          // Try to select the previously saved playlist
-            var savedPlaylistName = settings.DefaultPlaylist;
-         if (!string.IsNullOrEmpty(savedPlaylistName))
-        {
-for (int i = 0; i < cmbSpotifyPlaylist.Items.Count; i++)
-   {
-      if (cmbSpotifyPlaylist.Items[i] is PlaylistItem item && 
-    item.Name.Equals(savedPlaylistName, StringComparison.OrdinalIgnoreCase))
-            {
-   cmbSpotifyPlaylist.SelectedIndex = i;
-    break;
-        }
-      }
+  cmbSpotifyPlaylist.Items.Add("No playlists found");
+     cmbSpotifyPlaylist.SelectedIndex = 0;
+      _spotifyPlaylistsLoaded = true;
+           return;
             }
 
-        // If no match found or no saved playlist, select first item
-   if (cmbSpotifyPlaylist.SelectedIndex == -1 && cmbSpotifyPlaylist.Items.Count > 0)
-       {
-          cmbSpotifyPlaylist.SelectedIndex = 0;
-       }
+     // Store playlist items with ID and display name
+            foreach (var (id, name) in playlists)
+            {
+   cmbSpotifyPlaylist.Items.Add(new PlaylistItem(id, name));
+     }
 
-     cmbSpotifyPlaylist.Enabled = true;
-            _spotifyPlaylistsLoaded = true;
-        }
+            // Try to select the previously saved playlist
+    var savedPlaylistName = settings.SpotifyPlaylistName;
+            if (!string.IsNullOrEmpty(savedPlaylistName))
+ {
+       for (int i = 0; i < cmbSpotifyPlaylist.Items.Count; i++)
+      {
+         if (cmbSpotifyPlaylist.Items[i] is PlaylistItem item && 
+        item.Name.Equals(savedPlaylistName, StringComparison.OrdinalIgnoreCase))
+    {
+       cmbSpotifyPlaylist.SelectedIndex = i;
+  break;
+    }
+   }
+    }
+
+          // If no match found or no saved playlist, select first item
+            if (cmbSpotifyPlaylist.SelectedIndex == -1 && cmbSpotifyPlaylist.Items.Count > 0)
+      {
+      cmbSpotifyPlaylist.SelectedIndex = 0;
+            }
+
+        cmbSpotifyPlaylist.Enabled = true;
+       _spotifyPlaylistsLoaded = true;
+    }
         catch (Exception ex)
-     {
-     cmbSpotifyPlaylist.Items.Clear();
-     cmbSpotifyPlaylist.Items.Add($"Error: {ex.Message}");
-     cmbSpotifyPlaylist.SelectedIndex = 0;
-   cmbSpotifyPlaylist.Enabled = false;
-      _spotifyPlaylistsLoaded = true; // Mark as loaded to avoid retry
+  {
+            cmbSpotifyPlaylist.Items.Clear();
+          cmbSpotifyPlaylist.Items.Add($"Error: {ex.Message}");
+      cmbSpotifyPlaylist.SelectedIndex = 0;
+       cmbSpotifyPlaylist.Enabled = false;
+       _spotifyPlaylistsLoaded = true; // Mark as loaded to avoid retry
         }
     }
 
     /// <summary>
     /// Force reload Spotify playlists (e.g., after auth or settings change)
     /// </summary>
- private async Task RefreshSpotifyPlaylistsAsync()
+    private async Task RefreshSpotifyPlaylistsAsync()
     {
         _spotifyPlaylistsLoaded = false;
-  await LoadSpotifyPlaylistsAsync();
+        await LoadSpotifyPlaylistsAsync();
     }
 
     private void ChkSelectAll_CheckedChanged(object? sender, EventArgs e)
- {
- if (gridSpotify == null) return;
+    {
+        if (gridSpotify == null) return;
 
- var selectColumn = gridSpotify.Columns["Select"];
- if (selectColumn == null) return;
+        var selectColumn = gridSpotify.Columns["Select"];
+        if (selectColumn == null) return;
 
- foreach (DataGridViewRow row in gridSpotify.Rows)
- {
- if (!row.IsNewRow)
- row.Cells[selectColumn.Index].Value = chkSelectAll.Checked;
- }
- }
+        foreach (DataGridViewRow row in gridSpotify.Rows)
+        {
+    if (!row.IsNewRow)
+           row.Cells[selectColumn.Index].Value = chkSelectAll.Checked;
+        }
+    }
 
  private async void BtnSpotifyDiscover_Click(object? sender, EventArgs e)
  {

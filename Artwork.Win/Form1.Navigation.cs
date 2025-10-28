@@ -8,106 +8,78 @@ namespace Artwork.Win;
 
 public partial class Form1
 {
+    private Panel? currentSelectedPanel = null;
+
     private void InitializeNavButtons()
     {
-// Wire up and style nav buttons
-        StyleNavButton(btnScan, "Scan");
-        btnScan.Dock = DockStyle.Top;
-        btnScan.Click += (s, e) =>
-        {
-   ResetNavButtonStates();
-       currentSelectedButton = btnScan;
-   SetButtonSelectedState(btnScan);
-  ShowView("Scan");
-        };
+        // Wire up header panels as navigation
+        headerScan.Click += (s, e) => NavigateToView("Scan");
+        lblHeaderScan.Click += (s, e) => NavigateToView("Scan");
+    
+        headerSpotify.Click += (s, e) => NavigateToView("Spotify");
+        lblHeaderSpotify.Click += (s, e) => NavigateToView("Spotify");
+        
+        headerSettings.Click += (s, e) => NavigateToView("Settings");
+        lblHeaderSettings.Click += (s, e) => NavigateToView("Settings");
 
- StyleNavButton(btnReport, "Report");
-   btnReport.Dock = DockStyle.Top;
- btnReport.Click += (s, e) =>
-        {
-   ResetNavButtonStates();
-          currentSelectedButton = btnReport;
-    SetButtonSelectedState(btnReport);
-            ShowView("Report");
-  };
-
-        StyleNavButton(btnSpotify, "Spotify");
-        btnSpotify.Dock = DockStyle.Top;
-        btnSpotify.Click += (s, e) =>
-     {
-            ResetNavButtonStates();
-  currentSelectedButton = btnSpotify;
-            SetButtonSelectedState(btnSpotify);
- ShowView("Spotify");
-        };
-
-        StyleNavButton(btnSettings, "Settings");
-        btnSettings.Dock = DockStyle.Top;
-        btnSettings.Click += (s, e) =>
-        {
-  ResetNavButtonStates();
- currentSelectedButton = btnSettings;
-          SetButtonSelectedState(btnSettings);
-   ShowView("Settings");
-        };
-
-        // Set initial active button
-     currentSelectedButton = btnScan;
-        SetButtonSelectedState(btnScan);
+        // Set initial active panel
+        currentSelectedPanel = headerScan;
+        SetPanelSelectedState(headerScan, lblHeaderScan);
     }
 
-    private void StyleNavButton(Button btn, string text)
+    private void NavigateToView(string view)
     {
-        btn.Text = text;
-        btn.FlatStyle = FlatStyle.Flat;
-      btn.FlatAppearance.BorderSize = 0;
-        btn.BackColor = Color.FromArgb(45, 45, 48);
-        btn.ForeColor = Color.FromArgb(200, 200, 200);
-    btn.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
-        btn.TextAlign = ContentAlignment.MiddleLeft;
-    btn.Padding = new Padding(20, 0, 0, 0);
-   btn.Height = 40;
+        ResetHeaderStates();
+  
+        switch (view)
+        {
+            case "Scan":
+                currentSelectedPanel = headerScan;
+                SetPanelSelectedState(headerScan, lblHeaderScan);
+                break;
+            case "Spotify":
+                currentSelectedPanel = headerSpotify;
+                SetPanelSelectedState(headerSpotify, lblHeaderSpotify);
+                // Playlists are already loaded at startup, no need to reload
+                break;
+            case "Settings":
+                currentSelectedPanel = headerSettings;
+                SetPanelSelectedState(headerSettings, lblHeaderSettings);
+                break;
+        }
+  
+        ShowView(view);
     }
 
-    private void ResetNavButtonStates()
+    private void ResetHeaderStates()
     {
-        btnScan.BackColor = Color.FromArgb(45, 45, 48);
-        btnScan.ForeColor = Color.FromArgb(200, 200, 200);
- btnReport.BackColor = Color.FromArgb(45, 45, 48);
-    btnReport.ForeColor = Color.FromArgb(200, 200, 200);
-        btnSpotify.BackColor = Color.FromArgb(45, 45, 48);
-        btnSpotify.ForeColor = Color.FromArgb(200, 200, 200);
-        btnSettings.BackColor = Color.FromArgb(45, 45, 48);
-        btnSettings.ForeColor = Color.FromArgb(200, 200, 200);
+        // Reset Scan
+        headerScan.BackColor = Color.FromArgb(240, 240, 240);
+        lblHeaderScan.ForeColor = Color.FromArgb(60, 60, 60);
+        lblHeaderScan.Font = new Font("Segoe UI", 14F, FontStyle.Regular);
+        
+        // Reset Spotify
+        headerSpotify.BackColor = Color.FromArgb(240, 240, 240);
+        lblHeaderSpotify.ForeColor = Color.FromArgb(60, 60, 60);
+        lblHeaderSpotify.Font = new Font("Segoe UI", 14F, FontStyle.Regular);
+   
+        // Reset Settings
+        headerSettings.BackColor = Color.FromArgb(240, 240, 240);
+        lblHeaderSettings.ForeColor = Color.FromArgb(60, 60, 60);
+        lblHeaderSettings.Font = new Font("Segoe UI", 14F, FontStyle.Regular);
     }
 
-    private void SetButtonSelectedState(Button btn)
+    private void SetPanelSelectedState(Panel panel, Label label)
     {
-        btn.BackColor = Color.FromArgb(0, 122, 204);
-        btn.ForeColor = Color.White;
-        btn.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+        panel.BackColor = Color.FromArgb(0, 122, 204);
+        label.ForeColor = Color.White;
+        label.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
     }
 
     private void ShowView(string view)
- {
+    {
         panelScan.Visible = view == "Scan";
-    panelReport.Visible = view == "Report";
         panelSpotify.Visible = view == "Spotify";
         panelSettings.Visible = view == "Settings";
-
-        lblTitle.Text = view switch
-        {
-            "Report" => "Report",
- "Spotify" => "Spotify Sync",
-    "Settings" => "Settings",
- _ => "Scan"
-    };
-
-        if (view == "Report")
-        {
-            _ = ShowEmbeddedReportAsync();
-        }
-        
-        // Removed: Don't reload playlists on navigation - loaded once at startup
     }
 }
