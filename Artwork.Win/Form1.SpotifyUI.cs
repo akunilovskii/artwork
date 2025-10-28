@@ -123,6 +123,7 @@ public partial class Form1
         chkSelectAll.Margin = new Padding(0, 0, 0, 8);
         chkSelectAll.AutoSize = true;
         chkSelectAll.TabIndex = 4;
+        chkSelectAll.CheckedChanged += ChkSelectAll_CheckedChanged;
         spotifyMainLayout.Controls.Add(chkSelectAll, 0, rowIndex++);
 
         // Row 5: Grid (fills remaining space)
@@ -136,13 +137,124 @@ public partial class Form1
         gridSpotify.AllowUserToDeleteRows = false;
         gridSpotify.AllowUserToResizeRows = false;
         gridSpotify.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        gridSpotify.MultiSelect = false;
+        // Allow multiple row selection
+        gridSpotify.MultiSelect = true;
         gridSpotify.RowHeadersVisible = false;
         gridSpotify.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         gridSpotify.TabIndex = 5;
+
+        // Configure grid columns upfront (like Scan screen)
+        ConfigureSpotifyGrid();
+
+        // Wire grid events for checkbox / selection synchronization
+        gridSpotify.CurrentCellDirtyStateChanged += GridSpotify_CurrentCellDirtyStateChanged;
+        gridSpotify.CellValueChanged += GridSpotify_CellValueChanged;
+        gridSpotify.SelectionChanged += GridSpotify_SelectionChanged;
+
         spotifyMainLayout.Controls.Add(gridSpotify, 0, rowIndex++);
+
+        // Create and position floating header checkbox for Select column
+        // EnsureHeaderCheckBox is defined in the other partial class file (Form1.Spotify.cs)
+        EnsureHeaderCheckBox();
+
+        // Hide the legacy Select All checkbox now that header checkbox is used
+        chkSelectAll.Visible = false;
 
         // Add main layout to panel
         panelSpotify.Controls.Add(spotifyMainLayout);
+    }
+
+    /// <summary>
+    /// Configure Spotify grid columns and styling (called during initialization)
+    /// </summary>
+    private void ConfigureSpotifyGrid()
+    {
+        gridSpotify.Columns.Clear();
+
+        // Ensure grid allows editing for the Select checkbox column
+        gridSpotify.ReadOnly = false;
+
+        // Add columns
+        var selectCol = new DataGridViewCheckBoxColumn
+        {
+            Name = "Select",
+            HeaderText = "Select",
+            Width = 60,
+            FillWeight = 8,
+            ThreeState = false,
+            ReadOnly = false
+        };
+        gridSpotify.Columns.Add(selectCol);
+
+        gridSpotify.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "File",
+            HeaderText = "File",
+            FillWeight = 15,
+            ReadOnly = true
+        });
+
+        gridSpotify.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "LocalArtist",
+            HeaderText = "Local Artist",
+            FillWeight = 18,
+            ReadOnly = true
+        });
+
+        gridSpotify.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "LocalTitle",
+            HeaderText = "Local Title",
+            FillWeight = 18,
+            ReadOnly = true
+        });
+
+        gridSpotify.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "RemoteArtist",
+            HeaderText = "Remote Artist",
+            FillWeight = 18,
+            ReadOnly = true
+        });
+
+        gridSpotify.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "RemoteTitle",
+            HeaderText = "Remote Title",
+            FillWeight = 18,
+            ReadOnly = true
+        });
+
+        // Status column shows 'Not found' for missing candidates
+        gridSpotify.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "Status",
+            HeaderText = "Status",
+            FillWeight = 8,
+            ReadOnly = true
+        });
+
+        gridSpotify.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "RemoteUri",
+            HeaderText = "Remote Uri",
+            FillWeight = 5,
+            Visible = false, // Hide URI column but keep it for data
+            ReadOnly = true
+        });
+
+        // Apply grid styling (match Scan screen)
+        gridSpotify.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(240, 240, 240);
+        gridSpotify.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(50, 50, 50);
+        gridSpotify.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        gridSpotify.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(240, 240, 240);
+
+        gridSpotify.DefaultCellStyle.SelectionBackColor = Color.FromArgb(33, 150, 243);
+        gridSpotify.DefaultCellStyle.SelectionForeColor = Color.White;
+        gridSpotify.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(250, 250, 250);
+
+        // Row height per specification
+        gridSpotify.RowTemplate.Height = 32;
     }
 }

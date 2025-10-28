@@ -30,6 +30,18 @@ public partial class Form1 : Form
         public override string ToString() => Name;
     }
 
+    // Temporary in-memory cache of the last full-scan results (all tracks)
+    private class ScanResult
+    {
+        public string FilePath { get; set; } = string.Empty;
+        public string Artist { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public bool NeedsWork { get; set; }
+    }
+
+    // Holds results from the last PerformFullScanAsync run. Discover will reuse this when available.
+    private readonly List<ScanResult> _lastScanResults = new();
+
     public Form1(IServiceProvider services, JsonSerializerOptions serializeOptions)
     {
         _services = services;

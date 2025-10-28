@@ -93,6 +93,39 @@ public partial class Form1
  AddSettingRow(tableSettings, rowIndex++, "Playlist ID:", txtSpotifyPlaylistId);
  AddSettingRow(tableSettings, rowIndex++, "Redirect URI:", txtSpotifyRedirectUri);
 
+ // Action buttons row
+ EnsureRowCount(tableSettings, rowIndex);
+ var buttonContainer = new TableLayoutPanel
+ {
+ Dock = DockStyle.Top,
+ Height =76,
+ ColumnCount =2,
+ RowCount =1,
+ Margin = new Padding(8,24,0,4),
+ Padding = new Padding(0)
+ };
+ buttonContainer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50F));
+ buttonContainer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50F));
+ buttonContainer.RowStyles.Add(new RowStyle(SizeType.Absolute, StandardButtonRowHeight));
+
+ // Ensure designer fields exist: btnSaveSettings and btnTestSpotify
+ // Style and wire buttons
+ StyleDockFillButton(btnSaveSettings, "Save", ColorPrimaryBlue, isLeftButton: true);
+ btnSaveSettings.Click += BtnSaveSettings_Click;
+
+ StyleDockFillButton(btnTestSpotify, "Test Spotify Auth", ColorSuccessGreen, isLeftButton: false);
+ btnTestSpotify.Click += BtnTestSpotify_Click;
+
+ // Add buttons to container
+ buttonContainer.Controls.Add(btnSaveSettings,0,0);
+ buttonContainer.Controls.Add(btnTestSpotify,1,0);
+
+ // Add container to table (spanning both columns)
+ tableSettings.Controls.Add(buttonContainer,1, rowIndex);
+ tableSettings.SetColumnSpan(buttonContainer,1);
+ tableSettings.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+ rowIndex++;
+
  // No spacer percent row here; AutoSize + parent AutoScroll handles overflow
  }
 
