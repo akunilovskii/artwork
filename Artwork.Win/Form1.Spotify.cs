@@ -131,12 +131,39 @@ public partial class Form1
 
     private async void BtnSpotifyDiscover_Click(object? sender, EventArgs e)
     {
-        if (!ValidateSettings(out var err))
+        if (!ValidateSpotifySettings(out var err))
         {
             MessageBox.Show(this, err, "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         await DiscoverSpotifyCandidatesAsync();
+    }
+    
+    private bool ValidateSpotifySettings(out string error)
+    {
+        error = string.Empty;
+        // Check Spotify folder instead of Scan screen music folder
+        var spotifyFolder = txtSpotifyFolder?.Text ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(spotifyFolder) || !Directory.Exists(spotifyFolder))
+        {
+            error = "Spotify music folder is invalid or does not exist.";
+            return false;
+        }
+        // Only validate Spotify-specific settings
+        if (chkEnableSpotify.Checked)
+        {
+            if (string.IsNullOrWhiteSpace(txtSpotifyClientId.Text) || string.IsNullOrWhiteSpace(txtSpotifyClientSecret.Text))
+            {
+                error = "Spotify Client ID/Secret are required when Spotify is enabled.";
+                return false;
+            }
+            if (cmbSpotifyPlaylist.SelectedItem == null || cmbSpotifyPlaylist.SelectedIndex < 0)
+            {
+                error = "Please select a Spotify playlist.";
+                return false;
+            }
+        }
+        return true;
     }
 
     private async void BtnSpotifyAddSelected_Click(object? sender, EventArgs e)
@@ -164,10 +191,27 @@ public partial class Form1
             var metadata = _services.GetRequiredService<ITrackMetadataService>();
             var spotify = _services.GetRequiredService<ISpotifyService>();
 
+            // Fetch playlist URIs and track metadata FIRST so we can avoid searching for tracks already present
+            var existingUris = await spotify.GetPlaylistTrackUrisAsync();
+            var playlistTracks = await spotify.GetPlaylistTracksAsync();
+            
+            // Build set of tracks already in playlist using normalized artist+title comparison
+            var playlistTrackKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            static string NormalizeKey(string? artist, string? title)
+            {
+                string s = (artist ?? string.Empty) + "|" + (title ?? string.Empty);
+                var cleaned = new string(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+                return cleaned;
+            }
+            foreach (var (uri, name, artistName) in playlistTracks)
+            {
+                playlistTrackKeys.Add(NormalizeKey(artistName, name));
+            }
+
             // Build local tracks list.
             // If the Scan grid already contains results, reuse those instead of rescanning the directory.
             var localTracks = new List<(string file, string artist, string title)>();
-            if (gridScanLog != null && gridScanLog.Rows.Count >0)
+            if (gridScanLog != null && gridScanLog.Rows.Count > 0)
             {
                 foreach (DataGridViewRow row in gridScanLog.Rows)
                 {
@@ -182,8 +226,15 @@ public partial class Form1
             else
             {
                 // Offload file system enumeration to the thread-pool to avoid blocking the UI thread
-                var mp3Files = await Task.Run(() => Directory.GetFiles(txtMusicFolder.Text, "*.mp3", SearchOption.AllDirectories));
-                int i =0;
+                // Use Spotify folder instead of Scan screen music folder
+                var spotifyFolder = txtSpotifyFolder?.Text ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(spotifyFolder) || !Directory.Exists(spotifyFolder))
+                {
+                    lblSpotifyInfo.Text = "Please select a music folder in the Spotify screen.";
+                    return;
+                }
+                var mp3Files = await Task.Run(() => Directory.GetFiles(spotifyFolder, "*.mp3", SearchOption.AllDirectories));
+                int i = 0;
                 foreach (var f in mp3Files)
                 {
                     try
@@ -195,116 +246,107 @@ public partial class Form1
                     catch { }
 
                     i++;
-                    if (i %200 ==0)
+                    if (i % 200 == 0)
                         lblSpotifyInfo.Text = $"Scanned {i}/{mp3Files.Length} files...";
                 }
             }
 
-            // Fetch playlist URIs and track metadata (artist/title) so we can avoid searching for tracks already present
-            var existingUris = await spotify.GetPlaylistTrackUrisAsync();
-            var playlistTracks = await spotify.GetPlaylistTracksAsync();
-            var playlistTrackKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            static string NormalizeKey(string? artist, string? title)
-            {
-                string s = (artist ?? string.Empty) + "|" + (title ?? string.Empty);
-                var cleaned = new string(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
-                return cleaned;
-            }
-            foreach (var (uri, name, artistName) in playlistTracks)
-            {
-                playlistTrackKeys.Add(NormalizeKey(artistName, name));
-            }
-
-            // Only search Spotify for local tracks that are not already in the playlist (by normalized artist+title)
+            // Filter: Only search Spotify for local tracks that are NOT already in the playlist (by normalized artist+title)
             var toSearch = localTracks.Where(t =>
- !string.IsNullOrWhiteSpace(t.artist) && !string.IsNullOrWhiteSpace(t.title) &&
- !playlistTrackKeys.Contains(NormalizeKey(t.artist, t.title)))
- .ToList();
+                !string.IsNullOrWhiteSpace(t.artist) && !string.IsNullOrWhiteSpace(t.title) &&
+                !playlistTrackKeys.Contains(NormalizeKey(t.artist, t.title)))
+                .ToList();
 
-            int resolved =0;
+            // Show how many are already in playlist vs need searching
+            var alreadyInPlaylist = localTracks.Count - toSearch.Count;
+            if (alreadyInPlaylist > 0)
+            {
+                lblSpotifyInfo.Text = $"Found {alreadyInPlaylist} tracks already in playlist. Searching {toSearch.Count} candidates...";
+            }
+
+            int resolved = 0;
             foreach (var (file, artist, title) in toSearch)
             {
                 var match = await spotify.FindTrackAsync(artist, title);
                 if (match?.uri != null)
                 {
-                    // If track is already in playlist by URI, skip
-                    var matchKey = NormalizeKey(match.Value.artist, match.Value.name);
-                    if (existingUris.Contains(match.Value.uri) || playlistTrackKeys.Contains(matchKey))
+                    // Check if this URI is already in the playlist
+                    if (existingUris.Contains(match.Value.uri))
                     {
-                        // already present - skip
+                        // Track is already in playlist by URI - skip it (already filtered by normalized key, but double-check)
+                        resolved++;
+                        if (resolved % 50 == 0)
+                            lblSpotifyInfo.Text = $"Resolved {resolved}/{toSearch.Count}...";
+                        continue;
+                    }
+
+                    // Relaxed matching: accept if artists have token overlap
+                    static string NormalizeAlphaNum(string? s)
+                    {
+                        return new string((s ?? string.Empty).ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+                    }
+
+                    var cleanRemoteArtist = NormalizeAlphaNum(match.Value.artist);
+                    var cleanLocalArtist = NormalizeAlphaNum(artist);
+                    var cleanRemoteTitle = NormalizeAlphaNum(match.Value.name);
+                    var cleanLocalTitle = NormalizeAlphaNum(title);
+
+                    bool titleMatches = !string.IsNullOrEmpty(cleanLocalTitle) && cleanLocalTitle == cleanRemoteTitle;
+
+                    bool artistTokenOverlap = false;
+                    if (!string.IsNullOrEmpty(cleanLocalArtist) && !string.IsNullOrEmpty(cleanRemoteArtist))
+                    {
+                        // split original artist strings on non-letter/digit to preserve tokens
+                        var localTokens = (artist ?? string.Empty).ToLowerInvariant().Split(new char[] { ',', '&', ';', '/', '\\' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(t => new string(t.Where(char.IsLetterOrDigit).ToArray())).Where(t => t.Length > 0).ToList();
+                        var remoteTokens = (match.Value.artist ?? string.Empty).ToLowerInvariant().Split(new char[] { ',', '&', ';', '/', '\\' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(t => new string(t.Where(char.IsLetterOrDigit).ToArray())).Where(t => t.Length > 0).ToList();
+
+                        foreach (var lt in localTokens)
+                        {
+                            if (remoteTokens.Any(rt => rt.Contains(lt) || lt.Contains(rt)))
+                            {
+                                artistTokenOverlap = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Accept as candidate only if artist token overlaps with remote match
+                    if (artistTokenOverlap)
+                    {
+                        // Add a selectable candidate. Use filename if available, otherwise show last path segment
+                        var displayFile = string.IsNullOrEmpty(file) ? Path.GetFileName(match.Value.name) : Path.GetFileName(file);
+                        gridSpotify.Rows.Add(true, displayFile, artist, title, match.Value.artist, match.Value.name, "", match.Value.uri);
                     }
                     else
                     {
-                        // Relaxed matching: accept if title matches (normalized) or artists loosely overlap
-                        static string NormalizeAlphaNum(string? s)
+                        // Treat as Not found (non-selectable)
+                        var displayFile = string.IsNullOrEmpty(file) ? Path.GetFileName(match.Value.name) : Path.GetFileName(file);
+                        gridSpotify.Rows.Add(false, displayFile, artist, title, "", "", "Not found", "");
+                        var nfRow = gridSpotify.Rows[gridSpotify.Rows.Count - 1];
+                        nfRow.DefaultCellStyle.ForeColor = Color.FromArgb(200, 50, 50);
+
+                        var selectCol = gridSpotify.Columns["Select"];
+                        if (selectCol != null)
                         {
-                            return new string((s ?? string.Empty).ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+                            var colIndex = selectCol.Index;
+                            nfRow.Cells[colIndex] = new DataGridViewTextBoxCell { Value = string.Empty };
+                            nfRow.Cells[colIndex].ReadOnly = true;
                         }
 
-                        var cleanRemoteArtist = NormalizeAlphaNum(match.Value.artist);
-                        var cleanLocalArtist = NormalizeAlphaNum(artist);
-                        var cleanRemoteTitle = NormalizeAlphaNum(match.Value.name);
-                        var cleanLocalTitle = NormalizeAlphaNum(title);
-
-                        bool titleMatches = !string.IsNullOrEmpty(cleanLocalTitle) && cleanLocalTitle == cleanRemoteTitle;
-
-                        bool artistTokenOverlap = false;
-                        if (!string.IsNullOrEmpty(cleanLocalArtist) && !string.IsNullOrEmpty(cleanRemoteArtist))
-                        {
-                            // split original artist strings on non-letter/digit to preserve tokens
-                            var localTokens = (artist ?? string.Empty).ToLowerInvariant().Split(new char[] {',','&',';','/','\\'} , StringSplitOptions.RemoveEmptyEntries)
-                            .Select(t => new string(t.Where(char.IsLetterOrDigit).ToArray())).Where(t => t.Length >0).ToList();
-                            var remoteTokens = (match.Value.artist ?? string.Empty).ToLowerInvariant().Split(new char[] {',','&',';','/','\\'} , StringSplitOptions.RemoveEmptyEntries)
-                            .Select(t => new string(t.Where(char.IsLetterOrDigit).ToArray())).Where(t => t.Length >0).ToList();
-
-                            foreach (var lt in localTokens)
-                            {
-                                if (remoteTokens.Any(rt => rt.Contains(lt) || lt.Contains(rt)))
-                                {
-                                    artistTokenOverlap = true;
-                                    break;
-                                }
-                            }
-                        }
-
-                        // Previously accepted candidates when title matched OR artist token overlapped.
-                        // Tighten logic: require artist token overlap to accept as a selectable candidate.
-                        // This avoids false positives where title matches but artist differs significantly.
-                        if (artistTokenOverlap)
-                        {
-                            // Add a selectable candidate. Use filename if available, otherwise show last path segment
-                            var displayFile = string.IsNullOrEmpty(file) ? Path.GetFileName(match.Value.name) : Path.GetFileName(file);
-                            gridSpotify.Rows.Add(true, displayFile, artist, title, match.Value.artist, match.Value.name, "", match.Value.uri);
-                        }
-                        else
-                        {
-                            // Treat as Not found (non-selectable)
-                            var displayFile = string.IsNullOrEmpty(file) ? Path.GetFileName(match.Value.name) : Path.GetFileName(file);
-                            gridSpotify.Rows.Add(false, displayFile, artist, title, "", "", "Not found", "");
-                            var nfRow = gridSpotify.Rows[gridSpotify.Rows.Count -1];
-                            nfRow.DefaultCellStyle.ForeColor = Color.FromArgb(200,50,50);
-
-                            var selectCol = gridSpotify.Columns["Select"];
-                            if (selectCol != null)
-                            {
-                                var colIndex = selectCol.Index;
-                                nfRow.Cells[colIndex] = new DataGridViewTextBoxCell { Value = string.Empty };
-                                nfRow.Cells[colIndex].ReadOnly = true;
-                            }
-
-                            nfRow.ReadOnly = true;
-                            nfRow.DefaultCellStyle.SelectionBackColor = nfRow.DefaultCellStyle.BackColor;
-                            nfRow.DefaultCellStyle.SelectionForeColor = nfRow.DefaultCellStyle.ForeColor;
-                        }
+                        nfRow.ReadOnly = true;
+                        nfRow.DefaultCellStyle.SelectionBackColor = nfRow.DefaultCellStyle.BackColor;
+                        nfRow.DefaultCellStyle.SelectionForeColor = nfRow.DefaultCellStyle.ForeColor;
                     }
                 }
                 else
                 {
-                    // No match found - add as Not found (non-selectable)
+                    // No match found on Spotify - add as Not found (non-selectable)
                     var displayFile = string.IsNullOrEmpty(file) ? Path.GetFileName(title) : Path.GetFileName(file);
                     gridSpotify.Rows.Add(false, displayFile, artist, title, "", "", "Not found", "");
-                    var nfRow = gridSpotify.Rows[gridSpotify.Rows.Count -1];
-                    nfRow.DefaultCellStyle.ForeColor = Color.FromArgb(200,50,50);
+                    var nfRow = gridSpotify.Rows[gridSpotify.Rows.Count - 1];
+                    nfRow.DefaultCellStyle.ForeColor = Color.FromArgb(200, 50, 50);
 
                     var selectColumn = gridSpotify.Columns["Select"];
                     if (selectColumn != null)
@@ -320,17 +362,16 @@ public partial class Form1
                 }
 
                 resolved++;
-                if (resolved %50 ==0)
+                if (resolved % 50 == 0)
                     lblSpotifyInfo.Text = $"Resolved {resolved}/{toSearch.Count}...";
             }
 
-            lblSpotifyInfo.Text = $"Candidates not in playlist: {gridSpotify.Rows.Count}. Select rows and click 'Add selected'."
-;
+            lblSpotifyInfo.Text = $"Candidates not in playlist: {gridSpotify.Rows.Count}. Select rows and click 'Add selected'.";
         }
         catch (Exception ex)
         {
             // Use disappearing toast instead of blocking MessageBox
-            ToastForm.ShowToast(this, $"Spotify error: {ex.Message}", "Spotify",4000);
+            ToastForm.ShowToast(this, $"Spotify error: {ex.Message}", "Spotify", 4000);
         }
         finally
         {
@@ -425,7 +466,7 @@ public partial class Form1
             updated.SpotifyRefreshToken = token;
             PersistSettings(updated);
 
-            // Refresh playlists теперь, когда у нас есть действительная аутентификация
+            // Refresh playlists пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             await RefreshSpotifyPlaylistsAsync();
 
             // Bring app back to foreground and notify
@@ -461,7 +502,7 @@ public partial class Form1
             try
             {
                 _suppressSpotifyGridEvents = true;
-                // Do not change row.Selected here — keep checkbox independent from row selection
+                // Do not change row.Selected here пїЅ keep checkbox independent from row selection
                 // This allows multiple checkboxes to be toggled without affecting selection
             }
             finally
@@ -477,7 +518,7 @@ public partial class Form1
         if (e == null || e.RowIndex <0) return;
         if (e.Button != MouseButtons.Left) return;
 
-        // If clicked the checkbox cell, don't change selection here — let the checkbox handle its own toggle
+        // If clicked the checkbox cell, don't change selection here пїЅ let the checkbox handle its own toggle
         if (e.ColumnIndex >=0)
         {
             var clickedCol = gridSpotify.Columns[e.ColumnIndex];

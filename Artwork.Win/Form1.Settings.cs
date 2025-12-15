@@ -27,15 +27,21 @@ public partial class Form1
 
         // Get music folder from whichever textbox is available (settings screen or scan screen)
         string musicFolder = txtSettingsMusicFolder?.Text ?? txtMusicFolder.Text;
+        
+        // Get Spotify folder
+        string spotifyFolder = txtSpotifyFolder?.Text ?? string.Empty;
 
         return new AppSettings
         {
             MusicFolder = musicFolder,
+            SpotifyFolder = spotifyFolder,
             ArtworkSize = (int)numArtworkSize.Value,
             JpegQuality = (int)numJpegQuality.Value,
             SpotifyPlaylistName = playlistName,
             AlbumName = txtScanAlbum.Text,
             FilenamePattern = txtScanPattern.Text,
+            KeepExistingFilename = chkKeepExistingFilename.Checked,
+            KeepExistingAlbum = chkKeepExistingAlbum.Checked,
             SpotifyEnabled = chkEnableSpotify.Checked,
             SpotifyClientId = txtSpotifyClientId.Text,
             SpotifyClientSecret = txtSpotifyClientSecret.Text,
@@ -57,11 +63,14 @@ public partial class Form1
         // Update singleton instance
         var currentSettings = _services.GetRequiredService<AppSettings>();
         currentSettings.MusicFolder = newSettings.MusicFolder;
+        currentSettings.SpotifyFolder = newSettings.SpotifyFolder;
         currentSettings.ArtworkSize = newSettings.ArtworkSize;
         currentSettings.JpegQuality = newSettings.JpegQuality;
         currentSettings.SpotifyPlaylistName = newSettings.SpotifyPlaylistName;
         currentSettings.AlbumName = newSettings.AlbumName;
         currentSettings.FilenamePattern = newSettings.FilenamePattern;
+        currentSettings.KeepExistingFilename = newSettings.KeepExistingFilename;
+        currentSettings.KeepExistingAlbum = newSettings.KeepExistingAlbum;
         currentSettings.SpotifyEnabled = newSettings.SpotifyEnabled;
         currentSettings.SpotifyClientId = newSettings.SpotifyClientId;
         currentSettings.SpotifyClientSecret = newSettings.SpotifyClientSecret;

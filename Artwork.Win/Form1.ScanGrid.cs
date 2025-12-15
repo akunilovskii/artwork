@@ -13,6 +13,16 @@ public partial class Form1
         // Define columns with correct fill weights per specification
         gridScanLog.Columns.Add(new DataGridViewTextBoxColumn
         {
+            Name = "Number",
+            HeaderText = "#",
+            DataPropertyName = "Number",
+            FillWeight = 5,
+            MinimumWidth = 50,
+            ReadOnly = true
+        });
+
+        gridScanLog.Columns.Add(new DataGridViewTextBoxColumn
+        {
             Name = "Filename",
             HeaderText = "Filename",
             DataPropertyName = "Filename",
@@ -25,6 +35,14 @@ public partial class Form1
       HeaderText = "Artist",
         DataPropertyName = "Artist",
       FillWeight = 20
+        });
+
+        gridScanLog.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "AlbumArtist",
+            HeaderText = "Album Artist",
+            DataPropertyName = "AlbumArtist",
+            FillWeight = 15
         });
 
         gridScanLog.Columns.Add(new DataGridViewTextBoxColumn
@@ -63,13 +81,18 @@ gridScanLog.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(240, 240, 2
   
         // Row height per specification
      gridScanLog.RowTemplate.Height = 32;
+        
+        // Ensure the grid can handle large datasets efficiently
+        // Virtual mode is not needed for hundreds of rows, but we ensure proper scrolling
+        gridScanLog.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
     }
 
-    private void AddScanLogEntry(string filename, string artist, string title, string album, string artwork)
+    private void AddScanLogEntry(string filename, string artist, string title, string album, string albumArtist, string artwork)
     {
 if (gridScanLog == null || gridScanLog.IsDisposed) return;
 
-        gridScanLog.Rows.Add(filename, artist, title, album, artwork);
+        int rowNumber = gridScanLog.Rows.Count + 1;
+        int rowIndex = gridScanLog.Rows.Add(rowNumber.ToString(), filename, artist, albumArtist, title, album, artwork);
     
         // Auto-scroll to latest entry
         if (gridScanLog.Rows.Count > 0)
@@ -119,5 +142,18 @@ if (rowIndex < 0 || rowIndex >= gridScanLog.Rows.Count) return;
     {
         if (gridScanLog == null || gridScanLog.IsDisposed) return;
         gridScanLog.Rows.Clear();
+    }
+
+    private void UpdateRowNumbers()
+    {
+        if (gridScanLog == null || gridScanLog.IsDisposed) return;
+        
+        for (int i = 0; i < gridScanLog.Rows.Count; i++)
+        {
+            if (!gridScanLog.Rows[i].IsNewRow)
+            {
+                gridScanLog.Rows[i].Cells["Number"].Value = (i + 1).ToString();
+            }
+        }
     }
 }

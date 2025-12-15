@@ -57,8 +57,8 @@ public partial class Form1 : Form
         // Build the settings UI layout after InitializeComponent
         BuildHardcodedSettingsUI();
 
-        // Build the Spotify UI layout
-        BuildSpotifyUI();
+        // Defer building the Spotify UI until Load to ensure handle creation
+        Load += Form1_Load;
 
         // Apply centralized styling for Scan buttons
         ApplyScanButtonStyles();
@@ -95,6 +95,29 @@ public partial class Form1 : Form
         txtScanPattern.TextChanged += TxtScanPattern_TextChanged;
         txtScanAlbum.TextChanged += TxtScanAlbum_TextChanged;
 
+        // Wire up CheckedChanged events for auto-save
+        chkKeepExistingFilename.CheckedChanged += (s, e) =>
+        {
+            if (_isBindingSettings) return;
+            try
+            {
+                var settings = BuildSettingsFromUi();
+                PersistSettings(settings);
+            }
+            catch { /* Silent fail for auto-save */ }
+        };
+
+        chkKeepExistingAlbum.CheckedChanged += (s, e) =>
+        {
+            if (_isBindingSettings) return;
+            try
+            {
+                var settings = BuildSettingsFromUi();
+                PersistSettings(settings);
+            }
+            catch { /* Silent fail for auto-save */ }
+        };
+
         // Wire up button click events
         btnScanStart.Click += BtnScanStart_Click;
         btnScanReportOnly.Click += BtnScanReportOnly_Click;
@@ -116,9 +139,11 @@ public partial class Form1 : Form
         ShowView("Scan");
     }
 
-    private void Form1_Load(object sender, EventArgs e)
+    private void Form1_Load(object? sender, EventArgs e)
     {
-        // Use the ButtonHelper version
+        // Build Spotify UI now that the handle exists
+        BuildSpotifyUI();
+        // Rounded corners for general buttons (central helper)
         ApplyRoundedCornersToButtons();
     }
 

@@ -3,12 +3,17 @@ namespace Artwork.Core.Configuration;
 public class AppSettings
 {
     public string MusicFolder { get; set; } = string.Empty;
+    public string SpotifyFolder { get; set; } = string.Empty;
     public int ArtworkSize { get; set; } = 500;
     public int JpegQuality { get; set; } = 75;
     public string AlbumName { get; set; } = "Russian Indie";
 
     // Pattern used to extract artist and title from filename (e.g., "%artist% - %title%")
     public string FilenamePattern { get; set; } = "%artist% - %title%";
+
+    // Checkbox settings for scan behavior
+    public bool KeepExistingFilename { get; set; } = false;
+    public bool KeepExistingAlbum { get; set; } = false;
 
     // Spotify integration settings
     public bool SpotifyEnabled { get; set; } = false;

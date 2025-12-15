@@ -18,12 +18,20 @@ public partial class Form1
         {
             txtSettingsMusicFolder.Text = settings.MusicFolder ?? string.Empty;
         }
+        
+        // Bind Spotify folder
+        if (txtSpotifyFolder != null)
+        {
+            txtSpotifyFolder.Text = settings.SpotifyFolder ?? string.Empty;
+        }
         numArtworkSize.Value = settings.ArtworkSize;
         numJpegQuality.Value = settings.JpegQuality;
 
         // Bind scan screen settings
         txtScanPattern.Text = settings.FilenamePattern ?? "%artist% - %title%";
         txtScanAlbum.Text = settings.AlbumName ?? string.Empty;
+        chkKeepExistingFilename.Checked = settings.KeepExistingFilename;
+        chkKeepExistingAlbum.Checked = settings.KeepExistingAlbum;
 
         // Bind Spotify settings
         chkEnableSpotify.Checked = settings.SpotifyEnabled;
@@ -60,8 +68,18 @@ public partial class Form1
         _directoryValid = !string.IsNullOrWhiteSpace(s.MusicFolder) && Directory.Exists(s.MusicFolder);
 
         // Enable/disable scan buttons based on directory validity
-        btnScanStart.Enabled = _directoryValid;
-        btnScanReportOnly.Enabled = _directoryValid;
+        if (btnScanStart != null)
+        {
+            btnScanStart.Enabled = _directoryValid;
+            // Apply visual state to ensure correct appearance
+            ApplyVisualState(btnScanStart);
+        }
+        if (btnScanReportOnly != null)
+        {
+            btnScanReportOnly.Enabled = _directoryValid;
+            // Apply visual state to ensure correct appearance
+            ApplyVisualState(btnScanReportOnly);
+        }
     }
 
     private void TxtScanPattern_TextChanged(object? sender, EventArgs e)
@@ -113,6 +131,41 @@ public partial class Form1
                     txtSettingsMusicFolder.Text = dialog.SelectedPath;
                 }
                 ValidateDirectoryAndUpdateUI();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, $"Failed to update folder: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+
+    private void BtnOpenSpotifyFolder_Click(object? sender, EventArgs e)
+    {
+        using var dialog = new FolderBrowserDialog
+        {
+            Description = "Select Music Folder",
+        };
+
+        if (txtSpotifyFolder != null && Directory.Exists(txtSpotifyFolder.Text))
+        {
+            dialog.SelectedPath = txtSpotifyFolder.Text;
+        }
+
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+        {
+            try
+            {
+                // Build from current UI, then override SpotifyFolder with selection
+                var newSettings = BuildSettingsFromUi();
+                newSettings.SpotifyFolder = dialog.SelectedPath;
+
+                PersistSettings(newSettings);
+
+                // Update textbox
+                if (txtSpotifyFolder != null)
+                {
+                    txtSpotifyFolder.Text = dialog.SelectedPath;
+                }
             }
             catch (Exception ex)
             {

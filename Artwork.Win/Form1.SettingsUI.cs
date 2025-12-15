@@ -305,11 +305,11 @@ public partial class Form1
  button.ForeColor = Color.White;
  button.UseVisualStyleBackColor = false;
 
- // Apply margin with4px vertical padding to prevent clipping
- //3px horizontal spacing between buttons (either left or right)
+ // Apply margin with8px vertical padding to prevent clipping of rounded corners
+ //6px horizontal spacing between buttons (either left or right)
  button.Margin = isLeftButton
- ? new Padding(0,4,3,4) // Left button: no left margin,3px right gap
- : new Padding(3,4,0,4); // Right button:3px left gap, no right margin
+ ? new Padding(0,8,6,8) // Left button: no left margin,6px right gap
+ : new Padding(6,8,0,8); // Right button:6px left gap, no right margin
 
  // Configure disabled state appearance
  button.FlatAppearance.MouseOverBackColor = baseBg;
