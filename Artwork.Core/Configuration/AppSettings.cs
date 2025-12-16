@@ -14,6 +14,7 @@ public class AppSettings
     // Checkbox settings for scan behavior
     public bool KeepExistingFilename { get; set; } = false;
     public bool KeepExistingAlbum { get; set; } = false;
+    public bool AlbumArtistVariousArtists { get; set; } = false;
 
     // Spotify integration settings
     public bool SpotifyEnabled { get; set; } = false;

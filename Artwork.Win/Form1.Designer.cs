@@ -60,6 +60,8 @@ partial class Form1
  private Label lblSpotifyFolder;
  private CheckBox chkKeepExistingAlbum;
  private CheckBox chkKeepExistingFilename;
+ private CheckBox chkAlbumArtistVariousArtists;
+ private FlowLayoutPanel flowLayoutPanelScanAlbumOptions;
  private TableLayoutPanel tableLayoutPanelScanInputs;
  private System.Windows.Forms.TextBox txtMusicFolder;
  private System.Windows.Forms.TextBox txtSettingsMusicFolder;
@@ -119,6 +121,8 @@ partial class Form1
         lblScanAlbum = new Label();
         chkKeepExistingAlbum = new CheckBox();
         txtScanAlbum = new TextBox();
+        flowLayoutPanelScanAlbumOptions = new FlowLayoutPanel();
+        chkAlbumArtistVariousArtists = new CheckBox();
         tableLayoutPanelScanButtons = new TableLayoutPanel();
         btnScanReportOnly = new Button();
         btnScanStart = new Button();
@@ -140,6 +144,7 @@ partial class Form1
         panelScan.SuspendLayout();
         tableLayoutPanelScanMain.SuspendLayout();
         tableLayoutPanelScanInputs.SuspendLayout();
+        flowLayoutPanelScanAlbumOptions.SuspendLayout();
         tableLayoutPanelScanButtons.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)gridScanLog).BeginInit();
         tableLayoutPanelMain.SuspendLayout();
@@ -580,28 +585,31 @@ partial class Form1
         // tableLayoutPanelScanInputs
         // 
         tableLayoutPanelScanInputs.AutoSize = true;
-        tableLayoutPanelScanInputs.ColumnCount = 3;
+        tableLayoutPanelScanInputs.ColumnCount = 6;
+        tableLayoutPanelScanInputs.ColumnStyles.Add(new ColumnStyle());
+        tableLayoutPanelScanInputs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         tableLayoutPanelScanInputs.ColumnStyles.Add(new ColumnStyle());
         tableLayoutPanelScanInputs.ColumnStyles.Add(new ColumnStyle());
-        tableLayoutPanelScanInputs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tableLayoutPanelScanInputs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tableLayoutPanelScanInputs.ColumnStyles.Add(new ColumnStyle());
         tableLayoutPanelScanInputs.Controls.Add(lblMusicFolder, 0, 0);
         tableLayoutPanelScanInputs.Controls.Add(txtMusicFolder, 1, 0);
+        tableLayoutPanelScanInputs.Controls.Add(chkAlbumArtistVariousArtists, 5, 0);
         tableLayoutPanelScanInputs.Controls.Add(lblScanPattern, 0, 1);
-        tableLayoutPanelScanInputs.Controls.Add(chkKeepExistingFilename, 1, 1);
-        tableLayoutPanelScanInputs.Controls.Add(txtScanPattern, 2, 1);
-        tableLayoutPanelScanInputs.Controls.Add(lblScanAlbum, 0, 2);
-        tableLayoutPanelScanInputs.Controls.Add(chkKeepExistingAlbum, 1, 2);
-        tableLayoutPanelScanInputs.Controls.Add(txtScanAlbum, 2, 2);
+        tableLayoutPanelScanInputs.Controls.Add(txtScanPattern, 1, 1);
+        tableLayoutPanelScanInputs.Controls.Add(chkKeepExistingFilename, 2, 1);
+        tableLayoutPanelScanInputs.Controls.Add(lblScanAlbum, 3, 1);
+        tableLayoutPanelScanInputs.Controls.Add(txtScanAlbum, 4, 1);
+        tableLayoutPanelScanInputs.Controls.Add(flowLayoutPanelScanAlbumOptions, 5, 1);
         tableLayoutPanelScanInputs.Dock = DockStyle.Top;
         tableLayoutPanelScanInputs.Location = new Point(0, 0);
         tableLayoutPanelScanInputs.Margin = new Padding(0);
         tableLayoutPanelScanInputs.Name = "tableLayoutPanelScanInputs";
         tableLayoutPanelScanInputs.Padding = new Padding(24, 24, 24, 0);
-        tableLayoutPanelScanInputs.RowCount = 3;
+        tableLayoutPanelScanInputs.RowCount = 2;
         tableLayoutPanelScanInputs.RowStyles.Add(new RowStyle());
         tableLayoutPanelScanInputs.RowStyles.Add(new RowStyle());
-        tableLayoutPanelScanInputs.RowStyles.Add(new RowStyle());
-        tableLayoutPanelScanInputs.Size = new Size(1900, 187);
+        tableLayoutPanelScanInputs.Size = new Size(1900, 132);
         tableLayoutPanelScanInputs.TabIndex = 0;
         // 
         // lblMusicFolder
@@ -620,7 +628,7 @@ partial class Form1
         // 
         // txtMusicFolder
         // 
-        tableLayoutPanelScanInputs.SetColumnSpan(txtMusicFolder, 2);
+        tableLayoutPanelScanInputs.SetColumnSpan(txtMusicFolder, 4);
         txtMusicFolder.Dock = DockStyle.Fill;
         txtMusicFolder.Font = new Font("Segoe UI", 9F);
         txtMusicFolder.Location = new Point(263, 32);
@@ -650,8 +658,8 @@ partial class Form1
         chkKeepExistingFilename.AutoSize = true;
         chkKeepExistingFilename.Font = new Font("Segoe UI", 9F);
         chkKeepExistingFilename.ForeColor = Color.FromArgb(60, 60, 60);
-        chkKeepExistingFilename.Location = new Point(263, 86);
-        chkKeepExistingFilename.Margin = new Padding(0, 8, 16, 8);
+        chkKeepExistingFilename.Location = new Point(1587, 86);
+        chkKeepExistingFilename.Margin = new Padding(16, 8, 0, 8);
         chkKeepExistingFilename.Name = "chkKeepExistingFilename";
         chkKeepExistingFilename.Size = new Size(289, 36);
         chkKeepExistingFilename.TabIndex = 2;
@@ -662,11 +670,11 @@ partial class Form1
         // 
         txtScanPattern.Dock = DockStyle.Fill;
         txtScanPattern.Font = new Font("Segoe UI", 9F);
-        txtScanPattern.Location = new Point(609, 85);
+        txtScanPattern.Location = new Point(263, 85);
         txtScanPattern.Margin = new Padding(0, 8, 0, 8);
         txtScanPattern.MaximumSize = new Size(0, 32);
         txtScanPattern.Name = "txtScanPattern";
-        txtScanPattern.Size = new Size(1267, 32);
+        txtScanPattern.Size = new Size(1308, 32);
         txtScanPattern.TabIndex = 3;
         // 
         // lblScanAlbum
@@ -683,30 +691,54 @@ partial class Form1
         lblScanAlbum.Text = "Album name:";
         lblScanAlbum.TextAlign = ContentAlignment.MiddleLeft;
         // 
-        // chkKeepExistingAlbum
-        // 
-        chkKeepExistingAlbum.Anchor = AnchorStyles.Left;
-        chkKeepExistingAlbum.AutoSize = true;
-        chkKeepExistingAlbum.Font = new Font("Segoe UI", 9F);
-        chkKeepExistingAlbum.ForeColor = Color.FromArgb(60, 60, 60);
-        chkKeepExistingAlbum.Location = new Point(263, 141);
-        chkKeepExistingAlbum.Margin = new Padding(0, 8, 16, 8);
-        chkKeepExistingAlbum.Name = "chkKeepExistingAlbum";
-        chkKeepExistingAlbum.Size = new Size(330, 36);
-        chkKeepExistingAlbum.TabIndex = 4;
-        chkKeepExistingAlbum.Text = "Keep existing album name";
-        chkKeepExistingAlbum.UseVisualStyleBackColor = true;
-        // 
         // txtScanAlbum
         // 
         txtScanAlbum.Dock = DockStyle.Fill;
         txtScanAlbum.Font = new Font("Segoe UI", 9F);
-        txtScanAlbum.Location = new Point(609, 140);
+        txtScanAlbum.Location = new Point(263, 140);
         txtScanAlbum.Margin = new Padding(0, 8, 0, 8);
         txtScanAlbum.MaximumSize = new Size(0, 32);
         txtScanAlbum.Name = "txtScanAlbum";
-        txtScanAlbum.Size = new Size(1267, 32);
-        txtScanAlbum.TabIndex = 5;
+        txtScanAlbum.Size = new Size(1308, 32);
+        txtScanAlbum.TabIndex = 4;
+        // 
+        // flowLayoutPanelScanAlbumOptions
+        // 
+        flowLayoutPanelScanAlbumOptions.Anchor = AnchorStyles.Left;
+        flowLayoutPanelScanAlbumOptions.AutoSize = true;
+        flowLayoutPanelScanAlbumOptions.FlowDirection = FlowDirection.LeftToRight;
+        flowLayoutPanelScanAlbumOptions.Location = new Point(1587, 141);
+        flowLayoutPanelScanAlbumOptions.Margin = new Padding(16, 8, 0, 8);
+        flowLayoutPanelScanAlbumOptions.Name = "flowLayoutPanelScanAlbumOptions";
+        flowLayoutPanelScanAlbumOptions.Size = new Size(579, 36);
+        flowLayoutPanelScanAlbumOptions.TabIndex = 5;
+        flowLayoutPanelScanAlbumOptions.WrapContents = false;
+        flowLayoutPanelScanAlbumOptions.Controls.Add(chkKeepExistingAlbum);
+        // 
+        // chkKeepExistingAlbum
+        // 
+        chkKeepExistingAlbum.AutoSize = true;
+        chkKeepExistingAlbum.Font = new Font("Segoe UI", 9F);
+        chkKeepExistingAlbum.ForeColor = Color.FromArgb(60, 60, 60);
+        chkKeepExistingAlbum.Margin = new Padding(0, 0, 16, 0);
+        chkKeepExistingAlbum.Name = "chkKeepExistingAlbum";
+        chkKeepExistingAlbum.Size = new Size(330, 36);
+        chkKeepExistingAlbum.TabIndex = 0;
+        chkKeepExistingAlbum.Text = "Keep existing album name";
+        chkKeepExistingAlbum.UseVisualStyleBackColor = true;
+        // 
+        // chkAlbumArtistVariousArtists
+        // 
+        chkAlbumArtistVariousArtists.AutoSize = true;
+        chkAlbumArtistVariousArtists.Anchor = AnchorStyles.Left;
+        chkAlbumArtistVariousArtists.Font = new Font("Segoe UI", 9F);
+        chkAlbumArtistVariousArtists.ForeColor = Color.FromArgb(60, 60, 60);
+        chkAlbumArtistVariousArtists.Margin = new Padding(16, 8, 0, 8);
+        chkAlbumArtistVariousArtists.Name = "chkAlbumArtistVariousArtists";
+        chkAlbumArtistVariousArtists.Size = new Size(233, 36);
+        chkAlbumArtistVariousArtists.TabIndex = 1;
+        chkAlbumArtistVariousArtists.Text = "AlbumArtist: Various Artists";
+        chkAlbumArtistVariousArtists.UseVisualStyleBackColor = true;
         // 
         // tableLayoutPanelScanButtons
         // 
@@ -868,6 +900,8 @@ partial class Form1
         ((System.ComponentModel.ISupportInitialize)gridScanLog).EndInit();
         tableLayoutPanelMain.ResumeLayout(false);
         content.ResumeLayout(false);
+        flowLayoutPanelScanAlbumOptions.ResumeLayout(false);
+        flowLayoutPanelScanAlbumOptions.PerformLayout();
         ResumeLayout(false);
     }
 }

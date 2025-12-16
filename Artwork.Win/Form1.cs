@@ -118,6 +118,17 @@ public partial class Form1 : Form
             catch { /* Silent fail for auto-save */ }
         };
 
+        chkAlbumArtistVariousArtists.CheckedChanged += (s, e) =>
+        {
+            if (_isBindingSettings) return;
+            try
+            {
+                var settings = BuildSettingsFromUi();
+                PersistSettings(settings);
+            }
+            catch { /* Silent fail for auto-save */ }
+        };
+
         // Wire up button click events
         btnScanStart.Click += BtnScanStart_Click;
         btnScanReportOnly.Click += BtnScanReportOnly_Click;

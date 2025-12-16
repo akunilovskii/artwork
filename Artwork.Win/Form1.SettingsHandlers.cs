@@ -32,6 +32,7 @@ public partial class Form1
         txtScanAlbum.Text = settings.AlbumName ?? string.Empty;
         chkKeepExistingFilename.Checked = settings.KeepExistingFilename;
         chkKeepExistingAlbum.Checked = settings.KeepExistingAlbum;
+        chkAlbumArtistVariousArtists.Checked = settings.AlbumArtistVariousArtists;
 
         // Bind Spotify settings
         chkEnableSpotify.Checked = settings.SpotifyEnabled;

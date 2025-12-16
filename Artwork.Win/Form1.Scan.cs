@@ -457,7 +457,11 @@ public partial class Form1
                     // If checkbox is checked, keep the existing album name (don't overwrite)
 
                     // Copy Artist to AlbumArtist if AlbumArtist is missing
-                    if (string.IsNullOrWhiteSpace(track.AlbumArtist))
+                    if (chkAlbumArtistVariousArtists.Checked)
+                    {
+                        track.AlbumArtist = "Various Artists";
+                    }
+                    else if (string.IsNullOrWhiteSpace(track.AlbumArtist))
                     {
                         track.AlbumArtist = track.Artist;
                     }
@@ -659,7 +663,11 @@ public partial class Form1
             }
 
             // Copy Artist to AlbumArtist if AlbumArtist is missing
-            if (string.IsNullOrWhiteSpace(track.AlbumArtist))
+            if (chkAlbumArtistVariousArtists.Checked)
+            {
+                track.AlbumArtist = "Various Artists";
+            }
+            else if (string.IsNullOrWhiteSpace(track.AlbumArtist))
             {
                 track.AlbumArtist = track.Artist;
             }

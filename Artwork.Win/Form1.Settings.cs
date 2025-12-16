@@ -42,6 +42,7 @@ public partial class Form1
             FilenamePattern = txtScanPattern.Text,
             KeepExistingFilename = chkKeepExistingFilename.Checked,
             KeepExistingAlbum = chkKeepExistingAlbum.Checked,
+            AlbumArtistVariousArtists = chkAlbumArtistVariousArtists.Checked,
             SpotifyEnabled = chkEnableSpotify.Checked,
             SpotifyClientId = txtSpotifyClientId.Text,
             SpotifyClientSecret = txtSpotifyClientSecret.Text,
@@ -71,6 +72,7 @@ public partial class Form1
         currentSettings.FilenamePattern = newSettings.FilenamePattern;
         currentSettings.KeepExistingFilename = newSettings.KeepExistingFilename;
         currentSettings.KeepExistingAlbum = newSettings.KeepExistingAlbum;
+        currentSettings.AlbumArtistVariousArtists = newSettings.AlbumArtistVariousArtists;
         currentSettings.SpotifyEnabled = newSettings.SpotifyEnabled;
         currentSettings.SpotifyClientId = newSettings.SpotifyClientId;
         currentSettings.SpotifyClientSecret = newSettings.SpotifyClientSecret;
