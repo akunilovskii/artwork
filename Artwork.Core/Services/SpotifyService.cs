@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Diagnostics;
+using AnyAscii;
 
 namespace Artwork.Services;
 
@@ -178,6 +179,37 @@ public class SpotifyService : ISpotifyService
        }
         }
 
+        // Transliteration fallback: try transliterated artist (+ optionally title) for non-Latin text
+        if (result == null || !foundGoodMatch)
+        {
+            var translitArtist = TransliterateIfNeeded(artist);
+            if (!translitArtist.Equals(artist, StringComparison.Ordinal))
+            {
+                // Stage 1: transliterated artist + original title
+                var (tlResult, tlGoodMatch) = await SearchTrackAsync(translitArtist, title);
+                if (tlResult != null && (result == null || tlGoodMatch))
+                {
+                    result = tlResult;
+                    foundGoodMatch = tlGoodMatch;
+                }
+
+                // Stage 2: transliterated artist + transliterated title
+                if (!foundGoodMatch)
+                {
+                    var translitTitle = TransliterateIfNeeded(title);
+                    if (!translitTitle.Equals(title, StringComparison.Ordinal))
+                    {
+                        var (tl2Result, tl2GoodMatch) = await SearchTrackAsync(translitArtist, translitTitle);
+                        if (tl2Result != null && (result == null || tl2GoodMatch))
+                        {
+                            result = tl2Result;
+                            foundGoodMatch = tl2GoodMatch;
+                        }
+                    }
+                }
+            }
+        }
+
         return result;
     }
 
@@ -254,6 +286,27 @@ public class SpotifyService : ISpotifyService
   if (artworkUrl == null && !normalizedArtist.Equals(artist, StringComparison.Ordinal))
         {
  artworkUrl = await GetArtworkUrlFromSearchAsync(artist, title);
+        }
+
+        // Transliteration fallback for non-Latin text
+        if (artworkUrl == null)
+        {
+            var translitArtist = TransliterateIfNeeded(artist);
+            if (!translitArtist.Equals(artist, StringComparison.Ordinal))
+            {
+                // Stage 1: transliterated artist + original title
+                artworkUrl = await GetArtworkUrlFromSearchAsync(translitArtist, title);
+
+                // Stage 2: transliterated artist + transliterated title
+                if (artworkUrl == null)
+                {
+                    var translitTitle = TransliterateIfNeeded(title);
+                    if (!translitTitle.Equals(title, StringComparison.Ordinal))
+                    {
+                        artworkUrl = await GetArtworkUrlFromSearchAsync(translitArtist, translitTitle);
+                    }
+                }
+            }
         }
 
         return artworkUrl;
@@ -370,6 +423,18 @@ if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
         }
 
         return playlists;
+    }
+
+    private static bool ContainsNonLatinLetters(string s)
+    {
+        return s.Any(c => char.IsLetter(c) && c > '\u024F');
+    }
+
+    private static string TransliterateIfNeeded(string s)
+    {
+        if (string.IsNullOrEmpty(s) || !ContainsNonLatinLetters(s))
+            return s;
+        return s.Transliterate();
     }
 
     private static bool IsLooseMatch(string expected, string actual)
