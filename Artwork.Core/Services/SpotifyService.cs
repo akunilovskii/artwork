@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Diagnostics;
 using AnyAscii;
+using Artwork.Core.Configuration;
 
 namespace Artwork.Services;
 
@@ -26,25 +27,15 @@ public interface ISpotifyService
 public class SpotifyService : ISpotifyService
 {
     private readonly HttpClient _http;
-    private readonly string _clientId;
-    private readonly string _clientSecret;
-    private readonly string _refreshToken;
-    private readonly string _playlistId;
+    private readonly AppSettings _settings;
 
     private string? _accessToken;
     private DateTime _accessTokenExpiresAt;
 
-    public SpotifyService(HttpClient httpClient,
-        string clientId,
-        string clientSecret,
-        string refreshToken,
-        string playlistId)
+    public SpotifyService(HttpClient httpClient, AppSettings settings)
     {
         _http = httpClient;
-        _clientId = clientId;
-        _clientSecret = clientSecret;
-        _refreshToken = refreshToken;
-        _playlistId = playlistId;
+        _settings = settings;
     }
 
     public async Task AddTracksToPlaylistAsync(IEnumerable<(string artist, string title)> tracks)
@@ -69,7 +60,7 @@ public class SpotifyService : ISpotifyService
         foreach (var chunk in Chunk(list, 100))
         {
             await EnsureAccessTokenAsync();
-            var url = $"https://api.spotify.com/v1/playlists/{_playlistId}/tracks";
+            var url = $"https://api.spotify.com/v1/playlists/{_settings.SpotifyPlaylistId}/tracks";
             using var req = new HttpRequestMessage(HttpMethod.Post, url)
             {
                 Content = new StringContent(JsonSerializer.Serialize(new { uris = chunk }), Encoding.UTF8, "application/json")
@@ -90,7 +81,7 @@ public class SpotifyService : ISpotifyService
     {
         await EnsureAccessTokenAsync();
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var url = $"https://api.spotify.com/v1/playlists/{_playlistId}/tracks?fields=items(track(uri)),next&limit=100";
+        var url = $"https://api.spotify.com/v1/playlists/{_settings.SpotifyPlaylistId}/tracks?fields=items(track(uri)),next&limit=100";
         while (!string.IsNullOrEmpty(url))
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
@@ -121,7 +112,7 @@ public class SpotifyService : ISpotifyService
     {
         await EnsureAccessTokenAsync();
         var list = new List<(string uri, string name, string artist)>();
-        var url = $"https://api.spotify.com/v1/playlists/{_playlistId}/tracks?fields=items(track(uri,name,artists(name))),next&limit=100";
+        var url = $"https://api.spotify.com/v1/playlists/{_settings.SpotifyPlaylistId}/tracks?fields=items(track(uri,name,artists(name))),next&limit=100";
         while (!string.IsNullOrEmpty(url))
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
@@ -451,13 +442,13 @@ if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
             return;
 
         var tokenEndpoint = "https://accounts.spotify.com/api/token";
-        var basic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_clientId}:{_clientSecret}"));
+        var basic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_settings.SpotifyClientId}:{_settings.SpotifyClientSecret}"));
         using var req = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint)
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["grant_type"] = "refresh_token",
-                ["refresh_token"] = _refreshToken
+                ["refresh_token"] = _settings.SpotifyRefreshToken
             })
         };
         req.Headers.Authorization = new AuthenticationHeaderValue("Basic", basic);

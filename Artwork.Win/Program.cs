@@ -128,10 +128,7 @@ static class Program
         {
   services.AddSingleton<ISpotifyService>(sp => new SpotifyService(
        sp.GetRequiredService<HttpClient>(),
-    settings.SpotifyClientId,
-       settings.SpotifyClientSecret,
-     settings.SpotifyRefreshToken,
-   settings.SpotifyPlaylistId));
+       settings));
        services.AddSingleton<ISpotifyAuthService>(sp => new SpotifyAuthService(
   sp.GetRequiredService<HttpClient>(),
                 settings));
