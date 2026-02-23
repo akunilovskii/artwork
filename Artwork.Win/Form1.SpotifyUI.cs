@@ -144,6 +144,8 @@ public partial class Form1
  cmbSpotifyPlaylist.Name = "cmbSpotifyPlaylist";
  cmbSpotifyPlaylist.TabIndex =3;
  cmbSpotifyPlaylist.Visible = true;
+ cmbSpotifyPlaylist.SelectedIndexChanged -= CmbSpotifyPlaylist_SelectedIndexChanged;
+ cmbSpotifyPlaylist.SelectedIndexChanged += CmbSpotifyPlaylist_SelectedIndexChanged;
  spotifyInputsLayout.Controls.Add(cmbSpotifyPlaylist,1,1);
  spotifyInputsLayout.SetColumnSpan(cmbSpotifyPlaylist,2); // Span2 columns like textbox
 

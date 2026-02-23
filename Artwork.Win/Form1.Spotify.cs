@@ -310,6 +310,17 @@ public partial class Form1
                                 break;
                             }
                         }
+
+                        // Cross-script fallback: local file may use a different script than
+                        // Spotify's canonical name (e.g. "Альянс" vs "Alyans", or the reverse).
+                        // Token comparison cannot bridge scripts, so when the title already
+                        // matched and one side is Cyrillic while the other is Latin, accept it.
+                        if (!artistTokenOverlap && titleMatches)
+                        {
+                            bool localHasCyrillic = (artist ?? string.Empty).Any(c => c > '\u024F' && char.IsLetter(c));
+                            bool remoteHasCyrillic = (match.Value.artist ?? string.Empty).Any(c => c > '\u024F' && char.IsLetter(c));
+                            artistTokenOverlap = localHasCyrillic != remoteHasCyrillic;
+                        }
                     }
 
                     // Accept as candidate only if artist token overlaps with remote match

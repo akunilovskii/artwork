@@ -1,10 +1,9 @@
-using System.Linq;
+using AnyAscii;
+using Artwork.Core.Configuration;
+using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using System.Diagnostics;
-using AnyAscii;
-using Artwork.Core.Configuration;
 
 namespace Artwork.Services;
 
@@ -153,21 +152,21 @@ public class SpotifyService : ISpotifyService
 
     public async Task<(string? uri, string name, string artist)?> FindTrackAsync(string artist, string title)
     {
-      // Normalize artist: replace " feat. " with ", " before searching for better results
+        // Normalize artist: replace " feat. " with ", " before searching for better results
         var normalizedArtist = NormalizeArtistName(artist);
-        
+
         var (result, foundGoodMatch) = await SearchTrackAsync(normalizedArtist, title);
 
         // If normalized search didn't work and we modified the artist, try the original
         if ((result == null || !foundGoodMatch) && !normalizedArtist.Equals(artist, StringComparison.Ordinal))
         {
-       var (retryResult, retryFoundGoodMatch) = await SearchTrackAsync(artist, title);
+            var (retryResult, retryFoundGoodMatch) = await SearchTrackAsync(artist, title);
 
-  // Use retry result if it's better (has a result or is a good match)
-   if (retryResult != null && (result == null || retryFoundGoodMatch))
-  {
- return retryResult;
-       }
+            // Use retry result if it's better (has a result or is a good match)
+            if (retryResult != null && (result == null || retryFoundGoodMatch))
+            {
+                return retryResult;
+            }
         }
 
         // Transliteration fallback: try transliterated artist (+ optionally title) for non-Latin text
@@ -206,10 +205,10 @@ public class SpotifyService : ISpotifyService
 
     /// <summary>
     /// Normalizes artist names by replacing " feat. " with ", " for better Spotify search results
- /// </summary>
+    /// </summary>
     private static string NormalizeArtistName(string artist)
     {
- if (string.IsNullOrEmpty(artist))
+        if (string.IsNullOrEmpty(artist))
             return artist;
 
         // Replace " feat. " with ", " (case-insensitive)
@@ -226,57 +225,70 @@ public class SpotifyService : ISpotifyService
         Debug.WriteLine($"[SpotifyService] Search request URL: {url}");
         Debug.WriteLine($"[SpotifyService] Search raw query: track:{title} artist:{artist}");
 
- using var req = new HttpRequestMessage(HttpMethod.Get, url);
- req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
- var resp = await _http.SendAsync(req);
- if (!resp.IsSuccessStatusCode)
- return (null, false);
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        var resp = await _http.SendAsync(req);
+        if (!resp.IsSuccessStatusCode)
+            return (null, false);
 
- // Read response as string so we can log it and then parse
- var respBody = await resp.Content.ReadAsStringAsync();
- Debug.WriteLine($"[SpotifyService] Search response ({(int)resp.StatusCode}): {respBody}");
+        // Read response as string so we can log it and then parse
+        var respBody = await resp.Content.ReadAsStringAsync();
+        Debug.WriteLine($"[SpotifyService] Search response ({(int)resp.StatusCode}): {respBody}");
 
- using var doc = JsonDocument.Parse(respBody);
- if (!doc.RootElement.TryGetProperty("tracks", out var tracks) ||
- !tracks.TryGetProperty("items", out var items))
- return (null, false);
+        using var doc = JsonDocument.Parse(respBody);
+        if (!doc.RootElement.TryGetProperty("tracks", out var tracks) ||
+        !tracks.TryGetProperty("items", out var items))
+            return (null, false);
 
- // Check if items array is empty (no results)
- var itemsArray = items.EnumerateArray().ToList();
- if (itemsArray.Count ==0)
- return (null, false);
+        // Check if items array is empty (no results)
+        var itemsArray = items.EnumerateArray().ToList();
+        if (itemsArray.Count == 0)
+            return (null, false);
 
- // Try to find a good match
- foreach (var item in itemsArray)
- {
- var name = item.GetProperty("name").GetString() ?? string.Empty;
- var artists = item.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
- var artistsJoined = string.Join(" ", artists);
- if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
- {
- var uri = item.GetProperty("uri").GetString();
- return ((uri, name, artistsJoined), true);
- }
- }
+        // Try to find a good match
+        foreach (var item in itemsArray)
+        {
+            var name = item.GetProperty("name").GetString() ?? string.Empty;
+            var artists = item.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
+            var artistsJoined = string.Join(" ", artists);
 
- // Fallback to first item (we know at least one exists from the count check)
- var first = itemsArray[0];
- var firstName = first.GetProperty("name").GetString() ?? string.Empty;
- var firstArtists = first.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
- var firstUri = first.TryGetProperty("uri", out var u) ? u.GetString() : null;
- return ((firstUri, firstName, string.Join(" ", firstArtists)), false); // This is a fallback, not a good match
- }
+            bool titleMatches = IsLooseMatch(title, name);
+            bool artistMatches = IsLooseMatch(artist, artistsJoined)
+                || IsLooseMatch(artist, TransliterateIfNeeded(artistsJoined))
+                || IsLooseMatch(TransliterateIfNeeded(artist), artistsJoined);
+
+            // When transliteration cannot bridge the gap (e.g. local file stores an English
+            // semantic translation like "not without daria" for "не без дарьи"), fall back to
+            // accepting any result where the title matches and the scripts differ — in either
+            // direction (local Cyrillic / Spotify Latin, or local Latin / Spotify Cyrillic).
+            bool crossScriptArtist = titleMatches
+                && (ContainsNonLatinLetters(artist) != ContainsNonLatinLetters(artistsJoined));
+
+            if (titleMatches && (artistMatches || crossScriptArtist))
+            {
+                var uri = item.GetProperty("uri").GetString();
+                return ((uri, name, artistsJoined), true);
+            }
+        }
+
+        // Fallback to first item (we know at least one exists from the count check)
+        var first = itemsArray[0];
+        var firstName = first.GetProperty("name").GetString() ?? string.Empty;
+        var firstArtists = first.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? string.Empty);
+        var firstUri = first.TryGetProperty("uri", out var u) ? u.GetString() : null;
+        return ((firstUri, firstName, string.Join(" ", firstArtists)), false); // This is a fallback, not a good match
+    }
 
     public async Task<string?> FindTrackArtworkUrlAsync(string artist, string title)
     {
-   // Normalize artist: replace " feat. " with ", " before searching
-    var normalizedArtist = NormalizeArtistName(artist);
-  var artworkUrl = await GetArtworkUrlFromSearchAsync(normalizedArtist, title);
+        // Normalize artist: replace " feat. " with ", " before searching
+        var normalizedArtist = NormalizeArtistName(artist);
+        var artworkUrl = await GetArtworkUrlFromSearchAsync(normalizedArtist, title);
 
-      // If normalized search didn't find artwork and we modified the artist, try the original
-  if (artworkUrl == null && !normalizedArtist.Equals(artist, StringComparison.Ordinal))
+        // If normalized search didn't find artwork and we modified the artist, try the original
+        if (artworkUrl == null && !normalizedArtist.Equals(artist, StringComparison.Ordinal))
         {
- artworkUrl = await GetArtworkUrlFromSearchAsync(artist, title);
+            artworkUrl = await GetArtworkUrlFromSearchAsync(artist, title);
         }
 
         // Transliteration fallback for non-Latin text
@@ -301,62 +313,62 @@ public class SpotifyService : ISpotifyService
         }
 
         return artworkUrl;
- }
+    }
 
     private async Task<string?> GetArtworkUrlFromSearchAsync(string artist, string title)
     {
         await EnsureAccessTokenAsync();
-    var query = Uri.EscapeDataString($"track:{title} artist:{artist}");
+        var query = Uri.EscapeDataString($"track:{title} artist:{artist}");
         var url = $"https://api.spotify.com/v1/search?type=track&limit=5&q={query}";
 
- // Log request for debugging
- Debug.WriteLine($"[SpotifyService] Artwork search request URL: {url}");
- Debug.WriteLine($"[SpotifyService] Artwork search raw query: track:{title} artist:{artist}");
+        // Log request for debugging
+        Debug.WriteLine($"[SpotifyService] Artwork search request URL: {url}");
+        Debug.WriteLine($"[SpotifyService] Artwork search raw query: track:{title} artist:{artist}");
 
- using var req = new HttpRequestMessage(HttpMethod.Get, url);
- req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
- var resp = await _http.SendAsync(req);
- if (!resp.IsSuccessStatusCode)
- return null;
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        var resp = await _http.SendAsync(req);
+        if (!resp.IsSuccessStatusCode)
+            return null;
 
- var respBody = await resp.Content.ReadAsStringAsync();
- Debug.WriteLine($"[SpotifyService] Artwork search response ({(int)resp.StatusCode}): {respBody}");
+        var respBody = await resp.Content.ReadAsStringAsync();
+        Debug.WriteLine($"[SpotifyService] Artwork search response ({(int)resp.StatusCode}): {respBody}");
 
- using var doc = JsonDocument.Parse(respBody);
- if (!doc.RootElement.TryGetProperty("tracks", out var tracks) ||
- !tracks.TryGetProperty("items", out var items))
- return null;
+        using var doc = JsonDocument.Parse(respBody);
+        if (!doc.RootElement.TryGetProperty("tracks", out var tracks) ||
+        !tracks.TryGetProperty("items", out var items))
+            return null;
 
         var itemsArray = items.EnumerateArray().ToList();
-        if (itemsArray.Count ==0)
-    return null;
+        if (itemsArray.Count == 0)
+            return null;
 
         // Try to find a good match first
         foreach (var item in itemsArray)
-   {
-     var name = item.GetProperty("name").GetString() ?? string.Empty;
-          var artistsProp = item.GetProperty("artists").EnumerateArray()
-           .Select(a => a.GetProperty("name").GetString() ?? string.Empty);
+        {
+            var name = item.GetProperty("name").GetString() ?? string.Empty;
+            var artistsProp = item.GetProperty("artists").EnumerateArray()
+             .Select(a => a.GetProperty("name").GetString() ?? string.Empty);
             var artistsJoined = string.Join(" ", artistsProp);
 
-if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
-  {
- // Found a good match, extract artwork URL
-       if (item.TryGetProperty("album", out var album) &&
-          album.TryGetProperty("images", out var images))
- {
-          var imagesArray = images.EnumerateArray().ToList();
-    if (imagesArray.Count > 0)
-        {
-    // Get the highest quality image (first one is typically 640x640)
-        var firstImage = imagesArray[0];
-        if (firstImage.TryGetProperty("url", out var urlProp))
-  {
-   return urlProp.GetString();
-     }
-     }
-         }
-   }
+            if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
+            {
+                // Found a good match, extract artwork URL
+                if (item.TryGetProperty("album", out var album) &&
+                   album.TryGetProperty("images", out var images))
+                {
+                    var imagesArray = images.EnumerateArray().ToList();
+                    if (imagesArray.Count > 0)
+                    {
+                        // Get the highest quality image (first one is typically 640x640)
+                        var firstImage = imagesArray[0];
+                        if (firstImage.TryGetProperty("url", out var urlProp))
+                        {
+                            return urlProp.GetString();
+                        }
+                    }
+                }
+            }
         }
 
         // Fallback to first item
@@ -366,13 +378,13 @@ if (IsLooseMatch(artist, artistsJoined) && IsLooseMatch(title, name))
         {
             var imagesArray = firstImages.EnumerateArray().ToList();
             if (imagesArray.Count > 0)
-     {
-        var firstImage = imagesArray[0];
-    if (firstImage.TryGetProperty("url", out var urlProp))
-  {
-      return urlProp.GetString();
-     }
-        }
+            {
+                var firstImage = imagesArray[0];
+                if (firstImage.TryGetProperty("url", out var urlProp))
+                {
+                    return urlProp.GetString();
+                }
+            }
         }
 
         return null;
