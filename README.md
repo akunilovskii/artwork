@@ -53,3 +53,7 @@ Contributions are welcome. Suggested immediate updates while keeping the `Artwor
 ## Licensing
 
 MIT — update the LICENSE file if a different license applies.
+
+## Temporary-file cleanup
+
+Use the shared list at `C:\Users\alexa\source\MyPc\tools\cleanup\cleanup-list.json` and run `C:\Users\alexa\source\MyPc\tools\cleanup\Cleanup.ps1` without parameters. Add only verified disposable absolute paths with `path`, `reason` and `queuedAt` (UTC ISO 8601). Merge under the exclusive `cleanup-list.json.lock` lock (FileShare.None), preserve existing entries, deduplicate paths and save atomically through `cleanup-list.json.tmp`. Do not delete temporary files directly or create local cleanup scripts or lists. Preserve active output, source and build inputs, credentials, recovery data and user files.
