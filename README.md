@@ -6,6 +6,10 @@ Artwork is a WPF music toolkit for Windows. Scan & Artwork handles local MP3 tag
 
 Use **Настройки** and **Войти в YouTube** to grant access with a Google desktop OAuth client. The optional `--youtube-login` launch argument starts this flow with the saved configuration. Artwork reserves the loopback callback before opening Google, uses a free port if the preferred one is occupied and waits up to five minutes. If Google rejects a saved refresh token, sign in again. Open **YouTube Music** to list playlists and review matches before adding tracks.
 
+## Appearance
+
+Use the top bar to switch between **01 Студия** (single list with a right-hand player) and **04 Архив** (two columns with a bottom player). The sun or moon toggles the light and dark themes independently. Windows saves both choices in `C:\Users\alexa\AppData\Local\Artwork\Appearance.txt`. Changing appearance keeps playback and the current page active.
+
 ## Motherland / Лучшее
 
 The player opens [the curator’s playlist](https://vk.ru/music/playlist/-34035188_71224328). It uses the order VK publishes. Exact addition dates are unavailable. Each page holds 25 rows. The embedded browser loads more when you move past the loaded range. Sorting in reverse, selecting a filter or pressing Enter in search can require the remaining rows. The page adapter depends on VK’s current layout.
@@ -16,7 +20,7 @@ The download button saves the selected playing track to `D:\Music\Various Artist
 
 ## VK session and optional proxy
 
-WebView2 keeps the VK session in `C:\Users\alexa\AppData\Local\Artwork\VKProxyProfile` for direct and proxied playback. Use the three dots for sign-in if VK expires the session. No VK token export is needed. Keep this directory private. Chrome has its own login.
+WebView2 keeps the VK session in `C:\Users\alexa\AppData\Local\Artwork\VKProxyProfile` for direct and proxied playback. Open **VK и VLESS** in Motherland or **Motherland · VK и VLESS** in **Настройки** to configure the server or sign in again if VK expires the session. No VK token export is needed. Keep this directory private. Chrome has its own login.
 
 Install Happ for Windows from WinGet (`Happ.Happ`). Leave the system VPN off. In the connection panel paste a trusted HTTPS subscription or one VLESS URI, choose **Загрузить**, select a server and press **Подключить и запомнить**. Artwork reads plain or base64 VLESS lists and simple Xray JSON profiles. Encrypted or multi-hop profiles may not work. The selected outbound configuration is protected with Windows DPAPI for the current user in `C:\Users\alexa\AppData\Local\Artwork\Player.dpapi`. The subscription URL is not saved. **Напрямую** clears the saved selection. Artwork starts Happ’s bundled Xray with a local HTTP listener for the embedded player only. Leaving the view stops its process. Windows and Chrome proxy settings stay unchanged.
 
@@ -30,7 +34,7 @@ The desktop shortcut runs with `--motherland --control`. Omit `--control` to dis
 & 'C:\Users\alexa\source\repos\Artwork\Motherland.ps1' tracks 26
 ```
 
-The client also supports select, search, filter, sort, next, previous, toggle, pause, volume, favorite, skip, reset, refresh, import, snapshot, layout, size, window and check-audio. The last command verifies an MP3 in memory without adding it to the collection.
+Use `skin studio`, `skin archive`, `theme light` or `theme dark` to change appearance. The client also supports select, search, filter, sort, next, previous, toggle, pause, volume, favorite, skip, reset, refresh, import, snapshot, layout, size, window and check-audio. The last command verifies an MP3 in memory without adding it to the collection.
 
 ## Build and recovery
 
@@ -40,7 +44,7 @@ Install the .NET 10 SDK on Windows and Microsoft Edge WebView2 Runtime. The fram
 dotnet build Artwork.Win -c Release
 dotnet run --project Artwork.Tests -c Release
 dotnet run --project Artwork.Tests -c Release -- --xray
-dotnet publish Artwork.Win -c Release --no-self-contained -o build\Player
+dotnet publish Artwork.Win -c Release --no-self-contained -o build\Desktop
 ```
 
 The optional Xray test uses the local Happ installation and a dummy loopback server. For this installation, preserve the library choices at `C:\Users\alexa\AppData\Local\Artwork\MotherlandBest.json` and keep the application settings at `C:\Users\alexa\AppData\Roaming\Artwork\settings.json` private. Close Artwork before restoring either file. WebView2 session data stays under `C:\Users\alexa\AppData\Local\Artwork`. Sign in again after moving computers. The queue contains metadata only. Back up music separately.

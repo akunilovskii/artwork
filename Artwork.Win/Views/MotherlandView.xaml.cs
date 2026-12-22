@@ -26,11 +26,21 @@ public partial class MotherlandView : UserControl
         return reader.ReadToEnd();
     }
 
+    private bool _active;
+
     private async void Open(object sender, RoutedEventArgs e)
     {
+        if (_active) return;
+        _active = true;
         var model = Model;
         Application.Current.Exit += OnExit;
         model.Open();
+        if (model.OpenConnection)
+        {
+            model.OpenConnection = false;
+            Private.Visibility = Visibility.Visible;
+            SourceCode.Focus();
+        }
         model.Play = Play;
         model.LoadThrough = LoadThroughAsync;
 
@@ -74,6 +84,8 @@ public partial class MotherlandView : UserControl
     private void Options(object sender, RoutedEventArgs e)
     {
         Private.Visibility = Private.IsVisible ? Visibility.Collapsed : Visibility.Visible;
+        if (Private.IsVisible) SourceCode.Focus();
+        else SourceCode.Clear();
     }
 
     private void Reload(object sender, RoutedEventArgs e)
@@ -202,8 +214,12 @@ public partial class MotherlandView : UserControl
         StopPlayer();
     }
 
-    private void Close(object sender, RoutedEventArgs e)
+    private async void Close(object sender, RoutedEventArgs e)
     {
+        // Fluent theme changes may reattach the same view during layout.
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
+        if (IsLoaded || !_active) return;
+        _active = false;
         _control?.Cancel();
         _control?.Dispose();
         _control = null;

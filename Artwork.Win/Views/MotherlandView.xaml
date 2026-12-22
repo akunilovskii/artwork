@@ -2,212 +2,280 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Loaded="Open" Unloaded="Close">
-    <Grid Margin="24,18,24,14">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Grid>
         <DockPanel>
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                <TextBlock x:Name="Connection" VerticalAlignment="Center" Foreground="#246454" Margin="0,0,14,0"/>
-                <Button Content="Обновить" Click="Reload"/>
-                <Button Content="&#xE712;" FontFamily="Segoe MDL2 Assets" Margin="8,0,0,0" Click="Options" ToolTip="Подключение"/>
-            </StackPanel>
-            <TextBlock Text="Motherland / Лучшее" FontSize="28" FontWeight="Bold"/>
-        </DockPanel>
-        <WrapPanel Grid.Row="1" Margin="0,18,0,12">
-                <Button Content="Все" Click="Filter" Tag="4" Margin="0,0,6,0">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Padding" Value="12,7"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Mode}" Value="4">
-                                    <Setter Property="Background" Value="#222326"/>
-                                    <Setter Property="Foreground" Value="White"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Content="Новые" Click="Filter" Tag="0" Margin="0,0,6,0">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Padding" Value="12,7"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Mode}" Value="0">
-                                    <Setter Property="Background" Value="#222326"/>
-                                    <Setter Property="Foreground" Value="White"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Content="Избранное" Click="Filter" Tag="1" Margin="0,0,6,0">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Padding" Value="12,7"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Mode}" Value="1">
-                                    <Setter Property="Background" Value="#222326"/>
-                                    <Setter Property="Foreground" Value="White"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Content="Пропущенные" Click="Filter" Tag="3" Margin="0,0,6,0">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Padding" Value="12,7"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Mode}" Value="3">
-                                    <Setter Property="Background" Value="#222326"/>
-                                    <Setter Property="Foreground" Value="White"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Content="Недоступные" Click="Filter" Tag="2" Margin="0,0,6,0">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Padding" Value="12,7"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Mode}" Value="2">
-                                    <Setter Property="Background" Value="#222326"/>
-                                    <Setter Property="Foreground" Value="White"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-        </WrapPanel>
-        <Grid Grid.Row="2" Margin="0,0,0,12">
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBox x:Name="SearchBox" KeyDown="SearchAll" ToolTip="Enter для поиска по всему плейлисту" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="12,5" BorderBrush="#DBDDDF" Margin="0,0,16,0"/>
-            <TextBlock Text="Поиск по трекам и исполнителям" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="#62728D" IsHitTestVisible="False">
-                <TextBlock.Style><Style TargetType="TextBlock">
-                    <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                </Style></TextBlock.Style>
-            </TextBlock>
-            <Button Grid.Column="1" Click="Sort" Content="{Binding SortLabel}"/>
-        </Grid>
-        <ListBox x:Name="Tracks" Grid.Row="3" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding Selected, Mode=OneWay}"
-                 SelectionChanged="Reveal" MouseDoubleClick="Listen" BorderThickness="0" AlternationCount="200000"
-                 HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-            <ListBox.InputBindings><KeyBinding Key="Enter" Command="{Binding ToggleCommand}"/></ListBox.InputBindings>
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Line" Background="White" BorderThickness="2,0,0,1" BorderBrush="#EBECEE">
-                                    <ContentPresenter/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Line" Property="Background" Value="#F5F5F5"/></Trigger>
-                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="Line" Property="Background" Value="#F0F1F3"/><Setter TargetName="Line" Property="BorderBrush" Value="#DE3426"/></Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid Height="51">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="48"/><ColumnDefinition Width="41"/><ColumnDefinition Width="5*"/>
-                            <ColumnDefinition Width="4*"/><ColumnDefinition Width="99"/><ColumnDefinition Width="48"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#79686B"/>
-                        <Grid Grid.Column="1" Width="26" Height="26" HorizontalAlignment="Left">
-                            <Ellipse Stroke="#ABB1BA" StrokeThickness="0.6">
-                                <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Offset="0" Color="#A0A5B0"/>
-                                    <GradientStop Offset=".25" Color="#FAFAFD"/>
-                                    <GradientStop Offset=".45" Color="#DDE3EB"/>
-                                    <GradientStop Offset=".67" Color="#B8BDCA"/>
-                                    <GradientStop Offset=".84" Color="#FCFCFF"/>
-                                    <GradientStop Offset="1" Color="#A1ABB8"/>
-                                </LinearGradientBrush></Ellipse.Fill>
-                            </Ellipse>
-                            <Ellipse Width="9" Height="9" Stroke="#949BA9" Fill="White"/>
-                            <Ellipse Width="5" Height="5" Fill="#353942"/>
-                        </Grid>
-                        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" ToolTip="{Binding Title}" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="3" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Artist}" Foreground="#555860" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="4" Text="{Binding State}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="#65656B"/>
-                        <Button Grid.Column="5" Click="Heart" Content="{Binding Heart}" Foreground="#C82822" BorderThickness="0" Padding="4" FontSize="21" Background="Transparent" ToolTip="Избранное"/>
+            <Border DockPanel.Dock="{DynamicResource PlayerDock}" Width="{DynamicResource PlayerWidth}"
+                    Background="{DynamicResource PlayerBackground}" TextElement.Foreground="{DynamicResource PlayerInk}" Padding="14">
+                <Border.Resources>
+                    <Style x:Key="VolumeTrack" TargetType="RepeatButton">
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="RepeatButton">
+                                    <Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}"/></Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Setter Property="Foreground" Value="{DynamicResource PlayerInk}"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                    </Style>
+                </Border.Resources>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Visibility="{DynamicResource StudioVisibility}">
+                        <TextBlock Text="С Е Й Ч А С   И Г Р А Е Т" FontSize="11" Margin="8" Foreground="{DynamicResource PlayerMuted}"/>
+                        <Image Source="{DynamicResource CompactDisc}" Margin="26,50,26,20" RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-        <TextBlock Grid.Row="3" Text="Нет подходящих треков" Foreground="#666666" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock.Style><Style TargetType="TextBlock">
-                <Setter Property="Visibility" Value="Collapsed"/>
-                <Style.Triggers><DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-            </Style></TextBlock.Style>
-        </TextBlock>
-        <Grid Grid.Row="4" Margin="0,9">
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="#535566"/>
-                <TextBlock Text="{Binding Status}" ToolTip="{Binding Status}" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="#685C60"/>
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="‹" Click="ChangePage" Tag="-1" FontSize="18" Padding="12,2" ToolTip="Предыдущая страница"/>
-                <TextBlock Text="{Binding PageLabel}" Margin="16,0" VerticalAlignment="Center"/>
-                <Button Content="›" Click="ChangePage" Tag="1" FontSize="18" Padding="12,2" ToolTip="Следующая страница"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Grid.Column="2" VerticalAlignment="Center">
-                <TextBlock Text="&#xE767;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/>
-                <Slider Minimum="0" Maximum="100" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Foreground="#E33120" Width="130" Margin="10,0" ToolTip="Громкость" VerticalAlignment="Center" ValueChanged="AdjustVolume"
-                        IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="10"/>
-                <TextBlock Text="{Binding Volume}" Width="26" VerticalAlignment="Center" TextAlignment="Right"/>
-            </StackPanel>
-        </Grid>
-        <Border Grid.Row="5" Padding="0,14,0,0" BorderBrush="#D8E1F0" BorderThickness="0,1,0,0">
-            <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                    <TextBlock Text="{Binding Selected.Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="16"/>
-                    <TextBlock Text="{Binding Selected.Artist}" TextTrimming="CharacterEllipsis" Foreground="#6D6062"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button FontFamily="Segoe MDL2 Assets" Content="&#xE892;" FontSize="18" Command="{Binding MoveCommand}" CommandParameter="back" ToolTip="Предыдущий" BorderThickness="0"/>
-                    <Button x:Name="PlayButton" FontFamily="Segoe MDL2 Assets" Content="&#xE768;" Command="{Binding ToggleCommand}" Style="{StaticResource PrimaryButtonStyle}" Width="48" Height="48" MinWidth="0" FontSize="20" Padding="0" ToolTip="Воспроизвести или приостановить"/>
-                    <Button FontFamily="Segoe MDL2 Assets" Content="&#xE893;" FontSize="18" Command="{Binding MoveCommand}" CommandParameter="next" ToolTip="Следующий" BorderThickness="0"/>
-                </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button AutomationProperties.Name="Сохранить MP3" x:Name="SaveButton" FontFamily="Segoe MDL2 Assets" Content="&#xE896;" Padding="9" BorderThickness="0" ToolTip="Сохранить MP3, 320 кбит/с" Click="SaveAudio"/>
-                    <Button Content="Пропустить" Padding="9,7" Command="{Binding DecideCommand}" CommandParameter="skip"/>
-                    <Button Content="{Binding Selected.Heart}" FontSize="24" Padding="10,2" Foreground="#C82822" BorderThickness="0" Click="Heart" ToolTip="Избранное"/>
-                    <Button Content="&#xE7A7;" FontFamily="Segoe MDL2 Assets" Command="{Binding DecideCommand}" CommandParameter="reset" ToolTip="Снять отметку" BorderThickness="0"/>
-                </StackPanel>
+                    <StackPanel Grid.Row="{DynamicResource DetailsRow}" VerticalAlignment="Center" Margin="6,0,6,0">
+                        <TextBlock Text="{Binding Selected.Title}" TextAlignment="{DynamicResource DetailsAlignment}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="16" ToolTip="{Binding Selected.Title}"/>
+                        <TextBlock Text="{Binding Selected.Artist}" TextAlignment="{DynamicResource DetailsAlignment}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PlayerMuted}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="{DynamicResource TransportColumn}" Grid.Row="{DynamicResource TransportRow}" Orientation="Horizontal" HorizontalAlignment="Center" Margin="{DynamicResource TransportMargin}">
+                        <Button FontFamily="Segoe MDL2 Assets" Content="&#xE892;" FontSize="18" Command="{Binding MoveCommand}" CommandParameter="back" ToolTip="Предыдущий" BorderThickness="0"/>
+                        <Button x:Name="PlayButton" FontFamily="Segoe MDL2 Assets" Content="&#xE768;" Command="{Binding ToggleCommand}" Style="{StaticResource PrimaryButtonStyle}" Width="48" Height="48" MinWidth="0" FontSize="20" Padding="0" ToolTip="Воспроизвести или приостановить"/>
+                        <Button FontFamily="Segoe MDL2 Assets" Content="&#xE893;" FontSize="18" Command="{Binding MoveCommand}" CommandParameter="next" ToolTip="Следующий" BorderThickness="0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button AutomationProperties.Name="Сохранить MP3" x:Name="SaveButton" FontFamily="Segoe MDL2 Assets" Content="&#xE896;" Padding="9" BorderThickness="0" ToolTip="Сохранить MP3, 320 кбит/с" Click="SaveAudio"/>
+                        <Button Content="Пропустить" Padding="9,7" BorderThickness="0" Command="{Binding DecideCommand}" CommandParameter="skip"/>
+                        <Button Content="{Binding Selected.Heart}" FontSize="24" Padding="10,2" Foreground="{DynamicResource PlayerAccent}" BorderThickness="0" Click="Heart" ToolTip="Избранное"/>
+                        <Button Content="&#xE7A7;" FontFamily="Segoe MDL2 Assets" Command="{Binding DecideCommand}" CommandParameter="reset" ToolTip="Снять отметку" BorderThickness="0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="{DynamicResource VolumeColumn}" Grid.Row="{DynamicResource VolumeRow}" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,8">
+                        <TextBlock Text="&#xE767;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/>
+                        <Slider Minimum="0" Maximum="100" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                Foreground="{DynamicResource PlayerAccent}" Width="130" Margin="10,0" ToolTip="Громкость" VerticalAlignment="Center" ValueChanged="AdjustVolume"
+                                IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="10">
+                            <Slider.Template>
+                                <ControlTemplate TargetType="Slider">
+                                    <Grid Height="26" Background="Transparent">
+                                        <Track x:Name="PART_Track">
+                                            <Track.DecreaseRepeatButton>
+                                                <RepeatButton Command="Slider.DecreaseLarge" Background="{TemplateBinding Foreground}" Style="{StaticResource VolumeTrack}"/>
+                                            </Track.DecreaseRepeatButton>
+                                            <Track.IncreaseRepeatButton>
+                                                <RepeatButton Command="Slider.IncreaseLarge" Background="{DynamicResource PlayerMuted}" Opacity=".45" Style="{StaticResource VolumeTrack}"/>
+                                            </Track.IncreaseRepeatButton>
+                                            <Track.Thumb>
+                                                <Thumb Width="14" Height="14">
+                                                    <Thumb.Template>
+                                                        <ControlTemplate TargetType="Thumb">
+                                                            <Ellipse Fill="{DynamicResource PlayerAccent}"/>
+                                                        </ControlTemplate>
+                                                    </Thumb.Template>
+                                                </Thumb>
+                                            </Track.Thumb>
+                                        </Track>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Slider.Template>
+                        </Slider>
+                        <TextBlock Text="{Binding Volume}" Width="26" VerticalAlignment="Center" TextAlignment="Right"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Grid Margin="16,14,16,4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <TextBlock x:Name="Connection" VerticalAlignment="Center" Foreground="{DynamicResource Connected}" Margin="0,0,14,0"/>
+                        <Button Content="Обновить" Click="Reload"/>
+                        <Button Content="VK и VLESS" Margin="8,0,0,0" Click="Options" ToolTip="Вход в VK и настройка подключения через Happ"/>
+                    </StackPanel>
+                    <TextBlock Text="Motherland / Лучшее" FontSize="23" FontWeight="Bold"/>
+                </DockPanel>
+                <WrapPanel Grid.Row="1" Margin="0,12,0,10">
+                        <Button Content="Все" Click="Filter" Tag="4" Margin="0,0,6,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Padding" Value="10,6"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Mode}" Value="4">
+                                            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Новые" Click="Filter" Tag="0" Margin="0,0,6,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Padding" Value="10,6"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Mode}" Value="0">
+                                            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Избранное" Click="Filter" Tag="1" Margin="0,0,6,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Padding" Value="10,6"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Mode}" Value="1">
+                                            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Пропущенные" Click="Filter" Tag="3" Margin="0,0,6,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Padding" Value="10,6"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Mode}" Value="3">
+                                            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Недоступные" Click="Filter" Tag="2" Margin="0,0,6,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Padding" Value="10,6"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Mode}" Value="2">
+                                            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                </WrapPanel>
+                <Grid Grid.Row="2" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="SearchBox" KeyDown="SearchAll" ToolTip="Enter для поиска по всему плейлисту" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="12,5" BorderBrush="{DynamicResource BorderBrush}" Margin="0,0,16,0"/>
+                    <TextBlock Text="Поиск по трекам и исполнителям" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False">
+                        <TextBlock.Style><Style TargetType="TextBlock">
+                            <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </Style></TextBlock.Style>
+                    </TextBlock>
+                    <Button Grid.Column="1" Click="Sort" Content="{Binding SortLabel}"/>
+                </Grid>
+                <ListBox x:Name="Tracks" Grid.Row="3" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding Selected, Mode=OneWay}"
+                         SelectionChanged="Reveal" MouseDoubleClick="Listen" BorderThickness="0" AlternationCount="200000"
+                         Background="Transparent" Foreground="{DynamicResource Ink}" ScrollViewer.CanContentScroll="False" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="{DynamicResource TrackColumns}"/></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.InputBindings><KeyBinding Key="Enter" Command="{Binding ToggleCommand}"/></ListBox.InputBindings>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Line" Margin="{DynamicResource TrackMargin}" Background="{DynamicResource SurfaceBrush}" BorderThickness="{DynamicResource TrackBorder}" BorderBrush="{DynamicResource BorderBrush}">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Line" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Line" Property="Background" Value="{DynamicResource Highlight}"/><Setter TargetName="Line" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Height="{DynamicResource TrackHeight}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="42"/><ColumnDefinition Width="34"/><ColumnDefinition Width="5*"/>
+                                    <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="99"/><ColumnDefinition Width="48"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" FontFamily="Consolas"/>
+                                <Grid Grid.Column="1" Width="26" Height="26" HorizontalAlignment="Left">
+                                    <Ellipse Stroke="#ABB1BA" StrokeThickness="0.6">
+                                        <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Offset="0" Color="#A0A5B0"/>
+                                            <GradientStop Offset=".25" Color="#FAFAFD"/>
+                                            <GradientStop Offset=".45" Color="#DDE3EB"/>
+                                            <GradientStop Offset=".67" Color="#B8BDCA"/>
+                                            <GradientStop Offset=".84" Color="#FCFCFF"/>
+                                            <GradientStop Offset="1" Color="#A1ABB8"/>
+                                        </LinearGradientBrush></Ellipse.Fill>
+                                    </Ellipse>
+                                    <Ellipse Width="9" Height="9" Stroke="#949BA9" Fill="White"/>
+                                    <Ellipse Width="5" Height="5" Fill="#353942"/>
+                                </Grid>
+                                <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="{DynamicResource DetailColumn}" Margin="{DynamicResource ArtistMargin}" FontSize="13" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Artist}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="4" Text="{Binding State}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                <Button Grid.Column="5" Click="Heart" Content="{Binding Heart}" Foreground="{DynamicResource Accent}" BorderThickness="0" Padding="4" FontSize="21" Background="Transparent" ToolTip="Избранное"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="3" Text="Нет подходящих треков" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock.Style><Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                    </Style></TextBlock.Style>
+                </TextBlock>
+                <Grid Grid.Row="4" Margin="0,9">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        <TextBlock Text="{Binding Status}" ToolTip="{Binding Status}" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="‹" Click="ChangePage" Tag="-1" FontSize="18" Padding="12,2" ToolTip="Предыдущая страница"/>
+                        <TextBlock Text="{Binding PageLabel}" Margin="16,0" VerticalAlignment="Center"/>
+                        <Button Content="›" Click="ChangePage" Tag="1" FontSize="18" Padding="12,2" ToolTip="Следующая страница"/>
+                    </StackPanel>
+                </Grid>
             </Grid>
-        </Border>
-        <Border x:Name="Private" Grid.RowSpan="6" Background="White" Visibility="Collapsed">
+        </DockPanel>
+        <Border x:Name="Private" Margin="18" Background="{DynamicResource AppCanvasBrush}" Visibility="Collapsed">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="К музыке" Click="Options"/>
-                    <TextBlock Text="Подключение VK" FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock Text="Motherland / VK и VLESS" FontSize="22" FontWeight="SemiBold"/>
                 </DockPanel>
-                <WrapPanel Grid.Row="1" Margin="0,12">
-                    <PasswordBox x:Name="SourceCode" Width="140" VerticalContentAlignment="Center" ToolTip="Ссылка на подписку или VLESS"/>
-                    <Button x:Name="LoadButton" Content="Загрузить" Click="LoadServers"/>
-                    <ComboBox x:Name="Servers" Width="156" VerticalContentAlignment="Center"/>
-                    <Button x:Name="ConnectButton" Content="Подключить и запомнить" Click="Connect"/>
-                    <Button x:Name="DirectButton" Content="Напрямую" Click="Direct"/>
-                    <Button Content="VK" Click="Navigate"/>
-                </WrapPanel>
+                <StackPanel Grid.Row="1" Margin="0,12">
+                    <TextBlock Text="Вставь ссылку на подписку Happ (https://…) или ключ vless://… и нажми «Загрузить». Подключение действует только для VK." TextWrapping="Wrap"/>
+                    <DockPanel Margin="0,10">
+                        <Button DockPanel.Dock="Right" x:Name="LoadButton" Content="Загрузить" Click="LoadServers" Margin="8,0,0,0"/>
+                        <PasswordBox x:Name="SourceCode" VerticalContentAlignment="Center" AutomationProperties.Name="Ссылка на подписку или VLESS"/>
+                    </DockPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Открыть VK" Click="Navigate"/>
+                        <Button DockPanel.Dock="Right" x:Name="DirectButton" Content="Напрямую" Click="Direct" Margin="0,0,8,0"/>
+                        <Button DockPanel.Dock="Right" x:Name="ConnectButton" Content="Подключить и запомнить" Click="Connect" Margin="8,0" Style="{StaticResource PrimaryButtonStyle}"/>
+                        <ComboBox x:Name="Servers" VerticalContentAlignment="Center" AutomationProperties.Name="Сервер"/>
+                    </DockPanel>
+                </StackPanel>
                 <DockPanel Grid.Row="2"><TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Margin="0,0,0,6"/><Grid x:Name="Host"/></DockPanel>
             </Grid>
         </Border>

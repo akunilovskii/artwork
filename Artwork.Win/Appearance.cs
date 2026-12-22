@@ -1,0 +1,96 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Controls;
+
+namespace Artwork.Win;
+
+internal sealed record Appearance(bool Archive = false, bool Dark = false)
+{
+    private static readonly string Folder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork");
+    private static readonly string FileName = Path.Combine(Folder, "Appearance.txt");
+
+    public override string ToString() => (Archive ? "archive" : "studio") + (Dark ? "-dark" : "-light");
+
+    internal static Appearance Load()
+    {
+        try
+        {
+            return File.ReadAllText(FileName).Trim() switch
+            {
+                "archive-dark" => new(true, true),
+                "archive-light" => new(true),
+                "studio-dark" => new(false, true),
+                _ => new()
+            };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(); }
+    }
+
+    internal void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(FileName, ToString());
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show("Не удалось сохранить оформление. Выбор действует до закрытия окна.", "Artwork");
+        }
+    }
+
+    internal void Apply()
+    {
+        var app = Application.Current;
+#pragma warning disable WPF0001
+        var mode = Dark ? ThemeMode.Dark : ThemeMode.Light;
+        if (app.ThemeMode != mode) app.ThemeMode = mode;
+#pragma warning restore WPF0001
+        var resources = app.Resources;
+        void Brush(string key, string light, string dark)
+        {
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Dark ? dark : light));
+            brush.Freeze();
+            resources[key] = brush;
+        }
+
+        Brush("AppCanvasBrush", Archive ? "#F3F1E9" : "#EAE8E2", Archive ? "#101217" : "#141414");
+        Brush("SurfaceBrush", Archive ? "#FBFAF5" : "#FAF9F5", Archive ? "#191C23" : "#222221");
+        Brush("SubtleSurfaceBrush", "#F4F3EE", "#25272C");
+        Brush("BorderBrush", "#D8D6CF", "#3C3E43");
+        Brush("Ink", "#1B1B1D", "#F6F5F0");
+        Brush("SecondaryTextBrush", "#595959", "#BCBEC5");
+        Brush("Hover", "#E3E2DE", "#303238");
+        Brush("PrimaryBrush", Archive ? "#224CC7" : "#A75500", Archive ? "#3259D0" : "#AB5700");
+        Brush("Accent", Archive ? "#204CCC" : "#985000", Archive ? "#89ABFF" : "#FFB757");
+        Brush("Highlight", Archive ? "#E2EBFF" : "#FFF0D6", Archive ? "#223457" : "#48351F");
+        Brush("Connected", "#166B49", "#7BD7AC");
+        resources["DetailsRow"] = Archive ? 0 : 1;
+        resources["DetailsAlignment"] = Archive ? TextAlignment.Left : TextAlignment.Center;
+        resources["TransportColumn"] = Archive ? 1 : 0;
+        resources["TransportRow"] = Archive ? 0 : 2;
+        resources["TransportMargin"] = Archive ? new Thickness(8, 0, 8, 0) : new Thickness(0, 30, 0, 8);
+        resources["VolumeColumn"] = Archive ? 2 : 0;
+        resources["VolumeRow"] = Archive ? 0 : 3;
+        resources["ActionsColumn"] = Archive ? 3 : 0;
+        resources["ActionsRow"] = Archive ? 0 : 4;
+        resources["PlayerDock"] = Archive ? Dock.Bottom : Dock.Right;
+        resources["PlayerWidth"] = Archive ? double.NaN : 286d;
+        resources["PlayerBackground"] = Archive ? resources["SurfaceBrush"] : new SolidColorBrush(Color.FromRgb(29, 30, 32));
+        resources["PlayerInk"] = Archive ? resources["Ink"] : Brushes.WhiteSmoke;
+        resources["PlayerMuted"] = Archive ? resources["SecondaryTextBrush"] : Brushes.Silver;
+        resources["PlayerAccent"] = Archive ? resources["Accent"] : Brushes.Orange;
+        resources["DetailColumn"] = Archive ? 2 : 3;
+        resources["ArtistWidth"] = Archive ? new GridLength(0) : new GridLength(4, GridUnitType.Star);
+        resources["ArtistMargin"] = Archive ? new Thickness(0, 19, 0, 0) : new Thickness();
+        resources["TitleMargin"] = Archive ? new Thickness(0, 0, 10, 19) : new Thickness(0, 0, 10, 0);
+        resources["ButtonRadius"] = new CornerRadius(Archive ? 1 : 5);
+        resources["StudioVisibility"] = Archive ? Visibility.Collapsed : Visibility.Visible;
+        resources["TrackColumns"] = Archive ? 2 : 1;
+        resources["TrackMargin"] = Archive ? new Thickness() : new Thickness(0, 0, 0, 3);
+        resources["TrackHeight"] = Archive ? 48d : 39d;
+        resources["TrackBorder"] = Archive ? new Thickness(1) : new Thickness(2, 0, 0, 1);
+    }
+}

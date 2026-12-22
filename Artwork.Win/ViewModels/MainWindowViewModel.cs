@@ -41,6 +41,13 @@ public partial class MainWindowViewModel : ObservableObject
     private void ShowMotherland() => CurrentPage = _motherland;
 
     [RelayCommand]
+    private void ShowConnection()
+    {
+        _motherland.OpenConnection = true;
+        CurrentPage = _motherland;
+    }
+
+    [RelayCommand]
     private void ShowScan()
     {
         _scan.Initialize();

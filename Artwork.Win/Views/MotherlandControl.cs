@@ -26,9 +26,16 @@ public partial class MotherlandView
         var value = parts.Length > 1 ? parts[1] : "";
         int.TryParse(value, out var number);
         var vm = Model;
+        var shell = (MainWindow)Window.GetWindow(this);
         switch (parts[0])
         {
             case "status": break;
+            case "skin" when value is "archive" or "studio":
+                shell.SetAppearance(shell.Look with { Archive = value == "archive" });
+                break;
+            case "theme" when value is "dark" or "light":
+                shell.SetAppearance(shell.Look with { Dark = value == "dark" });
+                break;
             case "page" when number >= 1 && number <= vm.PageCount: await GoToPageAsync(number); break;
             case "volume" when int.TryParse(value, out var level) && level >= 0 && level <= 100:
                 vm.Volume = level; await ApplyVolumeAsync(); break;
@@ -71,7 +78,7 @@ public partial class MotherlandView
             JsonSerializer.Deserialize<JsonElement?>(await Browser.ExecuteScriptAsync(StateScript));
         return new
         {
-            pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
+            appearance = shell.Look.ToString(), pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
             selected = vm.Selected == null ? 0 : vm.Rows.IndexOf(vm.Selected) + 1,
             track = vm.Selected?.Label, vm.Summary, vm.Status, vk
         };
@@ -101,9 +108,10 @@ public partial class MotherlandView
         var root = new System.Windows.Controls.Border
         {
             Child = view,
-            Background = Brushes.White,
+            Background = (Brush)FindResource("AppCanvasBrush"),
             Width = ActualWidth, Height = ActualHeight
         };
+        System.Windows.Documents.TextElement.SetForeground(root, (Brush)FindResource("Ink"));
         root.Measure(new Size(root.Width, root.Height));
         root.Arrange(new Rect(0, 0, root.Width, root.Height));
         root.UpdateLayout();

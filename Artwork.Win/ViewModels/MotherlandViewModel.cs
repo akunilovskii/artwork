@@ -20,6 +20,8 @@ public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice
 
 public partial class MotherlandViewModel : ObservableObject
 {
+    public bool OpenConnection { get; set; }
+
     private static readonly string PathName = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "MotherlandBest.json");
     private readonly IDialogService _dialogs;

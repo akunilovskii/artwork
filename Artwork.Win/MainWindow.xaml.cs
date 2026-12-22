@@ -14,8 +14,24 @@ public partial class MainWindow : Window
         var icon = BitmapDecoder.Create(new Uri("pack://application:,,,/app.ico"),
             BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         Mark.Source = icon.Frames.MaxBy(frame => frame.PixelWidth);
-        Disc.Source = CreateDisc();
+        Resources["CompactDisc"] = CreateDisc();
+        SetAppearance(Appearance.Load(), false);
     }
+
+    internal Appearance Look { get; private set; } = new();
+
+    internal void SetAppearance(Appearance look, bool save = true)
+    {
+        Look = look;
+        look.Apply();
+        SkinButton.Content = look.Archive ? "04   Архив" : "01   Студия";
+        ThemeButton.Content = look.Dark ? "\uE706" : "\uE708";
+        ThemeButton.ToolTip = look.Dark ? "Включить светлую тему" : "Включить тёмную тему";
+        if (save) look.Save();
+    }
+
+    private void ChangeSkin(object sender, RoutedEventArgs e) => SetAppearance(Look with { Archive = !Look.Archive });
+    private void ChangeTheme(object sender, RoutedEventArgs e) => SetAppearance(Look with { Dark = !Look.Dark });
 
     private void Minimize(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
 
