@@ -39,7 +39,11 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ShowMotherland() => CurrentPage = _motherland;
+    private void ShowMotherland()
+    {
+        _motherland.OpenConnection = false;
+        CurrentPage = _motherland;
+    }
 
     [RelayCommand]
     private void ShowConnection()

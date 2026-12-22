@@ -73,14 +73,16 @@ public partial class MainWindow : Window
         Look = look;
         look.Apply();
         _ = ((MainWindowViewModel)DataContext).Motherland.SetLayoutAsync(look.Archive);
-        SkinButton.Content = look.Archive ? "Скин · Архив" : "Скин · Студия";
-        SkinButton.ToolTip = look.Archive ? "Включить «Студию» с плеером справа" : "Включить «Архив» с двумя колонками";
+        SkinName.Text = look.Archive ? "Фонотека" : "Эфир";
+        ArchiveItem.FontWeight = look.Archive ? FontWeights.Bold : FontWeights.Normal;
+        StudioItem.FontWeight = look.Archive ? FontWeights.Normal : FontWeights.Bold;
         ThemeButton.Content = look.Dark ? "\uE706" : "\uE708";
         ThemeButton.ToolTip = look.Dark ? "Включить светлую тему" : "Включить тёмную тему";
         if (save) look.Save();
     }
 
-    private void ChangeSkin(object sender, RoutedEventArgs e) => SetAppearance(Look with { Archive = !Look.Archive });
+    private void ChooseStudio(object sender, RoutedEventArgs e) => SetAppearance(Look with { Archive = false });
+    private void ChooseArchive(object sender, RoutedEventArgs e) => SetAppearance(Look with { Archive = true });
     private void ChangeTheme(object sender, RoutedEventArgs e) => SetAppearance(Look with { Dark = !Look.Dark });
 
     private void Minimize(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);

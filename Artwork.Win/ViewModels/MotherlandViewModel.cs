@@ -21,12 +21,7 @@ public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice
 public partial class MotherlandViewModel : ObservableObject
 {
     [ObservableProperty] private string connection = "";
-    public Action? ToggleConnection { get; set; }
-
-    [RelayCommand]
-    private void ConnectionPanel() => ToggleConnection?.Invoke();
-
-    public bool OpenConnection { get; set; }
+    [ObservableProperty] private bool openConnection;
 
     private static readonly string PathName = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "MotherlandBest.json");

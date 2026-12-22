@@ -35,13 +35,6 @@ public partial class MotherlandView : UserControl
         var model = Model;
         Application.Current.Exit += OnExit;
         model.Open();
-        if (model.OpenConnection)
-        {
-            model.OpenConnection = false;
-            Private.Visibility = Visibility.Visible;
-            SourceCode.Focus();
-        }
-        model.ToggleConnection = ToggleConnection;
         model.Play = Play;
         model.LoadThrough = LoadThroughAsync;
 
@@ -82,11 +75,8 @@ public partial class MotherlandView : UserControl
         if ((((Button)sender).DataContext as PlayerRow ?? Model.Selected) is { } row) Model.Favorite(row);
     }
 
-    private void Options(object sender, RoutedEventArgs e) => ToggleConnection();
-
-    private void ToggleConnection()
+    private void ConnectionVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        Private.Visibility = Private.IsVisible ? Visibility.Collapsed : Visibility.Visible;
         if (Private.IsVisible) SourceCode.Focus();
         else SourceCode.Clear();
     }
@@ -173,7 +163,7 @@ public partial class MotherlandView : UserControl
             if (!IsLoaded || DataContext is not MotherlandViewModel) return;
             await Browser.EnsureCoreWebView2Async(environment);
             if (!IsLoaded || DataContext is not MotherlandViewModel) return;
-            model.Connection = port == 0 ? "VK" : "VK · Xray";
+            model.Connection = port == 0 ? "VK напрямую" : "VK через Xray";
             model.Status = "Подключаемся к VK…";
             Browser.CoreWebView2.WebResourceResponseReceived += ObserveAudio;
             Browser.CoreWebView2.IsDocumentPlayingAudioChanged += (core, _) =>
@@ -198,7 +188,7 @@ public partial class MotherlandView : UserControl
                     await ApplyVolumeAsync();
                     if (Browser.Source.AbsolutePath != new Uri(Url).AbsolutePath)
                     {
-                        Private.Visibility = Visibility.Visible;
+                        model.OpenConnection = true;
                         model.Status = "Войди в VK, затем вернись к музыке.";
                     }
                 }
@@ -206,7 +196,7 @@ public partial class MotherlandView : UserControl
             Browser.CoreWebView2.Navigate(Url);
             if (remember)
             {
-                Private.Visibility = Visibility.Collapsed;
+                model.OpenConnection = false;
                 try { PlayerProfile.Remember(server); }
                 catch { model.Status = "Не удалось запомнить подключение."; }
             }
@@ -248,7 +238,7 @@ public partial class MotherlandView : UserControl
         if (Application.Current != null) Application.Current.Exit -= OnExit;
         if (DataContext is MotherlandViewModel model)
         {
-            model.ToggleConnection = null;
+            model.Connection = "";
             model.Play = null;
             model.LoadThrough = null;
         }

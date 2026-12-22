@@ -254,12 +254,13 @@
                 </Grid>
             </Grid>
         </DockPanel>
-        <Border x:Name="Private" Margin="18" Background="{DynamicResource AppCanvasBrush}" Visibility="Collapsed">
+        <Border x:Name="Private" Margin="18" Background="{DynamicResource AppCanvasBrush}" IsVisibleChanged="ConnectionVisibilityChanged"
+                Visibility="{Binding OpenConnection, Converter={StaticResource BooleanToVisibilityConverter}}">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="К музыке" Click="Options"/>
-                    <TextBlock Text="Motherland / VK и VLESS" FontSize="22" FontWeight="SemiBold"/>
+                    <Button DockPanel.Dock="Right" Content="К музыке" Command="{Binding DataContext.ShowMotherlandCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <TextBlock Text="VK | VPN" FontSize="22" FontWeight="SemiBold"/>
                 </DockPanel>
                 <StackPanel Grid.Row="1" Margin="0,12">
                     <TextBlock Text="Вставь ссылку на подписку Happ (https://…) или ключ vless://… и нажми «Загрузить». Подключение действует только для VK." TextWrapping="Wrap"/>

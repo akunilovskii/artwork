@@ -70,17 +70,21 @@
         </Grid.RowDefinitions>
         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"/>
         <StackPanel HorizontalAlignment="Left" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-            <Image Width="32" Height="32" x:Name="Mark" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <Image Width="32" Height="32" x:Name="Mark" Margin="0,0,6,0" RenderOptions.BitmapScalingMode="HighQuality"/>
             <TextBlock Visibility="{DynamicResource WideHeader}" Text="Artwork" Margin="9,0,21,0" VerticalAlignment="Center" FontWeight="Bold" FontSize="19"/>
             <Button Command="{Binding ShowMotherlandCommand}">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding PageName}" Value="MotherlandViewModel">
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding PageName}" Value="MotherlandViewModel"/>
+                                    <Condition Binding="{Binding Motherland.OpenConnection}" Value="False"/>
+                                </MultiDataTrigger.Conditions>
                                 <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter Property="Foreground" Value="White"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
-                            </DataTrigger>
+                            </MultiDataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Button.Style>
@@ -140,26 +144,64 @@
                     <TextBlock Text="Настройки"/>
                 </StackPanel>
             </Button>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
-            <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
-                <StackPanel.Style>
-                    <Style TargetType="StackPanel">
-                        <Setter Property="Visibility" Value="Collapsed"/>
+            <Button Command="{Binding ShowConnectionCommand}" ToolTip="{Binding Motherland.Connection, TargetNullValue='Настройки подключения'}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding PageName}" Value="MotherlandViewModel">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding PageName}" Value="MotherlandViewModel"/>
+                                    <Condition Binding="{Binding Motherland.OpenConnection}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </MultiDataTrigger>
                         </Style.Triggers>
                     </Style>
-                </StackPanel.Style>
-                <TextBlock Text="{Binding Motherland.Connection}" FontSize="12" VerticalAlignment="Center"
-                           Foreground="{DynamicResource Connected}" Margin="0,0,9,0"/>
-                <Button Content="VK и VLESS" Padding="10,6" Command="{Binding Motherland.ConnectionPanelCommand}"
-                        ToolTip="Вход в VK и настройка подключения через Happ"/>
-            </StackPanel>
-            <Button x:Name="SkinButton" Click="ChangeSkin" Padding="11,6"/>
-            <Button x:Name="ThemeButton" Click="ChangeTheme" FontFamily="Segoe MDL2 Assets" Padding="9,8" Margin="5,0,12,0"/>
+                </Button.Style>
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Margin="2,0,8,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Motherland.Connection}" Value="VK через Xray">
+                                        <Setter Property="Fill" Value="#29B579"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Motherland.Connection}" Value="Нет связи">
+                                        <Setter Property="Fill" Value="#EF594A"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="VK | VPN"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
+            <Menu Background="Transparent" VerticalAlignment="Center" Foreground="{DynamicResource Ink}">
+                <MenuItem ToolTip="Выбрать оформление" Cursor="Hand">
+                    <MenuItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="SkinName" VerticalAlignment="Center" FontSize="13"/>
+                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE70D;" Margin="8,0,0,0" FontSize="10" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </MenuItem.Header>
+                    <MenuItem x:Name="StudioItem" Click="ChooseStudio" Header="Эфир" ToolTip="Список и плеер справа">
+                        <MenuItem.Icon>
+                            <Path Stroke="{DynamicResource Ink}" Data="M1,2 H19 V16 H1 Z M13,2 V16 M3,6 H11 M3,9 H11 M3,12 H11"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="ArchiveItem" Click="ChooseArchive" Header="Фонотека" ToolTip="Две колонки и плеер снизу">
+                        <MenuItem.Icon>
+                            <Path Stroke="{DynamicResource Ink}" Data="M1,2 H19 V16 H1 Z M10,2 V12 M1,12 H19 M3,5 H8 M12,5 H17 M3,9 H8 M12,9 H17"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+            </Menu>
+            <Button x:Name="ThemeButton" Background="Transparent" BorderThickness="0" Click="ChangeTheme" FontFamily="Segoe MDL2 Assets" Padding="9,8" Margin="5,0,12,0"/>
             <Button Style="{StaticResource WindowButton}" Click="Minimize" Content="&#xE921;" ToolTip="Свернуть" AutomationProperties.Name="Свернуть"/>
             <Button Click="ToggleWindow" AutomationProperties.Name="Размер окна">
                 <Button.Style>
