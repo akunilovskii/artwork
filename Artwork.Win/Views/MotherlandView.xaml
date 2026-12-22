@@ -111,7 +111,7 @@
                             </Border>
                         </Viewbox>
                         <DockPanel Grid.Row="{DynamicResource DetailsRow}" VerticalAlignment="Center" Margin="{DynamicResource DetailsMargin}">
-                            <Button DockPanel.Dock="Right" Click="Heart" ToolTip="{Binding Selected.SaveHint}" AutomationProperties.Name="Сохранить в музыке">
+                            <Button x:Name="SaveButton" DockPanel.Dock="Right" Click="Heart" ToolTip="{Binding Selected.SaveHint}" AutomationProperties.Name="Сохранить MP3 в папку музыки">
                                 <Path Width="20" Height="18" Stretch="Fill" StrokeThickness="1.8" StrokeLineJoin="Round"
                                       Data="M12,21 C9,18 2,14 2,8 C2,2 9,1 12,6 C15,1 22,2 22,8 C22,14 15,18 12,21 Z">
                                     <Path.Style>
@@ -176,28 +176,29 @@
                                     IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="10" Template="{StaticResource PlayerSlider}"/>
                             <TextBlock Text="{Binding Volume}" FontSize="12" FontFamily="Consolas" Width="22" Foreground="{DynamicResource PlayerMuted}" VerticalAlignment="Center" TextAlignment="Right"/>
                         </StackPanel>
-                        <Border Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}" Margin="{DynamicResource ActionMargin}"
-                                HorizontalAlignment="{DynamicResource ToolsAlignment}" VerticalAlignment="Center" Background="{DynamicResource PlayerWell}" CornerRadius="14" Padding="4">
+                        <Button Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}"
+                                HorizontalAlignment="{DynamicResource ToolsAlignment}" Margin="{DynamicResource ActionMargin}"
+                                Padding="12,10" Command="{Binding DecideCommand}" CommandParameter="{Binding Selected.SkipAction}"
+                                ToolTip="{Binding Selected.SkipHint}" AutomationProperties.Name="{Binding Selected.SkipLabel}">
                             <StackPanel Orientation="Horizontal">
-                                <Button x:Name="SaveButton" ToolTip="Сохранить MP3, 320 кбит/с" AutomationProperties.Name="Сохранить MP3" Click="SaveAudio">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Path Stroke="{DynamicResource PlayerInk}" StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M9,1 V12 M4,7 L9,12 L14,7 M1,12 V15 Q1,17 3,17 H15 Q17,17 17,15 V12"/>
-                                        <TextBlock Text="MP3" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Margin="7,0,0,0"/>
-                                    </StackPanel>
-                                </Button>
-                                <Rectangle Width="1" Height="16" Fill="{DynamicResource PlayerMuted}" Opacity=".32"/>
-                                <Button Command="{Binding DecideCommand}" CommandParameter="skip" ToolTip="Отметить пропущенным и перейти дальше">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Path Stroke="{DynamicResource PlayerInk}" VerticalAlignment="Center" StrokeThickness="1.6" StrokeLineJoin="Round" Data="M1,1 L8,8 L1,15 M9,1 L16,8 L9,15"/>
-                                        <TextBlock Text="Пропустить" FontSize="12" FontWeight="SemiBold" Margin="7,0,0,0"/>
-                                    </StackPanel>
-                                </Button>
-                                <Rectangle Width="1" Height="16" Fill="{DynamicResource PlayerMuted}" Opacity=".32"/>
-                                <Button ToolTip="Снять отметку пропуска" AutomationProperties.Name="Снять отметку пропуска" Command="{Binding DecideCommand}" CommandParameter="reset">
-                                    <Path Stroke="{DynamicResource PlayerInk}" StrokeThickness="1.6" StrokeLineJoin="Round" Data="M6,1 L1,6 L6,11 M1,6 H11 C20,6 20,17 11,17 H7"/>
-                                </Button>
+                                <Path Width="16" Height="15" Stretch="Uniform" Stroke="{DynamicResource PlayerMuted}"
+                                      StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round" VerticalAlignment="Center">
+                                    <Path.Style>
+                                        <Style TargetType="Path">
+                                            <Setter Property="Data" Value="M1,1 L8,8 L1,15 M9,1 L16,8 L9,15"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Selected.SkipAction}" Value="reset">
+                                                    <Setter Property="Data" Value="M6,1 L1,6 L6,11 M1,6 H11 C20,6 20,17 11,17 H7"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Path.Style>
+                                </Path>
+                                <TextBlock Text="{Binding Selected.SkipLabel}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                           FontSize="13" Foreground="{DynamicResource PlayerMuted}"/>
                             </StackPanel>
-                        </Border>
+                        </Button>
                     </Grid>
                 </Grid>
             </Border>

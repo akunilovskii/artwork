@@ -16,7 +16,10 @@ public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice
     public string Title => Track.Title;
     public bool Available => Track.Available;
     public string Heart => LocalPath != null ? "♥" : "♡";
-    public string SaveHint => LocalPath ?? "Сохранить MP3";
+    public string SaveHint => LocalPath ?? "Сохранить MP3 в папку музыки · 320 кбит/с";
+    public string SkipAction => Choice == "skip" ? "reset" : "skip";
+    public string SkipLabel => Choice == "skip" ? "Вернуть" : "Пропустить";
+    public string SkipHint => Choice == "skip" ? "Снять отметку пропуска" : "Отметить пропущенным и перейти дальше";
     public string State => LocalPath != null ? "Сохранён" : !Available ? "Недоступен" : Choice == "skip" ? "Пропущен" : "";
 }
 

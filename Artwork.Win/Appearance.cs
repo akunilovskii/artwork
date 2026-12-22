@@ -72,10 +72,10 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["CoverAlignment"] = Archive ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         resources["CoverWidth"] = Archive ? 60d : 242d;
         resources["CoverMargin"] = Archive ? new Thickness() : new Thickness(0, 32, 0, 0);
-        resources["VolumeMargin"] = Archive ? new Thickness(0, 0, 250, 0) : new Thickness(14, 20, 14, 24);
+        resources["VolumeMargin"] = Archive ? new Thickness(0, 0, 145, 0) : new Thickness(14, 20, 14, 24);
         resources["ToolsAlignment"] = Archive ? HorizontalAlignment.Right : HorizontalAlignment.Center;
         resources["ToolsWidth"] = Archive ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        resources["ToolsMinimum"] = Archive ? 410d : 0d;
+        resources["ToolsMinimum"] = Archive ? 330d : 0d;
         resources["ActionMargin"] = Archive ? new Thickness(0) : new Thickness(6, 0, 6, 6);
         resources["PlaySize"] = Archive ? 46d : 62d;
         resources["TimelineRow"] = Archive ? 1 : 2;
@@ -85,7 +85,7 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["TransportMargin"] = Archive ? new Thickness(8, 0, 8, 0) : new Thickness(0, 18, 0, 0);
         resources["VolumeColumn"] = Archive ? 2 : 0;
         resources["VolumeRow"] = Archive ? 0 : 4;
-        resources["VolumeWidth"] = Archive ? 90d : 150d;
+        resources["VolumeWidth"] = Archive ? 120d : 150d;
         resources["ActionsColumn"] = Archive ? 2 : 0;
         resources["ActionsRow"] = Archive ? 0 : 5;
         resources["PlayerDock"] = Archive ? Dock.Bottom : Dock.Right;
@@ -97,7 +97,6 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["PlayerAccent"] = Archive ? resources["Accent"] : Brushes.WhiteSmoke;
         resources["PlayBrush"] = Archive ? resources["PrimaryBrush"] : Brushes.White;
         resources["PlayIcon"] = Archive ? Brushes.White : Brushes.Black;
-        resources["PlayerWell"] = new SolidColorBrush(Archive && !Dark ? Color.FromArgb(16, 15, 25, 55) : Color.FromArgb(24, 255, 255, 255));
         resources["PlayerHover"] = new SolidColorBrush(Archive && !Dark ? Color.FromArgb(30, 15, 25, 55) : Color.FromArgb(46, 255, 255, 255));
         resources["PlayerTitleSize"] = Archive ? 16d : 20d;
         resources["DetailColumn"] = Archive ? 2 : 3;
