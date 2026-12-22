@@ -34,8 +34,19 @@ public partial class ScanViewModel : ObservableObject
         _workflow = workflow;
         _settingsStore = settingsStore;
         _dialogs = dialogs;
+        settingsStore.SettingsChanged += (_, _) =>
+        {
+            if (_initialized) ReloadSettings();
+        };
+    }
+
+    private bool _initialized;
+
+    public void Initialize()
+    {
+        if (_initialized) return;
+        _initialized = true;
         ReloadSettings();
-        settingsStore.SettingsChanged += (_, _) => ReloadSettings();
     }
 
     [RelayCommand]

@@ -1,0 +1,43 @@
+using Artwork.Core.Models;
+using System.Text.Json;
+
+static void Check(bool condition, string description)
+{
+    if (!condition) throw new InvalidOperationException(description);
+    Console.WriteLine($"PASS {description}");
+}
+
+var queue = new MotherlandQueue();
+var first = new MotherlandTrack("1", "Один", "Artist", true);
+var second = new MotherlandTrack("2", "Два", "Artist", true);
+var blocked = new MotherlandTrack("", "Три", "Group", false);
+queue.Merge([first, second, blocked, first]);
+Check(queue.Filter(0).SequenceEqual([first, second]), "Preserve order and remove duplicates");
+Check(queue.Filter(2).Single() == blocked, "Keep unavailable tracks");
+queue.Current = second.Key;
+queue.Decisions[first.Key] = "favorite";
+queue.Decisions[blocked.Key] = "skip";
+queue = JsonSerializer.Deserialize<MotherlandQueue>(JsonSerializer.Serialize(queue))!;
+var enabled = blocked with { Available = true, Id = "3" };
+queue.Merge([enabled, second]);
+Check(queue.Current == second.Key && queue.Filter(0).Single() == second, "Resume after reimport");
+Check(queue.Filter(1).Single() == first, "Keep favorites outside the loaded window");
+Check(queue.Filter(3).Single() == enabled && !queue.Filter(2).Any(), "Carry choices across availability changes");
+queue.Merge([second, first, enabled]);
+Check(queue.Tracks.Count == 3 && queue.Filter(0).Single() == second, "Repeated imports are idempotent");
+
+var older = new MotherlandTrack("4", "Older", "Artist", true);
+queue.Merge([first, older], oldestFirst: true);
+Check(queue.Filter(4).Reverse().First() == older && queue.Filter(4).Count() == 4, "Append archive in chronological order");
+const string sample = "vless://00000000-0000-4000-8000-000000000000@127.0.0.1:1?security=none&type=tcp#Test";
+var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(sample));
+var server = Artwork.Core.Services.PlayerSubscription.Parse(encoded).Single();
+Check(server.Name == "Test" && server.ToString() == "Test", "Parse a base64 subscription without displaying credentials");
+Check((await Artwork.Core.Services.PlayerSubscription.LoadAsync(sample)).Count == 1, "Accept an individual VLESS server");
+var config = Artwork.Core.Services.PlayerProxy.Configuration("""{"inbounds":[{"listen":"0.0.0.0"}],"outbounds":[{"protocol":"freedom"},{"protocol":"socks","settings":{}}]}""", 19001);
+Check(!config.Contains("0.0.0.0") && !config.Contains("freedom") && config.Contains("127.0.0.1"), "Restrict proxy to loopback and omit unrelated outbound rules");
+if (args.Contains("--xray"))
+{
+    using var local = await server.ConnectAsync();
+    Check(local.Port > 0, "Start the bundled Xray listener without contacting a remote server");
+}

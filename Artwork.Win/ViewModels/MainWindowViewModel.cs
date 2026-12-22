@@ -6,6 +6,7 @@ namespace Artwork.Win.ViewModels;
 
 public partial class MainWindowViewModel : ObservableObject
 {
+    private readonly MotherlandViewModel _motherland;
     private readonly ScanViewModel _scan;
     private readonly YouTubeViewModel _youTube;
     private readonly SettingsViewModel _settings;
@@ -26,6 +27,7 @@ public partial class MainWindowViewModel : ObservableObject
         SettingsViewModel settings,
         IDialogService dialogs)
     {
+        _motherland = new MotherlandViewModel(dialogs);
         _scan = scan;
         _youTube = youTube;
         _settings = settings;
@@ -34,7 +36,14 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ShowScan() => CurrentPage = _scan;
+    private void ShowMotherland() => CurrentPage = _motherland;
+
+    [RelayCommand]
+    private void ShowScan()
+    {
+        _scan.Initialize();
+        CurrentPage = _scan;
+    }
 
     [RelayCommand]
     private async Task ShowYouTubeAsync()

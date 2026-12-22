@@ -1,0 +1,84 @@
+<UserControl x:Class="Artwork.Win.Views.MotherlandView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+
+    Loaded="Open" Unloaded="Close">
+    <UserControl.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Margin" Value="0,0,6,5"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="{StaticResource PageContentMargin}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="2*" MinHeight="90"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="7"/>
+            <RowDefinition Height="3*" MinHeight="120"/>
+        </Grid.RowDefinitions>
+        <DockPanel>
+            <TextBlock Text="Motherland" Style="{StaticResource PageTitleStyle}"/>
+            <TextBlock Text="{Binding Summary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        </DockPanel>
+        <WrapPanel Grid.Row="1">
+            <ComboBox SelectedIndex="{Binding Mode}" Width="136" Margin="0,0,12,5" VerticalContentAlignment="Center">
+                <ComboBoxItem Content="New"/>
+                <ComboBoxItem Content="Favorites"/>
+                <ComboBoxItem Content="Unavailable"/>
+                <ComboBoxItem Content="Skipped"/>
+                <ComboBoxItem Content="All tracks"/>
+            </ComboBox>
+            <Button Content="‹" Command="{Binding MoveCommand}" CommandParameter="back" ToolTip="Previous available track"/>
+            <Button Content="Play / pause" Click="Listen"/>
+            <Button Content="›" Command="{Binding MoveCommand}" CommandParameter="next" ToolTip="Next available track"/>
+            <Button Content="Skip" Command="{Binding DecideCommand}" CommandParameter="skip"/>
+            <Button Content="Favorite" Command="{Binding DecideCommand}" CommandParameter="favorite"
+                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,5"/>
+            <Button Content="Reset" Command="{Binding DecideCommand}" CommandParameter="reset"/>
+            <CheckBox Content="Newest first" IsChecked="{Binding NewestFirst}" VerticalAlignment="Center" Margin="8,0"/>
+        </WrapPanel>
+        <ListBox Grid.Row="2" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
+                 SelectionChanged="Reveal" MouseDoubleClick="Listen"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" FontSize="15" Padding="4">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="  /  Unavailable" Foreground="#986123">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Available}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Grid.Row="3" Margin="0,8,0,0">
+        <WrapPanel>
+            <TextBlock Text="Link" VerticalAlignment="Center" Margin="0,0,6,5"/>
+            <PasswordBox x:Name="SourceCode" Width="146" Margin="0,0,5,5" VerticalContentAlignment="Center" ToolTip="Paste an HTTPS subscription or vless:// link here"/>
+            <Button x:Name="LoadButton" Content="Load VLESS" Click="LoadServers"/>
+            <ComboBox x:Name="Servers" Width="180" Margin="0,0,5,5" VerticalContentAlignment="Center"/>
+            <Button x:Name="ConnectButton" Content="Connect VK" Click="Connect"/>
+            <Button x:Name="DirectButton" Content="Direct" Click="Direct"/>
+        </WrapPanel>
+        <WrapPanel>
+            <Button Content="Open VK" Click="Navigate"/>
+            <Button Content="Import loaded tracks" Click="Import"/>
+            <TextBlock x:Name="Connection" Text="Direct" VerticalAlignment="Center" Margin="6,0"/>
+        </WrapPanel>
+        </StackPanel>
+        <TextBlock Grid.Row="4" Text="{Binding Status}" TextWrapping="Wrap" Foreground="{StaticResource SecondaryTextBrush}"/>
+        <GridSplitter Grid.Row="5" Height="5" HorizontalAlignment="Stretch" Background="{StaticResource BorderBrush}"/>
+        <Grid x:Name="Host" Grid.Row="6"/>
+    </Grid>
+</UserControl>

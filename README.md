@@ -1,58 +1,39 @@
-# Artwork � Spotify playlist updater & MP3 tag manager
+# Artwork
 
-`Artwork` is a small Windows Forms utility whose primary mission is Spotify playlist synchronization and lightweight MP3 tag management.
+Artwork is a WPF music toolkit for Windows. Scan & Artwork handles local MP3 tags and covers. YouTube Music matches local files to a selected playlist and requires configured Google credentials. Motherland runs independently of those features.
 
-## Primary focus
+## Motherland
 
-- Spotify playlist updater: discover playlists, select tracks, and push local metadata or small artwork updates to Spotify.
-- Lightweight MP3 tag manager: quick edits to title, artist, album, and simple embedded artwork for local files.
+Open Motherland in the sidebar or start the executable with `--motherland`. The lower pane loads [the community library](https://vk.ru/audios-34035188) in WebView2. Sign in to VK there. Chrome, direct WebView2 and proxied WebView2 use separate sessions.
 
-## Secondary features
+Use **Import loaded tracks** to capture the rows VK has rendered. Scroll down inside VK and import again to extend the list. Reopen VK and import the top of the default list to pick up recent additions. For the archive, choose **по дате добавления** in VK. The importer treats that view as oldest first and the default as newest first. VK does not display an exact timestamp per row. Manual reordering and gaps between separately loaded ranges can affect chronology. Other sort modes are rejected.
 
-- Basic artwork embedding support for local files; useful when updating tags for playlists but not the main focus of the app.
-- Batch update mode for applying metadata changes across multiple files or playlist items.
+**All tracks** starts with the oldest saved entries. Toggle **Newest first** to reverse. Double-click a loaded, playable row or use the arrows. **Skip** and **Favorite** record the choice locally and advance to the next playable row. **Reset** removes the choice. The app remembers the selected track, not the audio position. Native VK autoplay follows VK’s own order. The app does not download audio, upload favorites or change a remote playlist.
 
-## Key features
+Playback requires a loaded VK row. Disabled tracks remain searchable through the Unavailable filter. Reimport after changing servers to update availability. The importer uses VK audio IDs where visible and an artist/title fallback for disabled rows. Identically named versions can be ambiguous. A change to the VK interface may require updating the page adapter.
 
-- Connect to Spotify to discover playlists, inspect tracks, and selectively update metadata.
-- Minimal MP3 tag editor for fast, local fixes.
-- Batch operations and selective sync workflows designed for playlist-first use cases.
-- Minimal WinForms UI optimized for quick edits and straightforward playlist workflows.
-- Business logic kept in `Artwork.Core` and UI in `Artwork.Win`.
+## Optional player proxy
 
-## Release0.9v (beta)
+Install Happ for Windows from the official WinGet package `Happ.Happ`. Keep the system VPN off. Paste a trusted HTTPS subscription or one VLESS URI into **Link**, choose **Load VLESS**, select a server, then **Connect VK**. The subscription request goes to the provider. Supported formats include plain and base64 VLESS lists and simple Xray JSON profiles. Device-bound, encrypted, multi-hop and provider-specific profiles may not work. Never paste subscription links into tickets or logs.
 
-This repository includes the0.9v beta release. See `RELEASES/0.9v.md` for full release notes, known issues, and upgrade instructions.
+Artwork starts the Xray executable bundled with Happ, passes one outbound server via standard input and directs the embedded browser through a loopback HTTP proxy. It makes no changes to Windows or Chrome proxy settings. **Direct** stops the player proxy. Leaving the tab also stops it. Server choices are held in memory for the tab session. A server name confirms local startup only. Remote connectivity, rights restrictions and account requirements still apply.
 
-## Getting started
+## Build and recovery
 
-### Requirements
+Install the .NET 10 SDK on Windows and Microsoft Edge WebView2 Runtime. The framework-dependent build uses the .NET 10 Desktop Runtime. Run these commands from the repository root.
 
-- .NET10 SDK
-- Visual Studio2022/2023 (recommended) or `dotnet` CLI
+```powershell
+dotnet build Artwork.Win -c Release
+dotnet run --project Artwork.Tests -c Release
+dotnet run --project Artwork.Tests -c Release -- --xray
+dotnet publish Artwork.Win -c Release --no-self-contained -o build\Player
+```
 
-### Build
-
-- From the solution folder: `dotnet build`
-- Or open the solution in Visual Studio and build.
-
-### Usage
-
-- Connect a Spotify account (Settings) to enable playlist discovery.
-- Discover a playlist, select tracks, and push metadata or small artwork updates from local files.
-- Use the MP3 tag editor to make quick fixes to title, artist, album, or embed a small artwork image.
-
-## Contributing
-
-Contributions are welcome. Suggested immediate updates while keeping the `Artwork` name:
-
-- Improve Spotify integration and tag editing workflows.
-- Keep UI code organized into `Form1` partial classes.
-- Move feature-specific UI into new partials where appropriate.
+The optional Xray test uses the local Happ installation and a dummy loopback server. For this installation, preserve the library choices at `C:\Users\alexa\AppData\Local\Artwork\Motherland.json` and keep the application settings at `C:\Users\alexa\AppData\Roaming\Artwork\settings.json` private. Close Artwork before restoring either file. WebView2 session data stays under `C:\Users\alexa\AppData\Local\Artwork`. Sign in again after moving computers. The queue contains metadata only. Back up music separately.
 
 ## Licensing
 
-MIT � update the LICENSE file if a different license applies.
+MIT.
 
 ## Temporary-file cleanup
 

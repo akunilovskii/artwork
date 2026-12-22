@@ -19,6 +19,7 @@
         <DataTemplate DataType="{x:Type viewModels:YouTubeViewModel}">
             <views:YouTubeView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type viewModels:MotherlandViewModel}"><views:MotherlandView /></DataTemplate>
         <DataTemplate DataType="{x:Type viewModels:SettingsViewModel}">
             <views:SettingsView />
         </DataTemplate>
@@ -41,6 +42,7 @@
                 </StackPanel>
                 <StackPanel>
                     <Button Style="{StaticResource NavigationButtonStyle}" Content="Scan &amp; Artwork" Command="{Binding ShowScanCommand}" />
+                    <Button Style="{StaticResource NavigationButtonStyle}" Content="Motherland" Command="{Binding ShowMotherlandCommand}" />
                     <Button Style="{StaticResource NavigationButtonStyle}" Content="YouTube Music" Command="{Binding ShowYouTubeCommand}" />
                     <Button Style="{StaticResource NavigationButtonStyle}" Content="Settings" Command="{Binding ShowSettingsCommand}" />
                 </StackPanel>

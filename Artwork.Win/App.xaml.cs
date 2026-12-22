@@ -46,6 +46,10 @@ public partial class App : Application
         _services = registrations.BuildServiceProvider();
         var mainWindow = _services.GetRequiredService<MainWindow>();
         MainWindow = mainWindow;
+        if (e.Args.Contains("--motherland"))
+            _services.GetRequiredService<MainWindowViewModel>().ShowMotherlandCommand.Execute(null);
+        else
+            _services.GetRequiredService<ScanViewModel>().Initialize();
         mainWindow.Show();
     }
 
