@@ -94,9 +94,15 @@ public partial class MotherlandView : UserControl
     private void ResizeTracks(object sender, SizeChangedEventArgs e)
     {
         var list = (ListBox)sender;
-        if (DataContext is MotherlandViewModel model)
-            list.Resources["TrackHeight"] = model.Size == 24
-                ? Math.Clamp(Math.Floor((list.ActualHeight - 4) / 12) - 2, 37, 48) : 39d;
+        if (DataContext is not MotherlandViewModel model) return;
+        bool archive = model.Size == MotherlandViewModel.ArchiveSize;
+        int rows = archive ? model.Size / 2 : model.Size;
+        double pitch = (list.ActualHeight - 5) / rows;
+        double gap = archive || pitch < 31 ? 0 : 3;
+        double height = archive ? Math.Clamp(Math.Floor(pitch) - 2, 37, 48) : Math.Max(18, pitch - gap - 1);
+        list.Resources["TrackHeight"] = height;
+        list.Resources["TrackMargin"] = new Thickness(0, 0, 0, gap);
+        list.Resources["DiscSize"] = Math.Clamp(height - 4, 14, 26);
     }
 
     private void Reload(object sender, RoutedEventArgs e)
@@ -301,7 +307,7 @@ public partial class MotherlandView : UserControl
         if (_draggingTime || !double.IsFinite(position) || !double.IsFinite(duration) || duration < 0) return;
         _updatingTime = true;
         Timeline.IsEnabled = duration > 0;
-        Timeline.Maximum = duration;
+        Timeline.Maximum = duration > 0 ? duration : 1;
         Timeline.Value = Math.Clamp(position, 0, duration);
         ElapsedLabel.Text = FormatTime(Timeline.Value);
         DurationLabel.Text = FormatTime(duration);

@@ -31,12 +31,14 @@ public partial class MotherlandViewModel : ObservableObject
     [ObservableProperty] private bool newestFirst = true;
     [ObservableProperty] private int page = 1;
     [ObservableProperty] private int volume = 65;
-    public int Size { get; private set; } = 25;
+    public const int StudioSize = 15;
+    public const int ArchiveSize = 24;
+    public int Size { get; private set; } = StudioSize;
     public int ResumeCount => ((_queue?.Tracks.FindIndex(t => t.Key == _queue.Current) ?? -1) / Size + 1) * Size;
 
     public async Task SetLayoutAsync(bool archive)
     {
-        int size = archive ? 24 : 25;
+        int size = archive ? ArchiveSize : StudioSize;
         if (Size == size) return;
         int start = (Page - 1) * Size;
         int index = (Selected?.Number ?? 0) - 1;
@@ -57,7 +59,9 @@ public partial class MotherlandViewModel : ObservableObject
     public int PageCount => Math.Max(1, (ResultCount + Size - 1) / Size);
     public string Summary => Rows.Count == 0 ? "" :
         $"{(Page - 1) * Size + 1}–{Math.Min(Page * Size, Rows.Count)} из {ResultCount}";
-    public string PageLabel => $"{Page} / {PageCount}";
+    public string PageLabel => $"Страница {Page} из {PageCount}";
+    public bool HasPrevious => Page > 1;
+    public bool HasNext => Page < PageCount;
     public IEnumerable<PlayerRow> VisibleRows => Rows.Skip((Page - 1) * Size).Take(Size);
     partial void OnPageChanged(int value) => NotifyPage();
     partial void OnVolumeChanged(int value)
@@ -70,6 +74,8 @@ public partial class MotherlandViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(VisibleRows));
         OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(HasPrevious));
+        OnPropertyChanged(nameof(HasNext));
         OnPropertyChanged(nameof(Summary));
     }
     [ObservableProperty] private PlayerRow? selected;

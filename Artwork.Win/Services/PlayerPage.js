@@ -1,7 +1,7 @@
 (() => {
     if (window.top !== window || location.hostname !== 'vk.ru' ||
         location.pathname !== '/music/playlist/-34035188_71224328') return;
-    let wanted = window.artworkResume || 25;
+    let wanted = window.artworkResume || 15;
     let previous = -1;
     let opened = false;
     const update = () => {

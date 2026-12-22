@@ -232,7 +232,7 @@
                                             <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="99"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" FontFamily="Consolas"/>
-                                        <Grid Grid.Column="1" Width="26" Height="26" HorizontalAlignment="Left">
+                                        <Grid Grid.Column="1" Width="{DynamicResource DiscSize}" Height="{DynamicResource DiscSize}" HorizontalAlignment="Left">
                                             <Ellipse Stroke="#ABB1BA" StrokeThickness="0.6">
                                                 <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                                     <GradientStop Offset="0" Color="#A0A5B0"/>
@@ -251,7 +251,7 @@
                                         <TextBlock Grid.Column="4" Text="{Binding State}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                     </Grid>
                                 </Button>
-                                <Button Grid.Column="1" Click="Heart" Content="{Binding Heart}" Foreground="{DynamicResource Accent}" BorderThickness="0" Padding="4" FontSize="21" Background="Transparent" ToolTip="Избранное"/>
+                                <Button Grid.Column="1" Click="Heart" Content="{Binding Heart}" Foreground="{DynamicResource Accent}" BorderThickness="0" Padding="0" FontSize="18" Background="Transparent" ToolTip="Избранное"/>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -262,18 +262,56 @@
                         <Style.Triggers><DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                     </Style></TextBlock.Style>
                 </TextBlock>
-                <Grid Grid.Row="3" Margin="0,9">
-                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Summary}" FontSize="12" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Status}" ToolTip="{Binding Status}" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                <StackPanel Grid.Row="3" Margin="0,8,0,4">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                TextElement.FontSize="13" TextElement.FontWeight="Medium"
+                                TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
+                        <StackPanel.Resources>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="BorderThickness" Value="0"/>
+                                <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Padding" Value="12,9"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Resources>
+                        <Button Content="&#xE76B;" Click="ChangePage" Tag="-1" ToolTip="Предыдущая страница"
+                                AutomationProperties.Name="Предыдущая страница" IsEnabled="{Binding HasPrevious}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Summary}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            <Ellipse Width="3" Height="3" Fill="{DynamicResource SecondaryTextBrush}" Opacity=".55" Margin="12,0"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding PageLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <Button Content="&#xE76C;" Click="ChangePage" Tag="1" ToolTip="Следующая страница"
+                                AutomationProperties.Name="Следующая страница" IsEnabled="{Binding HasNext}"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="‹" Click="ChangePage" Tag="-1" FontSize="18" Padding="12,2" ToolTip="Предыдущая страница"/>
-                        <TextBlock Text="{Binding PageLabel}" Margin="16,0" VerticalAlignment="Center"/>
-                        <Button Content="›" Click="ChangePage" Tag="1" FontSize="18" Padding="12,2" ToolTip="Следующая страница"/>
-                    </StackPanel>
-                </Grid>
+                    <TextBlock Text="{Binding Status}" ToolTip="{Binding Status}" TextAlignment="Center"
+                               TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
             </Grid>
         </DockPanel>
         <Border x:Name="Private" Margin="18" Background="{DynamicResource AppCanvasBrush}" IsVisibleChanged="ConnectionVisibilityChanged"
