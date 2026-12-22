@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Artwork.Core.Models;
 using Artwork.Core.Services;
 using Microsoft.Web.WebView2.Wpf;
@@ -171,10 +172,21 @@ public partial class MotherlandView : UserControl
                 if (core is CoreWebView2 current && IsLoaded)
                     PlayButton.Content = current.IsDocumentPlayingAudio ? "\uE769" : "\uE768";
             };
-            Browser.CoreWebView2.WebMessageReceived += async (_, message) =>
+            Browser.CoreWebView2.NavigationStarting += (_, _) => UpdatePosition(0, 0);
+            Browser.CoreWebView2.WebMessageReceived += async (source, message) =>
             {
-                if (IsLoaded && DataContext is MotherlandViewModel && message.Source.Split('?')[0] == Url && message.WebMessageAsJson == "\"ready\"")
-                    await ImportAsync();
+                if (!IsLoaded || DataContext is not MotherlandViewModel || source != Browser?.CoreWebView2 ||
+                    message.Source.Split('?')[0] != Url) return;
+                var json = message.WebMessageAsJson;
+                if (json == "\"ready\"") await ImportAsync();
+                else if (json.StartsWith('{'))
+                {
+                    using var data = JsonDocument.Parse(json);
+                    var root = data.RootElement;
+                    if (root.TryGetProperty("position", out var time) && time.ValueKind == JsonValueKind.Number &&
+                        root.TryGetProperty("duration", out var length) && length.ValueKind == JsonValueKind.Number)
+                        UpdatePosition(time.GetDouble(), length.GetDouble());
+                }
             };
             var resume = model.ResumeCount;
             await Browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
@@ -211,6 +223,7 @@ public partial class MotherlandView : UserControl
 
     private void StopPlayer()
     {
+        UpdatePosition(0, 0);
         _sources.Clear();
         Host.Children.Clear();
         Browser?.Dispose();
@@ -276,6 +289,50 @@ public partial class MotherlandView : UserControl
             catch { if (IsLoaded && DataContext is MotherlandViewModel) Model.Status = "VK не вернул страницу. Попробуй ещё раз."; return; }
             finally { _pendingPage = null; }
         }
+    }
+
+    private bool _updatingTime;
+    private bool _draggingTime;
+
+    private static string FormatTime(double seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+
+    private void UpdatePosition(double position, double duration)
+    {
+        if (_draggingTime || !double.IsFinite(position) || !double.IsFinite(duration) || duration < 0) return;
+        _updatingTime = true;
+        Timeline.IsEnabled = duration > 0;
+        Timeline.Maximum = duration;
+        Timeline.Value = Math.Clamp(position, 0, duration);
+        ElapsedLabel.Text = FormatTime(Timeline.Value);
+        DurationLabel.Text = FormatTime(duration);
+        _updatingTime = false;
+    }
+
+    private void StartSeek(object sender, DragStartedEventArgs e) => _draggingTime = true;
+
+    private async void FinishSeek(object sender, DragCompletedEventArgs e)
+    {
+        _draggingTime = false;
+        if (!e.Canceled) await SeekAsync();
+    }
+
+    private async void ChangePosition(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updatingTime || !IsLoaded) return;
+        ElapsedLabel.Text = FormatTime(e.NewValue);
+        if (!_draggingTime) await SeekAsync();
+    }
+
+    private async Task SeekAsync()
+    {
+        if (!Timeline.IsEnabled || Browser?.CoreWebView2 == null) return;
+        try
+        {
+            var result = await Browser.ExecuteScriptAsync($"window.artworkSeek?.({JsonSerializer.Serialize(Timeline.Value)})");
+            if (result != "true" && DataContext is MotherlandViewModel model)
+                model.Status = "Для этого трека перемотка недоступна.";
+        }
+        catch (InvalidOperationException) { }
     }
 
     private async void AdjustVolume(object sender, RoutedPropertyChangedEventArgs<double> e)

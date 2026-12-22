@@ -37,6 +37,17 @@
     const play = HTMLMediaElement.prototype.play;
     let audio;
     let level = 0.65;
+    const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause', 'ended'];
+    function reportPosition() {
+        const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+        window.chrome.webview.postMessage({ position: audio.currentTime, duration });
+    }
+    window.artworkSeek = seconds => {
+        if (!audio || !Number.isFinite(seconds) || !Number.isFinite(audio.duration)) return false;
+        audio.currentTime = Math.max(0, Math.min(seconds, audio.duration));
+        reportPosition();
+        return true;
+    };
     window.artworkVolume = value => {
         if (value !== undefined) level = Math.min(1, Math.max(0, value));
         if (audio && value !== undefined) audio.volume = level;
@@ -44,7 +55,12 @@
     };
     HTMLMediaElement.prototype.play = function (...args) {
         if (this instanceof HTMLAudioElement) {
-            audio = this;
+            if (audio !== this) {
+                for (const event of events) audio?.removeEventListener(event, reportPosition);
+                audio = this;
+                for (const event of events) audio.addEventListener(event, reportPosition);
+                reportPosition();
+            }
             this.volume = level;
         }
         return play.apply(this, args);

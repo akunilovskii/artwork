@@ -32,6 +32,9 @@ public partial class MotherlandView
         switch (parts[0])
         {
             case "status": break;
+            case "seek" when Timeline.IsEnabled && int.TryParse(value, out var seconds) && seconds >= 0 && seconds <= Timeline.Maximum:
+                Timeline.Value = seconds;
+                break;
             case "toast" when Environment.GetCommandLineArgs().Contains("--preview"):
                 ((MainWindowViewModel)shell.DataContext).ShowNotification(SettingsViewModel.SavedMessage);
                 break;
@@ -91,6 +94,7 @@ public partial class MotherlandView
         return new
         {
             appearance = shell.Look.ToString(), pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
+            position = Timeline.Value, length = Timeline.Maximum, canSeek = Timeline.IsEnabled,
             shell.ActualWidth, shell.ActualHeight,
             visible = vm.VisibleRows.Count(), first = vm.VisibleRows.FirstOrDefault()?.Number,
             selected = vm.Selected == null ? 0 : vm.Rows.IndexOf(vm.Selected) + 1,
