@@ -66,6 +66,21 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         Brush("PrimaryBrush", Archive ? "#224CC7" : "#222428", Archive ? "#3259D0" : "#AB5700");
         Brush("Accent", Archive ? "#204CCC" : "#CE2921", Archive ? "#89ABFF" : "#FFB757");
         Brush("Highlight", Archive ? "#E2EBFF" : "#E2E6EC", Archive ? "#223457" : "#48351F");
+        void Gradient(string key, string top, string bottom)
+        {
+            var brush = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(top),
+                (Color)ColorConverter.ConvertFromString(bottom), 90);
+            brush.Freeze();
+            resources[key] = brush;
+        }
+
+        Gradient("Glass", Dark ? "#F23B414F" : "#FAFFFFFF", Dark ? "#EB1C202A" : "#CFE3E8F0");
+        Brush("GlassRim", "#FFFFFFFF", "#577C8DA9");
+        Brush("KeyFace", "#EFFFFFFF", "#21E4ECFF");
+        Brush("KeyEdge", "#240F2549", "#33FFFFFF");
+        Brush("KeyHover", "#FFDDE8FF", "#455678");
+        Brush("KeyDown", "#C3D6FA", "#293D61");
+        Gradient("ActivePage", Archive ? "#4B7AFF" : "#53607C", Archive ? "#1C46D3" : "#1D2332");
         Brush("Connected", "#166B49", "#7BD7AC");
         resources["DetailsRow"] = Archive ? 0 : 1;
         resources["DetailsMargin"] = Archive ? new Thickness(76, 0, 18, 0) : new Thickness(8, 18, 8, 0);

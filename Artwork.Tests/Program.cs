@@ -26,6 +26,19 @@ using (var busyPort = new TcpListener(IPAddress.Loopback, 0))
     Check(result.IsSuccessStatusCode && code == "test", "Receive the OAuth redirect on the selected port");
 }
 
+foreach (int count in new[] { 1, 7, 8, 11, 17 })
+{
+    for (int page = 1; page <= count; page++)
+    {
+        var keys = PlaylistPage.Navigation(page, count).ToArray();
+        var numbers = keys.Where(key => !key.Gap).Select(key => key.Number).ToArray();
+        if (keys.Length != Math.Min(7, count) || keys.Single(key => key.Current).Number != page ||
+            numbers[0] != 1 || numbers[^1] != count || !numbers.SequenceEqual(numbers.Distinct().Order()))
+            throw new InvalidOperationException($"Invalid navigation for {page}/{count}");
+    }
+}
+Check(PlaylistPage.Navigation(9, 17).Select(key => key.Number).SequenceEqual([1, 0, 8, 9, 10, 0, 17]), "Keep first, last and current pages in the navigation");
+
 var queue = new MotherlandQueue();
 var first = new MotherlandTrack("1", "Один", "Artist", true);
 var second = new MotherlandTrack("2", "Два", "Artist", true);

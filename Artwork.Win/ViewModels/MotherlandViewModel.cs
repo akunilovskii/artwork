@@ -16,11 +16,12 @@ public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice
     public string Title => Track.Title;
     public bool Available => Track.Available;
     public string Heart => LocalPath != null ? "♥" : "♡";
-    public string SaveHint => LocalPath ?? "Сохранить MP3 в папку музыки · 320 кбит/с";
+    public string SaveHint => LocalPath ?? "Одобрить и сохранить MP3 · 320 кбит/с";
+    public bool CanReject => LocalPath == null;
     public string SkipAction => Choice == "skip" ? "reset" : "skip";
-    public string SkipLabel => Choice == "skip" ? "Вернуть" : "Пропустить";
-    public string SkipHint => Choice == "skip" ? "Снять отметку пропуска" : "Отметить пропущенным и перейти дальше";
-    public string State => LocalPath != null ? "Сохранён" : !Available ? "Недоступен" : Choice == "skip" ? "Пропущен" : "";
+    public string SkipLabel => Choice == "skip" ? "Вернуть" : "Отклонить";
+    public string SkipHint => !CanReject ? "Трек уже сохранён в папке музыки" : Choice == "skip" ? "Отменить отклонение" : "Отклонить и перейти к следующему треку";
+    public string State => LocalPath != null ? "Одобрено" : !Available ? "Недоступен" : Choice == "skip" ? "Отклонено" : "";
 }
 
 public partial class MotherlandViewModel : ObservableObject
@@ -65,6 +66,7 @@ public partial class MotherlandViewModel : ObservableObject
     public string Summary => Rows.Count == 0 ? "" :
         $"{(Page - 1) * Size + 1}–{Math.Min(Page * Size, Rows.Count)} из {ResultCount}";
     public string PageLabel => $"Страница {Page} из {PageCount}";
+    public IEnumerable<PlaylistPage> Navigation => PlaylistPage.Navigation(Page, PageCount);
     public bool HasPrevious => Page > 1;
     public bool HasNext => Page < PageCount;
     public IEnumerable<PlayerRow> VisibleRows => Rows.Skip((Page - 1) * Size).Take(Size);
@@ -79,6 +81,7 @@ public partial class MotherlandViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(VisibleRows));
         OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(Navigation));
         OnPropertyChanged(nameof(HasPrevious));
         OnPropertyChanged(nameof(HasNext));
         OnPropertyChanged(nameof(Summary));
@@ -225,7 +228,7 @@ public partial class MotherlandViewModel : ObservableObject
     [RelayCommand]
     private async Task DecideAsync(string choice)
     {
-        if (Selected == null || _queue == null) return;
+        if (Selected == null || _queue == null || !Selected.CanReject) return;
         int index = Rows.IndexOf(Selected);
         if (choice == "reset") _queue.Decisions.Remove(Selected.Key);
         else _queue.Decisions[Selected.Key] = choice;

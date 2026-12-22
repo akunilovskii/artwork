@@ -354,11 +354,16 @@ public partial class MotherlandView : UserControl
     private TaskCompletionSource<bool>? _pendingPage;
 
     private async void ChangePage(object sender, RoutedEventArgs e) =>
-        await GoToPageAsync(Model.Page + int.Parse((string)((Button)sender).Tag));
+        await GoToPageAsync(((Button)sender).Tag switch
+        {
+            int number => number,
+            "previous" => Model.Page - 1,
+            _ => Model.Page + 1
+        });
 
     private async Task GoToPageAsync(int page)
     {
-        if (page < 1 || page > Model.PageCount || _pendingPage != null) return;
+        if (page < 1 || page > Model.PageCount || _pendingPage != null || page == Model.Page) return;
         int target = Math.Min(page * Model.Size, Model.Total);
         if (Model.Mode == 4 && Model.Query.Length == 0) await LoadThroughAsync(target);
         if (!IsLoaded || DataContext is not MotherlandViewModel || (page - 1) * Model.Size >= Model.Rows.Count) return;
@@ -370,6 +375,7 @@ public partial class MotherlandView : UserControl
     {
         if (_pendingPage == null && target > Model.Loaded)
         {
+            PageStrip.IsEnabled = false;
             Model.Status = "Загружаем страницу…";
             var pending = _pendingPage = new(TaskCreationOptions.RunContinuationsAsynchronously);
             try
@@ -378,7 +384,7 @@ public partial class MotherlandView : UserControl
                 await pending.Task.WaitAsync(TimeSpan.FromSeconds(45));
             }
             catch { if (IsLoaded && DataContext is MotherlandViewModel) Model.Status = "VK не вернул страницу. Попробуй ещё раз."; return; }
-            finally { _pendingPage = null; }
+            finally { _pendingPage = null; PageStrip.IsEnabled = true; }
         }
     }
 

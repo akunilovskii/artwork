@@ -111,7 +111,7 @@
                             </Border>
                         </Viewbox>
                         <DockPanel Grid.Row="{DynamicResource DetailsRow}" VerticalAlignment="Center" Margin="{DynamicResource DetailsMargin}">
-                            <Button x:Name="SaveButton" DockPanel.Dock="Right" Click="Heart" ToolTip="{Binding Selected.SaveHint}" AutomationProperties.Name="Сохранить MP3 в папку музыки">
+                            <Button x:Name="SaveButton" DockPanel.Dock="Right" Click="Heart" ToolTip="{Binding Selected.SaveHint}" AutomationProperties.Name="Одобрить и сохранить MP3">
                                 <Path Width="20" Height="18" Stretch="Fill" StrokeThickness="1.8" StrokeLineJoin="Round"
                                       Data="M12,21 C9,18 2,14 2,8 C2,2 9,1 12,6 C15,1 22,2 22,8 C22,14 15,18 12,21 Z">
                                     <Path.Style>
@@ -179,14 +179,14 @@
                         <Button Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}"
                                 HorizontalAlignment="{DynamicResource ToolsAlignment}" Margin="{DynamicResource ActionMargin}"
                                 Padding="12,10" Command="{Binding DecideCommand}" CommandParameter="{Binding Selected.SkipAction}"
-                                ToolTip="{Binding Selected.SkipHint}" AutomationProperties.Name="{Binding Selected.SkipLabel}">
+                                IsEnabled="{Binding Selected.CanReject, FallbackValue=False}" ToolTipService.ShowOnDisabled="True" ToolTip="{Binding Selected.SkipHint}" AutomationProperties.Name="{Binding Selected.SkipLabel}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Width="16" Height="15" Stretch="Uniform" Stroke="{DynamicResource PlayerMuted}"
                                       StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round" VerticalAlignment="Center">
                                     <Path.Style>
                                         <Style TargetType="Path">
-                                            <Setter Property="Data" Value="M1,1 L8,8 L1,15 M9,1 L16,8 L9,15"/>
+                                            <Setter Property="Data" Value="M2,2 L14,14 M14,2 L2,14"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding Selected.SkipAction}" Value="reset">
                                                     <Setter Property="Data" Value="M6,1 L1,6 L6,11 M1,6 H11 C20,6 20,17 11,17 H7"/>
@@ -225,7 +225,7 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <Button Content="Новые" Click="Filter" Tag="0" Margin="0,0,6,0">
+                        <Button Content="Без оценки" ToolTip="Доступные треки, которые ты ещё не сохранил и не отклонил" Click="Filter" Tag="0" Margin="0,0,6,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Setter Property="Padding" Value="10,6"/>
@@ -238,7 +238,7 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <Button Content="Избранное" Click="Filter" Tag="1" Margin="0,0,6,0">
+                        <Button Content="Одобрено" ToolTip="Треки, сохранённые в выбранной папке музыки" Click="Filter" Tag="1" Margin="0,0,6,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Setter Property="Padding" Value="10,6"/>
@@ -251,7 +251,7 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <Button Content="Пропущенные" Click="Filter" Tag="3" Margin="0,0,6,0">
+                        <Button Content="Отклонено" ToolTip="Треки, которые ты отклонил" Click="Filter" Tag="3" Margin="0,0,6,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Setter Property="Padding" Value="10,6"/>
@@ -368,43 +368,59 @@
                         <Style.Triggers><DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                     </Style></TextBlock.Style>
                 </TextBlock>
-                <StackPanel Grid.Row="3" Margin="0,8,0,4">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
-                                TextElement.FontSize="13" TextElement.FontWeight="Medium"
-                                TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
-                        <StackPanel.Resources>
-                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="BorderThickness" Value="0"/>
-                                <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
-                                <Setter Property="FontSize" Value="12"/>
-                                <Setter Property="Padding" Value="12,9"/>
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Resources>
-                        <Button Content="&#xE76B;" Click="ChangePage" Tag="-1" ToolTip="Предыдущая страница"
-                                AutomationProperties.Name="Предыдущая страница" IsEnabled="{Binding HasPrevious}"/>
-                        <StackPanel Orientation="Horizontal">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Summary}" Value="">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                            <Ellipse Width="3" Height="3" Fill="{DynamicResource SecondaryTextBrush}" Opacity=".55" Margin="12,0"/>
+                <StackPanel Grid.Row="3" Margin="0,11,0,7">
+                    <Grid x:Name="PageStrip" HorizontalAlignment="Center">
+                        <Border CornerRadius="20" Background="{DynamicResource Glass}" BorderThickness="1" BorderBrush="{DynamicResource GlassRim}">
+                            <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Color="#132240" Opacity=".19"/></Border.Effect>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Margin="6,7">
+                            <Button Style="{StaticResource PageKey}" Click="ChangePage" Tag="previous" ToolTip="Предыдущая страница"
+                                    AutomationProperties.Name="Предыдущая страница" IsEnabled="{Binding HasPrevious}">
+                                <Path Data="M7,0 L1,6 L7,12" Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
+                            <ItemsControl ItemsSource="{Binding Navigation}" AutomationProperties.Name="{Binding PageLabel}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <TextBlock x:Name="Gap" Text="•••" FontSize="9" Width="28" TextAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}" Visibility="Collapsed"/>
+                                            <Button x:Name="Number" Content="{Binding Number}" Tag="{Binding Number}" Click="ChangePage"
+                                                    ToolTip="{Binding Label}" AutomationProperties.Name="{Binding Label}" Style="{StaticResource PageKey}"/>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Gap}" Value="True">
+                                                <Setter TargetName="Gap" Property="Visibility" Value="Visible"/>
+                                                <Setter TargetName="Number" Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Current}" Value="True">
+                                                <Setter TargetName="Number" Property="IsHitTestVisible" Value="False"/>
+                                                <Setter TargetName="Number" Property="Focusable" Value="False"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Style="{StaticResource PageKey}" Click="ChangePage" Tag="next" ToolTip="Следующая страница"
+                                    AutomationProperties.Name="Следующая страница" IsEnabled="{Binding HasNext}">
+                                <Path Data="M1,0 L7,6 L1,12" Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
+                            <StackPanel Orientation="Horizontal" Margin="12,0,12,0">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Summary}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <Rectangle Fill="{DynamicResource SecondaryTextBrush}" Opacity=".28" Width="1" Height="18" Margin="0,0,14,0"/>
+                                <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" FontSize="12" Typography.NumeralAlignment="Tabular"
+                                           Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
                         </StackPanel>
-                        <TextBlock Text="{Binding PageLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <Button Content="&#xE76C;" Click="ChangePage" Tag="1" ToolTip="Следующая страница"
-                                AutomationProperties.Name="Следующая страница" IsEnabled="{Binding HasNext}"/>
-                    </StackPanel>
+                    </Grid>
                     <TextBlock Text="{Binding Status}" ToolTip="{Binding Status}" TextAlignment="Center"
                                TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}">
                         <TextBlock.Style>

@@ -32,16 +32,78 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Panel" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ButtonRadius}"
+                    <Border x:Name="Panel" RenderTransformOrigin=".5,.5" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ButtonRadius}"
                             Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}"
                             BorderBrush="{TemplateBinding BorderBrush}">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Panel" Property="Opacity" Value="0.77"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Panel" Property="Opacity" Value="0.6"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Panel" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="Panel" Property="Opacity" Value=".85"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Panel" Property="Opacity" Value=".68"/>
+                            <Setter TargetName="Panel" Property="RenderTransform">
+                                <Setter.Value><ScaleTransform ScaleX=".94" ScaleY=".94"/></Setter.Value>
+                            </Setter>
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Panel" Property="Opacity" Value="0.45"/></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Panel" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="PageKey" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="MinWidth" Value="34"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="Margin" Value="2,0"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Background" Value="{DynamicResource KeyFace}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid RenderTransformOrigin=".5,.5" x:Name="Key">
+                        <Border x:Name="Shadow" CornerRadius="11" Background="#44112343" Margin="1,2,1,-1"/>
+                        <Border x:Name="Face" CornerRadius="11" Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource KeyEdge}" BorderThickness="1">
+                            <Grid>
+                                <Border CornerRadius="10" BorderThickness="0,1,0,0" BorderBrush="#47FFFFFF"/>
+                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource KeyHover}"/>
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Face" Property="BorderThickness" Value="2"/>
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource KeyDown}"/>
+                            <Setter TargetName="Shadow" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="Key" Property="RenderTransform">
+                                <Setter.Value><ScaleTransform ScaleX=".9" ScaleY=".9"/></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Key" Property="Opacity" Value=".36"/>
+                            <Setter TargetName="Shadow" Property="Visibility" Value="Hidden"/>
+                        </Trigger>
+                        <Trigger Property="IsHitTestVisible" Value="False">
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource ActivePage}"/>
+                            <Setter Property="Foreground" Value="White"/>
+                            <Setter TargetName="Shadow" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                            <Setter TargetName="Shadow" Property="Effect">
+                                <Setter.Value><BlurEffect Radius="7"/></Setter.Value>
+                            </Setter>
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
