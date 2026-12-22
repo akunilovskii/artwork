@@ -181,7 +181,7 @@
                     </Grid>
                 </DockPanel>
                 <ListBox x:Name="Tracks" SizeChanged="ResizeTracks" Grid.Row="2" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding Selected, Mode=OneWay}"
-                         SelectionChanged="Reveal" MouseDoubleClick="Listen" BorderThickness="0" AlternationCount="200000"
+                         SelectionChanged="Reveal" BorderThickness="0" AlternationCount="200000"
                          Background="Transparent" Foreground="{DynamicResource Ink}" ScrollViewer.CanContentScroll="False" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate><UniformGrid Columns="{DynamicResource TrackColumns}"/></ItemsPanelTemplate>
@@ -197,7 +197,7 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Line" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
-                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Line" Property="Background" Value="{DynamicResource Highlight}"/><Setter TargetName="Line" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Line" Property="Background" Value="{DynamicResource Highlight}"/></Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Setter.Value>
@@ -207,29 +207,43 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid Height="{DynamicResource TrackHeight}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="42"/><ColumnDefinition Width="34"/><ColumnDefinition Width="5*"/>
-                                    <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="99"/><ColumnDefinition Width="48"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" FontFamily="Consolas"/>
-                                <Grid Grid.Column="1" Width="26" Height="26" HorizontalAlignment="Left">
-                                    <Ellipse Stroke="#ABB1BA" StrokeThickness="0.6">
-                                        <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                            <GradientStop Offset="0" Color="#A0A5B0"/>
-                                            <GradientStop Offset=".25" Color="#FAFAFD"/>
-                                            <GradientStop Offset=".45" Color="#DDE3EB"/>
-                                            <GradientStop Offset=".67" Color="#B8BDCA"/>
-                                            <GradientStop Offset=".84" Color="#FCFCFF"/>
-                                            <GradientStop Offset="1" Color="#A1ABB8"/>
-                                        </LinearGradientBrush></Ellipse.Fill>
-                                    </Ellipse>
-                                    <Ellipse Width="9" Height="9" Stroke="#949BA9" Fill="White"/>
-                                    <Ellipse Width="5" Height="5" Fill="#353942"/>
-                                </Grid>
-                                <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="{DynamicResource DetailColumn}" Margin="{DynamicResource ArtistMargin}" FontSize="13" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Artist}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="4" Text="{Binding State}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                <Button Grid.Column="5" Click="Heart" Content="{Binding Heart}" Foreground="{DynamicResource Accent}" BorderThickness="0" Padding="4" FontSize="21" Background="Transparent" ToolTip="Избранное"/>
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+                                <Button x:Name="TrackAction" Click="Listen" IsEnabled="{Binding Available}"
+                                        Focusable="False" Cursor="Hand" AutomationProperties.Name="{Binding Label}"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent">
+                                                <ContentPresenter/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <Grid TextElement.Foreground="{DynamicResource Ink}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="42"/><ColumnDefinition Width="34"/><ColumnDefinition Width="5*"/>
+                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="99"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" FontFamily="Consolas"/>
+                                        <Grid Grid.Column="1" Width="26" Height="26" HorizontalAlignment="Left">
+                                            <Ellipse Stroke="#ABB1BA" StrokeThickness="0.6">
+                                                <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Offset="0" Color="#A0A5B0"/>
+                                                    <GradientStop Offset=".25" Color="#FAFAFD"/>
+                                                    <GradientStop Offset=".45" Color="#DDE3EB"/>
+                                                    <GradientStop Offset=".67" Color="#B8BDCA"/>
+                                                    <GradientStop Offset=".84" Color="#FCFCFF"/>
+                                                    <GradientStop Offset="1" Color="#A1ABB8"/>
+                                                </LinearGradientBrush></Ellipse.Fill>
+                                            </Ellipse>
+                                            <Ellipse Width="9" Height="9" Stroke="#949BA9" Fill="White"/>
+                                            <Ellipse Width="5" Height="5" Fill="#353942"/>
+                                        </Grid>
+                                        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="{DynamicResource DetailColumn}" Margin="{DynamicResource ArtistMargin}" FontSize="13" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Artist}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding State}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Click="Heart" Content="{Binding Heart}" Foreground="{DynamicResource Accent}" BorderThickness="0" Padding="4" FontSize="21" Background="Transparent" ToolTip="Избранное"/>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

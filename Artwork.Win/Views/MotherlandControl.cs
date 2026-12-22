@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Artwork.Win.Services;
@@ -54,6 +55,13 @@ public partial class MotherlandView
             case "tracks":
                 return vm.Rows.Select((t, i) => new { index = i + 1, t.Artist, t.Title, t.Available, t.Id })
                     .Skip(Math.Max(0, number - 1)).Take(100).ToArray();
+            case "click" when number > 0 && number <= vm.Rows.Count:
+                if (Tracks.ItemContainerGenerator.ContainerFromItem(vm.Rows[number - 1]) is not ListBoxItem item ||
+                    VisualTreeHelper.GetChild(item, 0) is not Border { Child: ContentPresenter presenter } ||
+                    Tracks.ItemTemplate.FindName("TrackAction", presenter) is not Button { IsEnabled: true } action)
+                    return new { error = "Track is not visible or available" };
+                action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                break;
             case "select" when number > 0 && number <= vm.Rows.Count:
                 vm.Selected = vm.Rows[number - 1]; break;
             case "filter" when value is "all" or "new" or "favorites" or "unavailable" or "skipped":

@@ -304,19 +304,29 @@ public partial class MotherlandView : UserControl
         catch (Exception ex) { model.Status = ex.Message; }
     }
 
+    private DateTime _lastClick;
+
     private async void Listen(object sender, RoutedEventArgs e)
     {
-        if (Model.Selected != null) await Play(Model.Selected.Id);
+        if (sender is not Button { DataContext: PlayerRow { Available: true } row }) return;
+        Model.Selected = row;
+        Tracks.Focus();
+        if (_requested?.Id == row.Id &&
+            DateTime.UtcNow - _lastClick < TimeSpan.FromMilliseconds(500)) return;
+        _lastClick = DateTime.UtcNow;
+        await PlayTrack(row.Id, true);
     }
 
-    private async Task Play(string id)
+    private Task Play(string id) => PlayTrack(id, false);
+
+    private async Task PlayTrack(string id, bool startOnly)
     {
         var model = Model;
         try
         {
             if (id.Length == 0) { model.Status = "Трек недоступен в VK."; return; }
             _requested = model.Selected?.Track;
-            var result = await Browser.ExecuteScriptAsync(Script + "(" + JsonSerializer.Serialize(id) + ")");
+            var result = await Browser.ExecuteScriptAsync(Script + $"({JsonSerializer.Serialize(id)}, {JsonSerializer.Serialize(startOnly)})");
             model.Status = result == "true" ? "" :
                 "Трека нет в загруженной части. Обнови список.";
         }

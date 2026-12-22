@@ -76,7 +76,7 @@ public partial class MotherlandViewModel : ObservableObject
     [ObservableProperty] private List<PlayerRow> rows = [];
     [ObservableProperty] private string status = "Открываем VK…";
     [ObservableProperty] private string query = "";
-    public string SortLabel => NewestFirst ? "↓  Порядок VK" : "↑  Обратный порядок";
+    public string SortLabel => NewestFirst ? "↓  Сначала новые" : "↑  Сначала старые";
     partial void OnQueryChanged(string value) => Refresh();
     [RelayCommand]
     private async Task ToggleAsync()

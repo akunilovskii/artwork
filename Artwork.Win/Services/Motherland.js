@@ -1,4 +1,4 @@
-(action => {
+((action, startOnly = false) => {
     if (location.hostname !== 'vk.ru' || location.pathname !== '/music/playlist/-34035188_71224328') return null;
     const rows = [];
     const stats = document.querySelector('[data-testid=musicplayliststatistics-title]')?.parentElement?.innerText;
@@ -18,6 +18,12 @@
         const Available = row.ariaDisabled === 'false' && !!id;
         if (action && action === id && Available) {
             if (!play) return false;
+            if (startOnly) {
+                const media = navigator.mediaSession?.metadata;
+                const playing = [...document.querySelectorAll('button,[role=button]')]
+                    .some(button => /^(Приостановить|Пауза|Pause)$/.test(button.innerText));
+                if (playing && media?.title === Title && media.artist === Artist) return true;
+            }
             play.click();
             return true;
         }

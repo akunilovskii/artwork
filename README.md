@@ -14,7 +14,7 @@ Open the appearance menu in the top bar to switch between **Эфир** (single l
 
 The player opens [the curator’s playlist](https://vk.ru/music/playlist/-34035188_71224328). It uses the order VK publishes. Exact addition dates are unavailable. Эфир shows 25 tracks per page. Фонотека shows 24 in two columns. The final page contains the remaining tracks. The footer shows the visible range and total for the current list or filter, independent of how many rows VK has loaded. Filters, search, sort and refresh share a row when space allows. The embedded browser loads more when you move past the loaded range. Sorting in reverse, selecting a filter or pressing Enter in search can require the remaining rows. The page adapter depends on VK’s current layout.
 
-Double-click or press Enter on a row to play it. Use the arrows to replay earlier selections, the heart to toggle a local favorite, and **Пропустить** to mark a track and advance. The reset icon clears the mark. Reopening the player restores the selected track and volume. Native VK playback can advance independently of the selected row. An unavailable row stays visible. Use the refresh icon next to sort after changing servers.
+Click a playable row once or press Enter on the selected row to play it. The sort control switches between **Сначала новые** (published order) and **Сначала старые** (reverse order). Use the arrows to replay earlier selections, the heart to toggle a local favorite, and **Пропустить** to mark a track and advance. The reset icon clears the mark. Reopening the player restores the selected track and volume. Native VK playback can advance independently of the selected row. An unavailable row stays visible. Use the refresh icon next to sort after changing servers.
 
 The download button saves the selected playing track to `D:\Music\Various Artists\Motherland`. Install FFmpeg with libmp3lame on PATH. The player accepts a full, unprotected AAC recording when the playback title, artist and duration agree. It encodes MP3 at 320 kbps, verifies decoding, adds numbered Various Artists compilation tags and never overwrites an existing file. A higher output bitrate cannot recover lost source detail. Preloaded, restricted or incomplete audio may be unavailable for saving. Only save material you have permission to keep. Back up the music drive separately.
 
@@ -34,7 +34,7 @@ The desktop shortcut runs with `--motherland --control`. Omit `--control` to dis
 & 'C:\Users\alexa\source\repos\Artwork\Motherland.ps1' tracks 26
 ```
 
-Use `skin studio`, `skin archive`, `theme light` or `theme dark` to change appearance. The client also supports select, search, filter, sort, next, previous, toggle, pause, volume, favorite, skip, reset, refresh, import, snapshot, layout, size, window and check-audio. The last command verifies an MP3 in memory without adding it to the collection.
+Use `skin studio`, `skin archive`, `theme light` or `theme dark` to change appearance. The client also supports click, select, search, filter, sort, next, previous, toggle, pause, volume, favorite, skip, reset, refresh, import, snapshot, layout, size, window and check-audio. The last command verifies an MP3 in memory without adding it to the collection.
 
 ## Build and recovery
 
