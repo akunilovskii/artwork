@@ -7,8 +7,13 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Artwork.Win.ViewModels;
 
-public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice, string? LocalPath)
+public sealed partial class PlayerRow(MotherlandTrack track, int number, string? choice, string? localPath) : ObservableObject
 {
+    public MotherlandTrack Track { get; } = track;
+    public int Number { get; } = number;
+    public string? Choice { get; } = choice;
+    public string? LocalPath { get; } = localPath;
+    [ObservableProperty] private System.Windows.Media.Imaging.BitmapSource? thumbnail;
     public string Id => Track.Id;
     public string Key => Track.Key;
     public string Label => Track.Label;

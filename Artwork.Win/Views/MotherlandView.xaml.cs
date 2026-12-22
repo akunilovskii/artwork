@@ -163,6 +163,7 @@ public partial class MotherlandView : UserControl
         double pitch = (list.ActualHeight - 5) / rows;
         double gap = pitch < 31 ? 0 : 3;
         double height = archive ? Math.Clamp(Math.Floor(pitch) - gap - 1, 37, 50) : Math.Max(18, pitch - gap - 1);
+        list.Resources["ThumbnailSize"] = Math.Clamp(Math.Floor(height - 6), 16, 40);
         list.Resources["TrackHeight"] = height;
         list.Resources["TrackMargin"] = new Thickness(0, 0, 0, gap);
     }
@@ -233,6 +234,7 @@ public partial class MotherlandView : UserControl
             await Browser.EnsureCoreWebView2Async(environment);
             if (!IsLoaded || DataContext is not MotherlandViewModel) return;
             model.Connection = port == 0 ? "VK напрямую" : "VK через Xray";
+            _artClient = CreateArtClient();
             model.Status = "Подключаемся к VK…";
             Browser.CoreWebView2.WebResourceResponseReceived += ObserveAudio;
             Browser.CoreWebView2.IsDocumentPlayingAudioChanged += (core, _) =>
@@ -310,6 +312,7 @@ public partial class MotherlandView : UserControl
     {
         UpdatePosition(0, 0);
         ResetCover();
+        StopThumbnails();
         _sources.Clear();
         Host.Children.Clear();
         Browser?.Dispose();

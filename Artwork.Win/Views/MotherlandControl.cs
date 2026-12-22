@@ -95,6 +95,7 @@ public partial class MotherlandView
         return new
         {
             appearance = shell.Look.ToString(), pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
+            thumbnails = vm.VisibleRows.Count(r => r.Thumbnail != null),
             cover = _coverWidth, saved = vm.Rows.Count(r => r.LocalPath != null),
             position = Timeline.Value, length = Timeline.Maximum, canSeek = Timeline.IsEnabled,
             shell.ActualWidth, shell.ActualHeight,

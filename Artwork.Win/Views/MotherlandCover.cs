@@ -17,6 +17,7 @@ public partial class MotherlandView
     private async void OnSelectionChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MotherlandViewModel.Selected)) await RequestCoverAsync();
+        if (e.PropertyName == nameof(MotherlandViewModel.VisibleRows)) await LoadThumbnailsAsync();
     }
 
     private void ResetCover()
@@ -40,6 +41,92 @@ public partial class MotherlandView
         catch (InvalidOperationException) { }
     }
 
+    private HttpClient? _artClient;
+    private readonly Dictionary<string, BitmapSource> _thumbnails = [];
+    private CancellationTokenSource? _pageArtwork;
+
+    private HttpClient CreateArtClient()
+    {
+        var handler = new HttpClientHandler
+        {
+            UseProxy = _proxy != null, AllowAutoRedirect = false, MaxConnectionsPerServer = 4
+        };
+        if (_proxy != null) handler.Proxy = new WebProxy("http://127.0.0.1:" + _proxy.Port);
+        var client = new HttpClient(handler) { MaxResponseContentBufferSize = 5_000_000, Timeout = TimeSpan.FromSeconds(12) };
+        client.DefaultRequestHeaders.Referrer = new Uri("https://vk.ru/");
+        return client;
+    }
+
+    private void StopThumbnails()
+    {
+        _pageArtwork?.Cancel();
+        _artClient?.Dispose();
+        _artClient = null;
+        _thumbnails.Clear();
+    }
+
+    private async Task LoadThumbnailsAsync()
+    {
+        _pageArtwork?.Cancel();
+        if (_artClient == null || Browser?.CoreWebView2 == null || DataContext is not MotherlandViewModel model) return;
+        using var page = new CancellationTokenSource();
+        _pageArtwork = page;
+        try
+        {
+            var rows = model.VisibleRows.ToArray();
+            var keys = JsonSerializer.Serialize(rows.Select(r => r.Key));
+            var json = await Browser.ExecuteScriptAsync($"{keys}.map(key => window.artworkCovers?.get(key) ?? null)");
+            if (page.IsCancellationRequested || JsonSerializer.Deserialize<string?[]>(json) is not { } urls) return;
+            using var slots = new SemaphoreSlim(5);
+            await Task.WhenAll(rows.Zip(urls).Select(async pair =>
+            {
+                var (row, url) = pair;
+                if (url == null) return;
+                if (!_thumbnails.TryGetValue(url, out var image))
+                {
+                    await slots.WaitAsync(page.Token);
+                    try { image = (await FetchImageAsync(url, 96, page.Token))?.Image; }
+                    finally { slots.Release(); }
+                    if (image == null || page.IsCancellationRequested) return;
+                    if (_thumbnails.Count >= 300) _thumbnails.Remove(_thumbnails.Keys.First());
+                    _thumbnails[url] = image;
+                }
+                if (!page.IsCancellationRequested) row.Thumbnail = image;
+            }));
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or InvalidOperationException or JsonException) { }
+        finally { if (_pageArtwork == page) _pageArtwork = null; }
+    }
+
+    private async Task<(BitmapSource Image, int Width)?> FetchImageAsync(string? source, int maxWidth, CancellationToken token)
+    {
+        if (_artClient == null || !Uri.TryCreate(source, UriKind.Absolute, out var uri) ||
+            uri.Scheme != "https" || !uri.IsDefaultPort ||
+            !new[] { ".vkuserphoto.ru", ".userapi.com", ".vk-cdn.net", ".vk.com", ".vk.ru", ".vkuseraudio.net", ".vkuseraudio.ru" }
+                .Any(suffix => uri.IdnHost.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))) return null;
+        try
+        {
+            var bytes = await _artClient.GetByteArrayAsync(uri, token);
+            using var stream = new MemoryStream(bytes);
+            var frame = BitmapFrame.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+            var width = frame.PixelWidth;
+            stream.Position = 0;
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = Math.Min(maxWidth, width);
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return (bitmap, width);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or NotSupportedException or ArgumentException
+            or FormatException or OperationCanceledException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            return null;
+        }
+    }
+
     private async Task DisplayCoverAsync(string? key, JsonElement covers)
     {
         if (key == null || key != _coverKey || covers.GetArrayLength() == 0) return;
@@ -48,42 +135,15 @@ public partial class MotherlandView
         _coverRequest = request;
         try
         {
-            using var handler = new HttpClientHandler { UseProxy = _proxy != null, AllowAutoRedirect = false };
-            if (_proxy != null) handler.Proxy = new WebProxy("http://127.0.0.1:" + _proxy.Port);
-            using var client = new HttpClient(handler) { MaxResponseContentBufferSize = 5_000_000 };
-            client.DefaultRequestHeaders.Referrer = new Uri("https://vk.ru/");
             foreach (var item in covers.EnumerateArray().Take(6))
             {
-                if (item.ValueKind != JsonValueKind.String ||
-                    !Uri.TryCreate(item.GetString(), UriKind.Absolute, out var uri) ||
-                    uri.Scheme != "https" || !uri.IsDefaultPort ||
-                    !new[] { ".vkuserphoto.ru", ".userapi.com", ".vk-cdn.net", ".vk.com", ".vk.ru", ".vkuseraudio.net", ".vkuseraudio.ru" }
-                        .Any(suffix => uri.IdnHost.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))) continue;
-                try
-                {
-                    var bytes = await client.GetByteArrayAsync(uri, request.Token);
-                    using var stream = new MemoryStream(bytes);
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    var frame = BitmapFrame.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
-                    var sourceWidth = frame.PixelWidth;
-                    if (sourceWidth < _coverWidth) continue;
-                    stream.Position = 0;
-                    bitmap.DecodePixelWidth = Math.Min(480, sourceWidth);
-                    bitmap.StreamSource = stream;
-                    bitmap.EndInit();
-                    bitmap.Freeze();
-                    if (request.IsCancellationRequested || key != _coverKey) return;
-                    CoverImage.Source = bitmap;
-                    _coverWidth = sourceWidth;
-                    return;
-                }
-                catch (OperationCanceledException) { return; }
-                catch (Exception ex) when (ex is HttpRequestException or IOException or NotSupportedException or ArgumentException or FormatException or System.Runtime.InteropServices.COMException)
-                {
-                    // VK may offer alternate sizes or a different format for the same track.
-                }
+                if (item.ValueKind != JsonValueKind.String) continue;
+                var result = await FetchImageAsync(item.GetString(), 480, request.Token);
+                if (request.IsCancellationRequested || key != _coverKey) return;
+                if (result is not { } cover || cover.Width < _coverWidth) continue;
+                CoverImage.Source = cover.Image;
+                _coverWidth = cover.Width;
+                return;
             }
         }
         finally { if (_coverRequest == request) _coverRequest = null; }

@@ -117,7 +117,7 @@
                             </Border>
                         </Viewbox>
                         <DockPanel Grid.Row="{DynamicResource DetailsRow}" VerticalAlignment="Center" Margin="{DynamicResource DetailsMargin}">
-                            <Button x:Name="SaveButton" DockPanel.Dock="Right" Click="Heart" ToolTip="{Binding Selected.SaveHint}" AutomationProperties.Name="Одобрить и сохранить MP3">
+                            <Button x:Name="SaveButton" Width="38" Height="38" Padding="0" DockPanel.Dock="Right" Click="Heart" ToolTip="{Binding Selected.SaveHint}" AutomationProperties.Name="Одобрить и сохранить MP3">
                                 <Path Width="20" Height="18" Stretch="Fill" StrokeThickness="1.8" StrokeLineJoin="Round"
                                       Data="M12,21 C9,18 2,14 2,8 C2,2 9,1 12,6 C15,1 22,2 22,8 C22,14 15,18 12,21 Z">
                                     <Path.Style>
@@ -340,16 +340,24 @@
                                     </Button.Template>
                                     <Grid TextElement.Foreground="{DynamicResource Ink}">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="46"/><ColumnDefinition Width="0"/><ColumnDefinition Width="5*"/>
-                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="99"/>
+                                            <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="5*"/>
+                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Number, StringFormat=00}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Typography.NumeralAlignment="Tabular"/>
+                                        <Grid Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                Width="{DynamicResource ThumbnailSize}" Height="{DynamicResource ThumbnailSize}"
+                                                RenderOptions.BitmapScalingMode="HighQuality">
+                                            <Image Source="{DynamicResource CompactDisc}"/>
+                                            <Rectangle RadiusX="4" RadiusY="4">
+                                                <Rectangle.Fill><ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/></Rectangle.Fill>
+                                            </Rectangle>
+                                        </Grid>
                                         <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="{DynamicResource DetailColumn}" Margin="{DynamicResource ArtistMargin}" FontSize="13" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Artist}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding State}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding State}" Margin="6,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                     </Grid>
                                 </Button>
-                                <Button Grid.Column="1" Click="Heart" Content="{Binding Heart}" Foreground="{DynamicResource Accent}" BorderThickness="0" Padding="0" FontSize="18" Background="Transparent" ToolTip="{Binding SaveHint}"/>
+                                <Button Grid.Column="1" Click="Heart" Content="{Binding Heart}" Width="32" MaxHeight="32" Foreground="{DynamicResource Accent}" BorderThickness="0" Padding="0" FontSize="18" Background="Transparent" ToolTip="{Binding SaveHint}"/>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
