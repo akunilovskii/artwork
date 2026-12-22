@@ -28,9 +28,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Music folder" Style="{StaticResource FieldLabelStyle}" />
+                    <TextBlock Text="Папка музыки" Style="{StaticResource FieldLabelStyle}" />
                     <TextBox Grid.Column="1" Text="{Binding YouTubeFolder}" IsReadOnly="True" MinHeight="32" />
-                    <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseYouTubeFolderCommand}" Margin="10,0,0,0" Padding="14,7" />
+                    <Button Grid.Column="2" Content="Обзор…" Command="{Binding BrowseYouTubeFolderCommand}" Margin="10,0,0,0" Padding="14,7" />
                 </Grid>
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
@@ -38,9 +38,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Playlist" Style="{StaticResource FieldLabelStyle}" />
+                    <TextBlock Text="Плейлист" Style="{StaticResource FieldLabelStyle}" />
                     <ComboBox Grid.Column="1" ItemsSource="{Binding Playlists}" SelectedItem="{Binding SelectedPlaylist}" DisplayMemberPath="Name" MinHeight="32" />
-                    <Button Grid.Column="2" Content="Refresh" Command="{Binding RefreshPlaylistsCommand}" Margin="10,0,0,0" Padding="14,7" />
+                    <Button Grid.Column="2" Content="Обновить" Command="{Binding RefreshPlaylistsCommand}" Margin="10,0,0,0" Padding="14,7" />
                 </Grid>
             </Grid>
         </Border>
@@ -53,9 +53,9 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="Discover" Command="{Binding DiscoverCommand}" Style="{StaticResource PrimaryButtonStyle}" Background="{StaticResource YouTubeBrush}" />
-                    <Button Content="Add selected" Command="{Binding AddSelectedCommand}" Margin="10,0,0,0" Padding="18,9" MinWidth="130" />
-                    <CheckBox Content="Select all matches" IsChecked="{Binding SelectAll}" Margin="22,0,0,0" VerticalAlignment="Center" />
+                    <Button Content="Найти совпадения" Command="{Binding DiscoverCommand}" Style="{StaticResource PrimaryButtonStyle}"  />
+                    <Button Content="Добавить выбранные" Command="{Binding AddSelectedCommand}" Margin="10,0,0,0" Padding="18,9" MinWidth="130" />
+                    <CheckBox Content="Выбрать все совпадения" IsChecked="{Binding SelectAll}" Margin="22,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Grid.Row="1" Text="{Binding ProgressMessage}" Margin="0,12,0,6" TextTrimming="CharacterEllipsis" />
                 <ProgressBar Grid.Row="2" Minimum="0" Maximum="100" Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsProgressIndeterminate}" Height="6" />
@@ -65,7 +65,7 @@
         <Border Grid.Row="3" Style="{StaticResource InnerCardStyle}" Padding="1">
         <DataGrid ItemsSource="{Binding Candidates}" d:ItemsSource="{d:SampleData ItemCount=6}">
             <DataGrid.Columns>
-                <DataGridTemplateColumn Header="Select" Width="70">
+                <DataGridTemplateColumn Header="Выбор" Width="70">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -75,12 +75,12 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="File" Binding="{Binding File}" Width="*" IsReadOnly="True" />
-                <DataGridTextColumn Header="Local artist" Binding="{Binding LocalArtist}" Width="*" IsReadOnly="True" />
-                <DataGridTextColumn Header="Local title" Binding="{Binding LocalTitle}" Width="*" IsReadOnly="True" />
-                <DataGridTextColumn Header="YouTube channel" Binding="{Binding RemoteArtist}" Width="*" IsReadOnly="True" />
-                <DataGridTextColumn Header="YouTube title" Binding="{Binding RemoteTitle}" Width="*" IsReadOnly="True" />
-                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90" IsReadOnly="True" />
+                <DataGridTextColumn Header="Файл" MinWidth="92" Binding="{Binding File}" Width="*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Исполнитель" MinWidth="120" Binding="{Binding LocalArtist}" Width="*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Название" MinWidth="92" Binding="{Binding LocalTitle}" Width="*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Канал" MinWidth="92" Binding="{Binding RemoteArtist}" Width="*" IsReadOnly="True" />
+                <DataGridTextColumn Header="На YouTube" MinWidth="92" Binding="{Binding RemoteTitle}" Width="*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Статус" MinWidth="92" Binding="{Binding Status}" Width="90" IsReadOnly="True" />
             </DataGrid.Columns>
         </DataGrid>
         </Border>

@@ -8,6 +8,7 @@ namespace Artwork.Core.Services;
 public sealed class PlayerServer(string name, string configuration)
 {
     public string Name { get; } = name;
+    public string ExportConfiguration() => configuration;
     public Task<PlayerProxy> ConnectAsync() => PlayerProxy.StartAsync(configuration);
     public override string ToString() => Name;
 }

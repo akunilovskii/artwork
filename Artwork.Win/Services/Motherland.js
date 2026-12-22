@@ -1,27 +1,30 @@
 (action => {
-    if (location.hostname !== 'vk.ru' || location.pathname !== '/audios-34035188') return null;
+    if (location.hostname !== 'vk.ru' || location.pathname !== '/music/playlist/-34035188_71224328') return null;
     const rows = [];
+    const stats = document.querySelector('[data-testid=musicplayliststatistics-title]')?.parentElement?.innerText;
+    const total = Number(stats?.replace(/\s/g, '').match(/\d+/)?.[0] ||
+        document.body.innerText.match(/(?:Треки|Tracks)\s*(\d+)/i)?.[1] || 0);
     for (const row of document.querySelectorAll('[aria-disabled]')) {
-        const link = row.querySelector('a[href*="/audio"]');
-        const id = link?.pathname.match(/^\/audio(-?\d+_\d+)/)?.[1];
-        const play = row.parentElement?.parentElement?.querySelector(':scope > [role="button"][aria-label]');
-        if (!id && !play) continue;
-        const [Title, Artist] = row.innerText.split('\n').map(s => s.trim());
+        const group = row.parentElement?.parentElement;
+        if (!group) continue;
+        const id = row.querySelector('a[href*="/audio"]')?.pathname.match(/^\/audio(-?\d+_\d+)/)?.[1];
+        const play = group.querySelector(':scope > [role="button"][aria-label]');
+        if (!play && !id) continue;
+        const lines = row.innerText.split('\n').map(x => x.trim()).filter(Boolean);
+        const field = name => row.querySelector('[data-testid=MusicTrackRow_' + name + ']')?.textContent.trim();
+        const Title = field('Title') || lines[0];
+        const Artist = field('Authors') || lines.slice(1, id && /^(\d+):(\d{2})$/.test(lines.at(-1)) ? -1 : undefined).join(' ').replace(/ , /g, ', ');
         if (!Title || !Artist) continue;
         const Available = row.ariaDisabled === 'false' && !!id;
         if (action && action === id && Available) {
-            row.scrollIntoView({block:'center'});
             if (!play) return false;
             play.click();
             return true;
         }
-        rows.push({ Id: id || '', Title, Artist, Available });
+        const duration = (field('Duration') || lines.at(-1))?.match(/(\d+):(\d{2})/);
+        const Seconds = duration ? Number(duration[1])*60 + Number(duration[2]) : 0;
+        rows.push({ Id: id || '', Title, Artist, Available, Seconds });
     }
     if (action) return false;
-    const sort = [...document.querySelectorAll('[role="button"][aria-expanded],button[aria-expanded]')]
-        .map(b => b.innerText.trim().toLowerCase())
-        .find(text => /^(по умолчанию|по дате добавления|default|by default|by date added|date added)$/.test(text));
-    if (!sort) return null;
-    const oldestFirst = /дат|date/.test(sort);
-    return { Tracks: oldestFirst ? rows.reverse() : rows, OldestFirst: oldestFirst };
+    return { Tracks: rows, OldestFirst: false, Total: total };
 })

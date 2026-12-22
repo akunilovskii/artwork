@@ -6,21 +6,22 @@ using Artwork.Core.Models;
 using Artwork.Core.Services;
 using Microsoft.Web.WebView2.Wpf;
 using Artwork.Win.ViewModels;
+using Artwork.Win.Services;
 using Microsoft.Web.WebView2.Core;
 
 namespace Artwork.Win.Views;
 
 public partial class MotherlandView : UserControl
 {
-    private const string Url = "https://vk.ru/audios-34035188";
+    private const string Url = "https://vk.ru/music/playlist/-34035188_71224328";
     private MotherlandViewModel Model => (MotherlandViewModel)DataContext;
     private static readonly string Script = ReadScript();
 
     public MotherlandView() => InitializeComponent();
 
-    private static string ReadScript()
+    private static string ReadScript(string file = "Motherland.js")
     {
-        using var stream = typeof(MotherlandView).Assembly.GetManifestResourceStream("Artwork.Win.Services.Motherland.js");
+        using var stream = typeof(MotherlandView).Assembly.GetManifestResourceStream("Artwork.Win.Services." + file);
         using var reader = new StreamReader(stream!);
         return reader.ReadToEnd();
     }
@@ -31,13 +32,55 @@ public partial class MotherlandView : UserControl
         Application.Current.Exit += OnExit;
         model.Open();
         model.Play = Play;
+        model.LoadThrough = LoadThroughAsync;
 
-        await SwitchAsync(null);
+        _ = ServeAsync();
+        try { await SwitchAsync(PlayerProfile.Restore()); }
+        catch { model.Status = "Выбери сервер подключения заново."; }
     }
 
     private WebView2 Browser = null!;
     private bool _stopped;
+
     private PlayerProxy? _proxy;
+
+    private async void Filter(object sender, RoutedEventArgs e)
+    {
+        var mode = int.Parse((string)((Button)sender).Tag);
+        if (mode != 4) await LoadThroughAsync(Model.Total);
+        if (IsLoaded && DataContext is MotherlandViewModel model) model.Mode = mode;
+    }
+
+    private async void SearchAll(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter) await LoadThroughAsync(Model.Total);
+    }
+
+    private async void Sort(object sender, RoutedEventArgs e)
+    {
+        await LoadThroughAsync(Model.Total);
+        if (IsLoaded && DataContext is MotherlandViewModel model)
+        {
+            model.NewestFirst = !model.NewestFirst;
+            model.Page = 1;
+        }
+    }
+
+    private void Heart(object sender, RoutedEventArgs e)
+    {
+        if ((((Button)sender).DataContext as PlayerRow ?? Model.Selected) is { } row) Model.Favorite(row);
+    }
+
+    private void Options(object sender, RoutedEventArgs e)
+    {
+        Private.Visibility = Private.IsVisible ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void Reload(object sender, RoutedEventArgs e)
+    {
+        Model.Status = "Обновляем список…";
+        Navigate(sender, e);
+    }
 
     private async void LoadServers(object sender, RoutedEventArgs e)
     {
@@ -49,25 +92,25 @@ public partial class MotherlandView : UserControl
             var loading = PlayerSubscription.LoadAsync(SourceCode.Password);
             SourceCode.Clear();
             var servers = await loading;
-            if (!IsLoaded) return;
+            if (!IsLoaded || DataContext is not MotherlandViewModel) return;
             Servers.ItemsSource = servers;
             Servers.SelectedIndex = servers.Count == 0 ? -1 : 0;
-            model.Status = servers.Count == 0 ? "No supported servers. Paste a direct VLESS link." :
-                $"Loaded {servers.Count} servers. Select a location and click Connect VK.";
+            model.Status = servers.Count == 0 ? "Нет доступных серверов." :
+                $"Серверов найдено {servers.Count}. Выбери сервер.";
         }
-        catch { model.Status = "Could not read subscription. Try an HTTPS subscription or a direct VLESS link."; }
+        catch { model.Status = "Не удалось прочитать подписку."; }
         finally { LoadButton.IsEnabled = true; }
     }
 
     private async void Connect(object sender, RoutedEventArgs e)
     {
-        if (Servers.SelectedItem is PlayerServer server) await SwitchAsync(server);
-        else Model.Status = "Paste your link in the masked field and choose Load VLESS first.";
+        if (Servers.SelectedItem is PlayerServer server) await SwitchAsync(server, true);
+        else Model.Status = "Вставь ссылку и нажми «Загрузить».";
     }
 
-    private async void Direct(object sender, RoutedEventArgs e) => await SwitchAsync(null);
+    private async void Direct(object sender, RoutedEventArgs e) => await SwitchAsync(null, true);
 
-    private async Task SwitchAsync(PlayerServer? server)
+    private async Task SwitchAsync(PlayerServer? server, bool remember = false)
     {
         var model = Model;
         ConnectButton.IsEnabled = DirectButton.IsEnabled = false;
@@ -75,38 +118,78 @@ public partial class MotherlandView : UserControl
         {
             var proxy = server == null ? null : await server.ConnectAsync();
             if (!IsLoaded || _stopped) { proxy?.Dispose(); return; }
-            StopPlayer();
+            if (Browser?.CoreWebView2 != null)
+            {
+                var previous = Browser.CoreWebView2.Environment;
+                var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                previous.BrowserProcessExited += (_, _) => exited.TrySetResult();
+                StopPlayer();
+                try { await exited.Task.WaitAsync(TimeSpan.FromSeconds(5)); }
+                catch (TimeoutException) { }
+            }
+            if (!IsLoaded) { proxy?.Dispose(); return; }
             _proxy = proxy;
-            Connection.Text = "Opening VK...";
+            Connection.Text = "Открываем VK…";
             Browser = new WebView2();
             Host.Children.Add(Browser);
+            var port = proxy?.Port ?? 0;
             var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Artwork", proxy == null ? "VKProfile" : "VKProxyProfile");
-            var flags = proxy == null ? "--no-proxy-server" : $"--proxy-server=http://127.0.0.1:{proxy.Port} --disable-quic";
+                "Artwork", "VKProxyProfile");
+            var flags = port == 0 ? "--no-proxy-server" : $"--proxy-server=http://127.0.0.1:{port} --disable-quic";
             var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: folder,
                 options: new CoreWebView2EnvironmentOptions(flags));
-            if (!IsLoaded) return;
+            if (!IsLoaded || DataContext is not MotherlandViewModel) return;
             await Browser.EnsureCoreWebView2Async(environment);
-            if (!IsLoaded) return;
-            Connection.Text = server == null ? "Direct" : "Xray / " + server.Name;
-            model.Status = "Sign in to VK below, then import loaded tracks. Double-click a track to replay.";
-            Browser.CoreWebView2.NavigationCompleted += (_, result) =>
+            if (!IsLoaded || DataContext is not MotherlandViewModel) return;
+            Connection.Text = port == 0 ? "VK" : "VK · Xray";
+            model.Status = "Подключаемся к VK…";
+            Browser.CoreWebView2.WebResourceResponseReceived += ObserveAudio;
+            Browser.CoreWebView2.IsDocumentPlayingAudioChanged += (core, _) =>
             {
-                if (!result.IsSuccess && IsLoaded)
-                    model.Status = $"VK navigation failed ({result.WebErrorStatus}). Check the selected server or choose Direct.";
+                if (core is CoreWebView2 current && IsLoaded)
+                    PlayButton.Content = current.IsDocumentPlayingAudio ? "\uE769" : "\uE768";
+            };
+            Browser.CoreWebView2.WebMessageReceived += async (_, message) =>
+            {
+                if (IsLoaded && DataContext is MotherlandViewModel && message.Source.Split('?')[0] == Url && message.WebMessageAsJson == "\"ready\"")
+                    await ImportAsync();
+            };
+            var resume = model.ResumeCount;
+            await Browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
+                 $"window.artworkResume = {resume};" + ReadScript("PlayerPage.js"));
+            Browser.CoreWebView2.NavigationCompleted += async (_, result) =>
+            {
+                if (!IsLoaded || DataContext is not MotherlandViewModel) return;
+                if (!result.IsSuccess) model.Status = $"VK недоступен ({result.WebErrorStatus})";
+                else
+                {
+                    await ApplyVolumeAsync();
+                    if (Browser.Source.AbsolutePath != new Uri(Url).AbsolutePath)
+                    {
+                        Private.Visibility = Visibility.Visible;
+                        model.Status = "Войди в VK, затем вернись к музыке.";
+                    }
+                }
             };
             Browser.CoreWebView2.Navigate(Url);
+            if (remember)
+            {
+                Private.Visibility = Visibility.Collapsed;
+                try { PlayerProfile.Remember(server); }
+                catch { model.Status = "Не удалось запомнить подключение."; }
+            }
         }
         catch
         {
-            if (Connection.Text == "Opening VK...") { StopPlayer(); Connection.Text = "Offline"; }
-            model.Status = "Could not start player. Check WebView2 and the selected Happ server.";
+            if (Connection.Text == "Открываем VK…") { StopPlayer(); Connection.Text = "Нет связи"; }
+            model.Status = "Не удалось запустить плеер. Проверь подключение.";
         }
         finally { ConnectButton.IsEnabled = DirectButton.IsEnabled = true; }
     }
 
     private void StopPlayer()
     {
+        _sources.Clear();
         Host.Children.Clear();
         Browser?.Dispose();
         _proxy?.Dispose();
@@ -121,22 +204,74 @@ public partial class MotherlandView : UserControl
 
     private void Close(object sender, RoutedEventArgs e)
     {
+        _control?.Cancel();
+        _control?.Dispose();
+        _control = null;
+        _pendingPage?.TrySetCanceled();
         if (Application.Current != null) Application.Current.Exit -= OnExit;
-        if (DataContext is MotherlandViewModel model) model.Play = null;
+        if (DataContext is MotherlandViewModel model)
+        {
+            model.Play = null;
+            model.LoadThrough = null;
+        }
         StopPlayer();
     }
 
     private void Navigate(object sender, RoutedEventArgs e) => Browser?.CoreWebView2?.Navigate(Url);
 
-    private async void Import(object sender, RoutedEventArgs e)
+    private TaskCompletionSource<bool>? _pendingPage;
+
+    private async void ChangePage(object sender, RoutedEventArgs e) =>
+        await GoToPageAsync(Model.Page + int.Parse((string)((Button)sender).Tag));
+
+    private async Task GoToPageAsync(int page)
     {
-        var model = Model;
+        if (page < 1 || page > Model.PageCount || _pendingPage != null) return;
+        int target = Math.Min(page * MotherlandViewModel.Size, Model.Total);
+        if (Model.Mode == 4 && Model.Query.Length == 0) await LoadThroughAsync(target);
+        if (!IsLoaded || DataContext is not MotherlandViewModel || (page - 1) * MotherlandViewModel.Size >= Model.Rows.Count) return;
+        Model.Page = page;
+        if (Tracks.Items.Count > 0) Tracks.ScrollIntoView(Tracks.Items[0]);
+    }
+
+    private async Task LoadThroughAsync(int target)
+    {
+        if (_pendingPage == null && target > Model.Loaded)
+        {
+            Model.Status = "Загружаем страницу…";
+            var pending = _pendingPage = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            try
+            {
+                await Browser.ExecuteScriptAsync($"window.loadArtworkPage?.({target})");
+                await pending.Task.WaitAsync(TimeSpan.FromSeconds(45));
+            }
+            catch { if (IsLoaded && DataContext is MotherlandViewModel) Model.Status = "VK не вернул страницу. Попробуй ещё раз."; return; }
+            finally { _pendingPage = null; }
+        }
+    }
+
+    private async void AdjustVolume(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (IsLoaded && Browser?.CoreWebView2 != null) await ApplyVolumeAsync();
+    }
+
+    private async Task ApplyVolumeAsync()
+    {
+        if (DataContext is not MotherlandViewModel model || Browser?.CoreWebView2 == null) return;
+        try { await Browser.ExecuteScriptAsync($"window.artworkVolume?.({model.Volume}/100)"); }
+        catch (InvalidOperationException) { }
+    }
+
+    private async Task ImportAsync()
+    {
+        if (DataContext is not MotherlandViewModel model) return;
         try
         {
             var json = await Browser.ExecuteScriptAsync(Script + "(null)");
+            if (!IsLoaded || json == "null") { model.Status = "Проверяем доступ к музыке VK. Для входа открой меню подключения."; return; }
             var batch = JsonSerializer.Deserialize<MotherlandBatch>(json);
-            if (batch == null) model.Status = "Open Motherland and choose Default or Date added in VK.";
-            else model.Import(batch);
+            if (batch == null) model.Status = "Выбери сортировку по дате добавления.";
+            else { model.Import(batch); _pendingPage?.TrySetResult(true); }
         }
         catch (Exception ex) { model.Status = ex.Message; }
     }
@@ -151,16 +286,21 @@ public partial class MotherlandView : UserControl
         var model = Model;
         try
         {
-            if (id.Length == 0) { model.Status = "Unavailable in VK. Reimport after reconnecting."; return; }
+            if (id.Length == 0) { model.Status = "Трек недоступен в VK."; return; }
+            _requested = model.Selected?.Track;
             var result = await Browser.ExecuteScriptAsync(Script + "(" + JsonSerializer.Serialize(id) + ")");
-            model.Status = result == "true" ? "Playback requested in VK. Check the VK player below." :
-                "Track not loaded. Sign in, scroll to the track in VK and retry.";
+            model.Status = result == "true" ? "" :
+                "Трека нет в загруженной части. Обнови список.";
         }
         catch (Exception ex) { model.Status = ex.Message; }
     }
 
     private void Reveal(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox { SelectedItem: not null } list) list.ScrollIntoView(list.SelectedItem);
+        if (sender is ListBox { SelectedItem: PlayerRow row } list && DataContext is MotherlandViewModel model)
+        {
+            model.Selected = row;
+            list.ScrollIntoView(row);
+        }
     }
 }

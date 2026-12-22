@@ -2,21 +2,31 @@
 
 Artwork is a WPF music toolkit for Windows. Scan & Artwork handles local MP3 tags and covers. YouTube Music matches local files to a selected playlist and requires configured Google credentials. Motherland runs independently of those features.
 
-## Motherland
+## Motherland / Лучшее
 
-Open Motherland in the sidebar or start the executable with `--motherland`. The lower pane loads [the community library](https://vk.ru/audios-34035188) in WebView2. Sign in to VK there. Chrome, direct WebView2 and proxied WebView2 use separate sessions.
+The player opens [the curator’s playlist](https://vk.ru/music/playlist/-34035188_71224328). It uses the order VK publishes. Exact addition dates are unavailable. Each page holds 25 rows. The embedded browser loads more when you move past the loaded range. Sorting in reverse, selecting a filter or pressing Enter in search can require the remaining rows. The page adapter depends on VK’s current layout.
 
-Use **Import loaded tracks** to capture the rows VK has rendered. Scroll down inside VK and import again to extend the list. Reopen VK and import the top of the default list to pick up recent additions. For the archive, choose **по дате добавления** in VK. The importer treats that view as oldest first and the default as newest first. VK does not display an exact timestamp per row. Manual reordering and gaps between separately loaded ranges can affect chronology. Other sort modes are rejected.
+Double-click or press Enter on a row to play it. Use the arrows to replay earlier selections, the heart to toggle a local favorite, and **Пропустить** to mark a track and advance. The reset icon clears the mark. Reopening the player restores the selected track and volume. Native VK playback can advance independently of the selected row. An unavailable row stays visible. Use **Обновить** after changing servers.
 
-**All tracks** starts with the oldest saved entries. Toggle **Newest first** to reverse. Double-click a loaded, playable row or use the arrows. **Skip** and **Favorite** record the choice locally and advance to the next playable row. **Reset** removes the choice. The app remembers the selected track, not the audio position. Native VK autoplay follows VK’s own order. The app does not download audio, upload favorites or change a remote playlist.
+The download button saves the selected playing track to `D:\Music\Various Artists\Motherland`. Install FFmpeg with libmp3lame on PATH. The player accepts a full, unprotected AAC recording when the playback title, artist and duration agree. It encodes MP3 at 320 kbps, verifies decoding, adds numbered Various Artists compilation tags and never overwrites an existing file. A higher output bitrate cannot recover lost source detail. Preloaded, restricted or incomplete audio may be unavailable for saving. Only save material you have permission to keep. Back up the music drive separately.
 
-Playback requires a loaded VK row. Disabled tracks remain searchable through the Unavailable filter. Reimport after changing servers to update availability. The importer uses VK audio IDs where visible and an artist/title fallback for disabled rows. Identically named versions can be ambiguous. A change to the VK interface may require updating the page adapter.
+## VK session and optional proxy
 
-## Optional player proxy
+WebView2 keeps the VK session in `C:\Users\alexa\AppData\Local\Artwork\VKProxyProfile` for direct and proxied playback. Use the three dots for sign-in if VK expires the session. No VK token export is needed. Keep this directory private. Chrome has its own login.
 
-Install Happ for Windows from the official WinGet package `Happ.Happ`. Keep the system VPN off. Paste a trusted HTTPS subscription or one VLESS URI into **Link**, choose **Load VLESS**, select a server, then **Connect VK**. The subscription request goes to the provider. Supported formats include plain and base64 VLESS lists and simple Xray JSON profiles. Device-bound, encrypted, multi-hop and provider-specific profiles may not work. Never paste subscription links into tickets or logs.
+Install Happ for Windows from WinGet (`Happ.Happ`). Leave the system VPN off. In the connection panel paste a trusted HTTPS subscription or one VLESS URI, choose **Загрузить**, select a server and press **Подключить и запомнить**. Artwork reads plain or base64 VLESS lists and simple Xray JSON profiles. Encrypted or multi-hop profiles may not work. The selected outbound configuration is protected with Windows DPAPI for the current user in `C:\Users\alexa\AppData\Local\Artwork\Player.dpapi`. The subscription URL is not saved. **Напрямую** clears the saved selection. Artwork starts Happ’s bundled Xray with a local HTTP listener for the embedded player only. Leaving the view stops its process. Windows and Chrome proxy settings stay unchanged.
 
-Artwork starts the Xray executable bundled with Happ, passes one outbound server via standard input and directs the embedded browser through a loopback HTTP proxy. It makes no changes to Windows or Chrome proxy settings. **Direct** stops the player proxy. Leaving the tab also stops it. Server choices are held in memory for the tab session. A server name confirms local startup only. Remote connectivity, rights restrictions and account requirements still apply.
+## Local control
+
+The desktop shortcut runs with `--motherland --control`. Omit `--control` to disable the local command interface. The named pipe accepts only the current Windows user. No HTTP server is started. The PowerShell client selects a unique active player or accepts `-PlayerId`. The snapshot command renders the WPF interface as base64 PNG and refuses capture when the private panel is open. Commands do not expose an arbitrary script evaluator, cookies or connection credentials.
+
+```powershell
+& 'C:\Users\alexa\source\repos\Artwork\Motherland.ps1' status
+& 'C:\Users\alexa\source\repos\Artwork\Motherland.ps1' page 2
+& 'C:\Users\alexa\source\repos\Artwork\Motherland.ps1' tracks 26
+```
+
+The client also supports select, search, filter, sort, next, previous, toggle, pause, volume, favorite, skip, reset, refresh, import, snapshot, layout, size, window and check-audio. The last command verifies an MP3 in memory without adding it to the collection.
 
 ## Build and recovery
 
@@ -29,7 +39,7 @@ dotnet run --project Artwork.Tests -c Release -- --xray
 dotnet publish Artwork.Win -c Release --no-self-contained -o build\Player
 ```
 
-The optional Xray test uses the local Happ installation and a dummy loopback server. For this installation, preserve the library choices at `C:\Users\alexa\AppData\Local\Artwork\Motherland.json` and keep the application settings at `C:\Users\alexa\AppData\Roaming\Artwork\settings.json` private. Close Artwork before restoring either file. WebView2 session data stays under `C:\Users\alexa\AppData\Local\Artwork`. Sign in again after moving computers. The queue contains metadata only. Back up music separately.
+The optional Xray test uses the local Happ installation and a dummy loopback server. For this installation, preserve the library choices at `C:\Users\alexa\AppData\Local\Artwork\MotherlandBest.json` and keep the application settings at `C:\Users\alexa\AppData\Roaming\Artwork\settings.json` private. Close Artwork before restoring either file. WebView2 session data stays under `C:\Users\alexa\AppData\Local\Artwork`. Sign in again after moving computers. The queue contains metadata only. Back up music separately.
 
 ## Licensing
 

@@ -2,13 +2,13 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
-    <SolidColorBrush x:Key="PrimaryBrush" Color="#0067C0" />
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#D72720" />
     <SolidColorBrush x:Key="YouTubeBrush" Color="#E62117" />
-    <SolidColorBrush x:Key="AppCanvasBrush" Color="#ECEFF3" />
+    <SolidColorBrush x:Key="AppCanvasBrush" Color="#F3F4F5" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#F7F8FA" />
+    <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#FAFAFA" />
     <SolidColorBrush x:Key="BorderBrush" Color="#DDE1E6" />
-    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#666666" />
+    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#556681" />
     <Thickness x:Key="PageContentMargin">20</Thickness>
 
     <Style x:Key="PageTitleStyle" TargetType="TextBlock">
@@ -28,7 +28,34 @@
         <Setter Property="Margin" Value="0,0,16,0" />
     </Style>
 
-    <Style x:Key="PrimaryButtonStyle" TargetType="Button">
+    <Style TargetType="Button">
+        <Setter Property="Padding" Value="13,8"/>
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Foreground" Value="#292324"/>
+        <Setter Property="BorderBrush" Value="#DCDDDF"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Panel" Background="{TemplateBinding Background}" CornerRadius="7"
+                            Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}"
+                            BorderBrush="{TemplateBinding BorderBrush}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Panel" Property="Opacity" Value="0.77"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Panel" Property="Opacity" Value="0.6"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Panel" Property="Opacity" Value="0.45"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Panel" Property="BorderBrush" Value="#A41914"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -74,8 +101,9 @@
         </Setter>
     </Style>
 
-    <Style x:Key="NavigationButtonStyle" TargetType="Button">
+    <Style x:Key="NavigationButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Foreground" Value="#D6D7DB"/>
         <Setter Property="Padding" Value="16,12" />
         <Setter Property="Margin" Value="8,2" />
         <Setter Property="FontSize" Value="14" />
@@ -83,7 +111,14 @@
         <Setter Property="BorderThickness" Value="0" />
     </Style>
 
+    <Style TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="#F3F4F5"/>
+        <Setter Property="Foreground" Value="#414249"/>
+        <Setter Property="Padding" Value="8,10"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
     <Style TargetType="DataGrid">
+        <Setter Property="HorizontalGridLinesBrush" Value="#E5EBF6"/>
         <Setter Property="AutoGenerateColumns" Value="False" />
         <Setter Property="CanUserAddRows" Value="False" />
         <Setter Property="CanUserDeleteRows" Value="False" />
@@ -91,7 +126,7 @@
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HeadersVisibility" Value="Column" />
         <Setter Property="RowHeaderWidth" Value="0" />
-        <Setter Property="RowHeight" Value="34" />
+        <Setter Property="RowHeight" Value="40" />
         <Setter Property="AlternatingRowBackground" Value="#FAFAFA" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />

@@ -41,3 +41,25 @@ if (args.Contains("--xray"))
     using var local = await server.ConnectAsync();
     Check(local.Port > 0, "Start the bundled Xray listener without contacting a remote server");
 }
+
+var regional = new MotherlandQueue();
+var collaboration = new MotherlandTrack("", "Song (demo)", "Artist, Guest", false);
+regional.Merge([collaboration]);
+regional.Decisions[collaboration.Key] = "favorite";
+regional.Current = collaboration.Key;
+var published = new MotherlandTrack("-200_7", "Song demo", "Artist", true);
+regional.Merge([published]);
+Check(regional.Filter(1).Single() == published && regional.Current == published.Key, "Preserve selection across regional credits");
+var duplicate = new MotherlandTrack("-200_8", "Song demo", "Artist", true);
+regional.Merge([published, duplicate]);
+Check(regional.Tracks.Count == 2, "Preserve distinct versions in the same playlist");
+var header = new byte[64];
+"mp4a"u8.CopyTo(header);
+"sidx"u8.CopyTo(header.AsSpan(12));
+header[27] = 1;
+header[39] = 1;
+header[47] = 149;
+Check(Artwork.Core.Services.AudioExport.Duration(header) == 149, "Read DASH index duration");
+"enca"u8.CopyTo(header.AsSpan(4));
+Check(Artwork.Core.Services.AudioExport.Duration(header) == 0, "Reject a protected audio entry");
+Check(Artwork.Core.Services.AudioExport.Duration(header.AsSpan(0, 24)) == 0, "Reject incomplete indexes");

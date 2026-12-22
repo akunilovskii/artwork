@@ -1,0 +1,52 @@
+(() => {
+    if (window.top !== window || location.hostname !== 'vk.ru' ||
+        location.pathname !== '/music/playlist/-34035188_71224328') return;
+    let wanted = window.artworkResume || 25;
+    let previous = -1;
+    let opened = false;
+    const update = () => {
+        const more = [...document.querySelectorAll('[role=button],button')].find(e=>/^(Показать все|Показать всё|Show all|Смотреть все|Все треки)$/i.test(e.innerText.trim()));
+        const count = [...document.querySelectorAll('[aria-disabled]')].filter(r =>
+            r.parentElement?.parentElement?.querySelector(':scope > [role="button"][aria-label]') &&
+            r.innerText.includes('\n')).length;
+        if (!opened && more) {
+            opened = true;
+            more.click();
+            return;
+        }
+        if (!count || count === previous) return;
+        previous = count;
+        const total = Number(document.body?.innerText.match(/(?:Треки|Tracks)\s*(\d+)/i)?.[1]);
+        if (count >= wanted || (total > 0 && count >= total)) {
+            observer.disconnect();
+            window.chrome.webview.postMessage('ready');
+        } else if (count >= 20) {
+            requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        }
+    };
+    const observer = new MutationObserver(update);
+    window.loadArtworkPage = target => {
+        wanted = target;
+        previous = -1;
+        observer.observe(document, {subtree:true,childList:true});
+        update();
+    };
+    window.loadArtworkPage(wanted);
+
+    // The VK player can use a detached audio element. Change only its local volume.
+    const play = HTMLMediaElement.prototype.play;
+    let audio;
+    let level = 0.65;
+    window.artworkVolume = value => {
+        if (value !== undefined) level = Math.min(1, Math.max(0, value));
+        if (audio && value !== undefined) audio.volume = level;
+        return audio?.volume ?? level;
+    };
+    HTMLMediaElement.prototype.play = function (...args) {
+        if (this instanceof HTMLAudioElement) {
+            audio = this;
+            this.volume = level;
+        }
+        return play.apply(this, args);
+    };
+})();

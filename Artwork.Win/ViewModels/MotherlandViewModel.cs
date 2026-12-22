@@ -6,18 +6,71 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Artwork.Win.ViewModels;
 
+public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice)
+{
+    public string Id => Track.Id;
+    public string Key => Track.Key;
+    public string Label => Track.Label;
+    public string Artist => Track.Artist;
+    public string Title => Track.Title;
+    public bool Available => Track.Available;
+    public string Heart => Choice == "favorite" ? "♥" : "♡";
+    public string State => !Available ? "Недоступен" : Choice == "skip" ? "Пропущен" : Choice == "favorite" ? "В избранном" : "";
+}
+
 public partial class MotherlandViewModel : ObservableObject
 {
     private static readonly string PathName = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "Motherland.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "MotherlandBest.json");
     private readonly IDialogService _dialogs;
     private MotherlandQueue? _queue;
     [ObservableProperty] private int mode = 4;
-    [ObservableProperty] private bool newestFirst;
-    [ObservableProperty] private MotherlandTrack? selected;
-    [ObservableProperty] private List<MotherlandTrack> rows = [];
+    [ObservableProperty] private bool newestFirst = true;
+    [ObservableProperty] private int page = 1;
+    [ObservableProperty] private int volume = 65;
+    public const int Size = 25;
+    public int ResumeCount => Math.Max(25, (_queue?.Tracks.FindIndex(t => t.Key == _queue.Current) ?? -1) + 1);
+    public int Loaded => _queue?.Tracks.Count ?? 0;
+    public int Total => _queue?.Total ?? 0;
+    public int PageCount => Math.Max(1, ((Mode == 4 && Query.Length == 0 ? Math.Max(Total, Rows.Count) : Rows.Count) + Size - 1) / Size);
+    public string PageLabel => $"{Page} / {PageCount}";
+    public IEnumerable<PlayerRow> VisibleRows => Rows.Skip((Page - 1) * Size).Take(Size);
+    partial void OnPageChanged(int value) => NotifyPage();
+    partial void OnVolumeChanged(int value)
+    {
+        if (_queue == null) return;
+        _queue.Volume = value;
+        Save();
+    }
+    private void NotifyPage()
+    {
+        OnPropertyChanged(nameof(VisibleRows));
+        OnPropertyChanged(nameof(PageLabel));
+    }
+    [ObservableProperty] private PlayerRow? selected;
+    [ObservableProperty] private List<PlayerRow> rows = [];
     [ObservableProperty] private string summary = "";
-    [ObservableProperty] private string status = "Sign in to VK below, then import the loaded tracks.";
+    [ObservableProperty] private string status = "Открываем VK…";
+    [ObservableProperty] private string query = "";
+    public string SortLabel => NewestFirst ? "↓  Порядок VK" : "↑  Обратный порядок";
+    partial void OnQueryChanged(string value) => Refresh();
+    [RelayCommand]
+    private async Task ToggleAsync()
+    {
+        if (Selected != null && Play != null) await Play(Selected.Id);
+    }
+
+    public void Favorite(PlayerRow row)
+    {
+        if (_queue == null) return;
+        if (row.Choice == "favorite") _queue.Decisions.Remove(row.Key);
+        else _queue.Decisions[row.Key] = "favorite";
+        Refresh();
+        Save();
+    }
+
+    public Func<int, Task>? LoadThrough { get; set; }
+
     public Func<string, Task>? Play { get; set; }
 
     public MotherlandViewModel(IDialogService dialogs)
@@ -31,6 +84,10 @@ public partial class MotherlandViewModel : ObservableObject
         try
         {
             _queue = MotherlandQueue.Load(PathName);
+            var oldFile = Path.Combine(Path.GetDirectoryName(PathName)!, "Motherland.json");
+            if (!File.Exists(PathName) && File.Exists(oldFile))
+                _queue.Decisions = MotherlandQueue.Load(oldFile).Decisions;
+            Volume = _queue.Volume;
             Refresh();
         }
         catch (Exception ex) { Status = ex.Message; }
@@ -48,24 +105,36 @@ public partial class MotherlandViewModel : ObservableObject
         var batch = source.Tracks;
         if (batch.Count == 0)
         {
-            Status = "No tracks detected. Open Motherland in VK, sign in and scroll to Tracks.";
+            Status = "VK не вернул треки. Проверь подключение.";
             return;
         }
-        var blocked = _queue.Tracks.Where(t => !t.Available).Select(t => t.Fallback).ToHashSet();
-        var restored = batch.Count(t => t.Available && blocked.Contains(t.Fallback));
+        var remembered = _queue.Tracks.ToLookup(t => t.Key);
+        for (var i = 0; i < batch.Count; i++)
+        {
+            var cached = remembered[batch[i].Key].FirstOrDefault();
+            if (cached?.Seconds > 0 && cached.Key == _queue.Current)
+                batch[i] = batch[i] with { Seconds = cached.Seconds };
+        }
+        var blocked = _queue.Tracks.Where(t => !t.Available).Select(t => t.MatchKey).ToHashSet();
+        var restored = batch.Count(t => t.Available && blocked.Contains(t.MatchKey));
         _queue.Merge(batch, source.OldestFirst);
+        // A rotating playlist must never retain stale entries from the community library.
+        _queue.Tracks = batch;
+        _queue.Total = Math.Max(batch.Count, source.Total);
         Refresh();
         Save();
-        Status = $"Read {batch.Count} from VK. Newly available: {restored}. Scroll down in VK and import again for more.";
+        Status = restored > 0 ? $"Стали доступны ещё {restored}." : "";
     }
 
-    partial void OnNewestFirstChanged(bool value) => Refresh();
+    partial void OnNewestFirstChanged(bool value) { OnPropertyChanged(nameof(SortLabel)); Refresh(); }
 
     partial void OnModeChanged(int value) => Refresh();
 
-    partial void OnSelectedChanged(MotherlandTrack? value)
+    partial void OnSelectedChanged(PlayerRow? value)
     {
-        if (_queue == null || Mode is not (0 or 4) || value == null || _queue.Current == value.Key) return;
+        if (_queue == null || value == null) return;
+        Page = (value.Number - 1) / Size + 1;
+        if (Mode is not (0 or 4) || _queue.Current == value.Key) return;
         _queue.Current = value.Key;
         Save();
     }
@@ -74,11 +143,13 @@ public partial class MotherlandViewModel : ObservableObject
     {
         if (_queue == null) return;
         var key = Mode is 0 or 4 ? _queue.Current : Selected?.Key;
-        var tracks = _queue.Filter(Mode);
-        Rows = (NewestFirst ? tracks : tracks.Reverse()).ToList();
+        var tracks = _queue.Filter(Mode).Where(t => t.Label.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase));
+        Rows = (NewestFirst ? tracks : tracks.Reverse())
+            .Select((t, i) => new PlayerRow(t, i + 1, _queue.Decisions.GetValueOrDefault(t.Key))).ToList();
         Selected = Rows.FirstOrDefault(t => t.Key == key) ?? Rows.FirstOrDefault();
-        Summary = $"{_queue.Filter(0).Count()} new    /    {_queue.Filter(1).Count()} favorites    /    " +
-            $"{_queue.Filter(2).Count()} unavailable    /    {_queue.Tracks.Count} saved";
+        Page = Selected == null ? 1 : (Selected.Number - 1) / Size + 1;
+        NotifyPage();
+        Summary = $"Загружено {_queue.Tracks.Count} из {Total}  ·  Недоступно {_queue.Filter(2).Count()}";
     }
 
     [RelayCommand]
@@ -88,6 +159,7 @@ public partial class MotherlandViewModel : ObservableObject
         int index = Rows.IndexOf(Selected);
         if (choice == "reset") _queue.Decisions.Remove(Selected.Key);
         else _queue.Decisions[Selected.Key] = choice;
+        if (choice != "reset") await LoadNextIfNeeded(index);
         var next = Mode is 0 or 4 && choice != "reset"
             ? Rows.Skip(index + 1).FirstOrDefault(t => t.Available) : null;
         if (next != null) _queue.Current = next.Key;
@@ -96,14 +168,22 @@ public partial class MotherlandViewModel : ObservableObject
         if (next != null && Play != null) await Play(next.Id);
     }
 
+    private async Task LoadNextIfNeeded(int index)
+    {
+        if (Mode != 4 || !NewestFirst || Query.Length != 0 || LoadThrough == null) return;
+        if (Loaded < Total && !Rows.Skip(index + 1).Any(t => t.Available))
+            await LoadThrough(Math.Min(Total, Loaded + Size));
+    }
+
     [RelayCommand]
     private async Task MoveAsync(string direction)
     {
         if (Selected == null || Play == null) return;
         var index = Rows.IndexOf(Selected);
+        if (direction != "back") await LoadNextIfNeeded(index);
         var candidates = direction == "back" ? Rows.Take(index).Reverse() : Rows.Skip(index + 1);
         var next = candidates.FirstOrDefault(track => track.Available);
-        if (next == null) { Status = "No further playable tracks in this direction."; return; }
+        if (next == null) { Status = "Дальше нет доступных треков."; return; }
         Selected = next;
         await Play(next.Id);
     }

@@ -6,13 +6,42 @@
         xmlns:views="clr-namespace:Artwork.Win.Views"
         xmlns:viewModels="clr-namespace:Artwork.Win.ViewModels"
         mc:Ignorable="d"
-        Title="Artwork"
+        Title="Artwork" FontSize="14" Foreground="#262122"
         Width="1280"
         Height="800"
         MinWidth="960"
         MinHeight="640"
         WindowStartupLocation="CenterScreen">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="0"
+                      UseAeroCaptionButtons="False" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
     <Window.Resources>
+        <Style x:Key="WindowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#E5E6E9"/></Trigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsMouseOver" Value="True"/>
+                        <Condition Property="Tag" Value="close"/>
+                    </MultiTrigger.Conditions>
+                    <Setter Property="Background" Value="#D72720"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </MultiTrigger>
+            </Style.Triggers>
+        </Style>
+                <Border x:Key="OriginalWaveform" Background="#255DE8" CornerRadius="8" Width="36" Height="36">
+                    <Path Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="M7,16 V20 M12,11 V25 M17,7 V29 M22,12 V24 M27,15 V21"/>
+                </Border>
         <DataTemplate DataType="{x:Type viewModels:ScanViewModel}">
             <views:ScanView />
         </DataTemplate>
@@ -25,35 +54,121 @@
         </DataTemplate>
     </Window.Resources>
 
-    <Grid Background="{StaticResource AppCanvasBrush}">
+    <Grid Background="White">
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                        <Setter Property="Margin" Value="7"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Style>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="232" />
-            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="204" />
+            <ColumnDefinition Width="0" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0"
-                Margin="12,12,0,12"
-                Style="{StaticResource ShellCardStyle}">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="{StaticResource PageContentMargin}">
-                    <TextBlock Text="Artwork" FontSize="28" FontWeight="SemiBold" />
-                    <TextBlock Text="Music toolkit" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,3,0,0" />
-                </StackPanel>
-                <StackPanel>
-                    <Button Style="{StaticResource NavigationButtonStyle}" Content="Scan &amp; Artwork" Command="{Binding ShowScanCommand}" />
-                    <Button Style="{StaticResource NavigationButtonStyle}" Content="Motherland" Command="{Binding ShowMotherlandCommand}" />
-                    <Button Style="{StaticResource NavigationButtonStyle}" Content="YouTube Music" Command="{Binding ShowYouTubeCommand}" />
-                    <Button Style="{StaticResource NavigationButtonStyle}" Content="Settings" Command="{Binding ShowSettingsCommand}" />
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
-        <Border Grid.Column="2"
-                Margin="0,12,12,12"
-                Style="{StaticResource ShellCardStyle}">
+        <Grid Grid.Column="0" Background="#191A1E" ClipToBounds="True" IsHitTestVisible="False">
+            <Image x:Name="Disc" Width="360" Height="360" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                   Margin="-138,0,0,-94" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
+        <StackPanel Grid.Column="0">
+            <StackPanel Orientation="Horizontal" Margin="20,29,0,32">
+                <Image Width="38" Height="38" x:Name="Mark" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Text="Artwork" Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="21"/>
+            </StackPanel>
+                <Button Command="{Binding ShowMotherlandCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PageName}" Value="MotherlandViewModel">
+                                    <Setter Property="Background" Value="#333439"/>
+                                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8D6;" FontSize="17" VerticalAlignment="Center" Margin="0,0,13,0"/>
+                        <TextBlock Text="Motherland"/>
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding ShowScanCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PageName}" Value="ScanViewModel">
+                                    <Setter Property="Background" Value="#333439"/>
+                                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8F1;" FontSize="17" VerticalAlignment="Center" Margin="0,0,13,0"/>
+                        <TextBlock Text="Медиатека"/>
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding ShowYouTubeCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PageName}" Value="YouTubeViewModel">
+                                    <Setter Property="Background" Value="#333439"/>
+                                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE768;" FontSize="17" VerticalAlignment="Center" Margin="0,0,13,0"/>
+                        <TextBlock Text="YouTube Music"/>
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding ShowSettingsCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PageName}" Value="SettingsViewModel">
+                                    <Setter Property="Background" Value="#333439"/>
+                                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" FontSize="17" VerticalAlignment="Center" Margin="0,0,13,0"/>
+                        <TextBlock Text="Настройки"/>
+                    </StackPanel>
+                </Button>
+        </StackPanel>
+        <Border Grid.Column="2" Background="White" BorderThickness="1,0,0,0" BorderBrush="#E7E7E7">
             <Grid>
-                <ContentControl Content="{Binding CurrentPage}" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,5,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource WindowButton}" Click="Minimize" Content="&#xE921;" ToolTip="Свернуть" AutomationProperties.Name="Свернуть"/>
+                    <Button Click="ToggleWindow" AutomationProperties.Name="Размер окна">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource WindowButton}">
+                                <Setter Property="Content" Value="&#xE922;"/>
+                                <Setter Property="ToolTip" Value="Развернуть"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                                        <Setter Property="Content" Value="&#xE923;"/>
+                                        <Setter Property="ToolTip" Value="Восстановить"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Style="{StaticResource WindowButton}" Tag="close" Click="Exit" Content="&#xE8BB;" ToolTip="Закрыть" AutomationProperties.Name="Закрыть"/>
+                </StackPanel>
+                <ContentControl Margin="0,38,0,0" Content="{Binding CurrentPage}" />
 
                 <Border HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"

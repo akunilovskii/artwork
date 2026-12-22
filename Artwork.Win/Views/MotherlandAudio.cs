@@ -1,0 +1,86 @@
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Windows;
+using Artwork.Core.Models;
+using Artwork.Core.Services;
+using Microsoft.Web.WebView2.Core;
+
+namespace Artwork.Win.Views;
+
+public partial class MotherlandView
+{
+    private sealed record MediaSource(Uri Address, int Length, int Seconds);
+    private readonly Dictionary<string, MediaSource> _sources = [];
+    private MotherlandTrack? _requested;
+
+    // VK also buffers adjacent tracks. Associate only clear AAC manifests matching
+    // the requested duration, then verify the player's displayed metadata before export.
+    private async void ObserveAudio(object? sender, CoreWebView2WebResourceResponseReceivedEventArgs args)
+    {
+        var track = _requested;
+        if (track == null || track.Seconds <= 0 || sender != Browser?.CoreWebView2) return;
+        try
+        {
+            if (!Uri.TryCreate(args.Request.Uri, UriKind.Absolute, out var address) ||
+                address.Scheme != "https" || !address.Query.Contains("bytes=")) return;
+            var headers = args.Response.Headers;
+            if (!headers.Contains("Content-Range") || !headers.Contains("Content-Type") ||
+                !headers.GetHeader("Content-Type").StartsWith("audio/mp4") ||
+                !ContentRangeHeaderValue.TryParse(headers.GetHeader("Content-Range"), out var range) ||
+                range.From != 0 || range.To is not (> 0 and < 65536) || range.Length is not (> 0 and < 104857600)) return;
+            using var content = await args.Response.GetContentAsync();
+            if (content == null) return;
+            var header = new byte[(int)range.To.Value + 1];
+            await content.ReadExactlyAsync(header);
+            var seconds = AudioExport.Duration(header);
+            if (!IsLoaded || track != _requested || Math.Abs(seconds - track.Seconds) > 2 || seconds <= 0) return;
+            if (_sources.Count >= 32) _sources.Remove(_sources.Keys.First());
+            _sources[track.Key] = new MediaSource(address, (int)range.Length.Value, seconds);
+        }
+        catch (Exception) { /* VK may discard a buffered response when skipping. */ }
+    }
+
+    private async void SaveAudio(object sender, RoutedEventArgs e)
+    {
+        SaveButton.IsEnabled = false;
+        var model = Model;
+        model.Status = "Проверяем аудиофайл…";
+        try { model.Status = await ExportAsync(true); }
+        finally { SaveButton.IsEnabled = true; }
+    }
+
+    private async Task<string> ExportAsync(bool save)
+    {
+        var track = Model.Selected?.Track;
+        if (track == null || !_sources.TryGetValue(track.Key, out var media))
+            return "Включи трек и дождись загрузки. Полная запись пока недоступна.";
+        try
+        {
+            var state = await Browser.ExecuteScriptAsync(StateScript);
+            using var json = JsonDocument.Parse(state);
+            if (!json.RootElement.TryGetProperty("title", out var title) || title.GetString() != track.Title ||
+                !json.RootElement.TryGetProperty("artist", out var artist) || artist.GetString() != track.Artist)
+                return "В плеере другая запись. Включи выбранный трек.";
+            using var handler = new HttpClientHandler { UseProxy = _proxy != null, AllowAutoRedirect = false };
+            if (_proxy != null) handler.Proxy = new WebProxy("http://127.0.0.1:" + _proxy.Port);
+            using var client = new HttpClient(handler) { MaxResponseContentBufferSize = media.Length };
+            client.DefaultRequestHeaders.Referrer = new Uri("https://vk.ru/");
+            client.DefaultRequestHeaders.Add("Origin", "https://vk.ru");
+            var source = media.Address.AbsoluteUri;
+            var target = System.Text.RegularExpressions.Regex.Replace(source,
+                @"([?&]bytes=)0(?:-|%2[Dd])\d+", "${1}0-" + (media.Length - 1));
+            if (source == target) return "VK не предоставил полный файл.";
+            using var response = await client.GetAsync(target);
+            if (!response.IsSuccessStatusCode) return "VK не предоставил файл. Попробуй включить трек снова.";
+            var data = await response.Content.ReadAsByteArrayAsync();
+            if (data.Length != media.Length || AudioExport.Duration(data) != media.Seconds)
+                return "Получена неполная запись. Файл не сохранён.";
+            return await AudioExport.PrepareAsync(data, track, save);
+        }
+        catch (InvalidDataException ex) { return ex.Message; }
+        catch (Exception) { return "Не удалось сохранить запись. Проверь подключение, FFmpeg и диск D."; }
+    }
+}

@@ -14,7 +14,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Scan &amp; Artwork" Style="{StaticResource PageTitleStyle}" />
+        <TextBlock Grid.Row="0" Text="Медиатека" Style="{StaticResource PageTitleStyle}" />
 
         <Border Grid.Row="1" Style="{StaticResource InnerCardStyle}" Margin="0,0,0,12">
             <Grid>
@@ -31,15 +31,15 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Music folder" Style="{StaticResource FieldLabelStyle}" />
+                    <TextBlock Text="Папка музыки" Style="{StaticResource FieldLabelStyle}" />
                     <TextBox Grid.Column="1" Text="{Binding MusicFolder}" IsReadOnly="True" MinHeight="32" />
-                    <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseMusicFolderCommand}" Margin="10,0,0,0" Padding="14,7" />
-                    <TextBlock Grid.Column="3" Text="Current folder" Style="{StaticResource FieldLabelStyle}" Margin="20,0,16,0" />
+                    <Button Grid.Column="2" Content="Обзор…" Command="{Binding BrowseMusicFolderCommand}" Margin="10,0,0,0" Padding="14,7" />
+                    <TextBlock Grid.Column="3" Text="Подпапка" Style="{StaticResource FieldLabelStyle}" Margin="20,0,16,0" />
                     <ComboBox Grid.Column="4"
                               ItemsSource="{Binding AvailableFolders}"
                               SelectedItem="{Binding SelectedFolder}"
                               DisplayMemberPath="DisplayName"
-                              MinWidth="150"
+                              MinWidth="118"
                               MinHeight="32" />
                 </Grid>
 
@@ -51,11 +51,11 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Filename pattern" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox Grid.Column="1" Text="{Binding FilenamePattern, UpdateSourceTrigger=PropertyChanged}" MinWidth="180" MinHeight="32" />
-                    <CheckBox Grid.Column="2" Content="Keep filename" IsChecked="{Binding KeepExistingFilename}" VerticalAlignment="Center" Margin="14,0,0,0" />
-                    <CheckBox Grid.Column="3" Content="Keep album" IsChecked="{Binding KeepExistingAlbum}" VerticalAlignment="Center" Margin="14,0,0,0" />
-                    <CheckBox Grid.Column="4" Content="Various Artists album artist" IsChecked="{Binding AlbumArtistVariousArtists}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                    <TextBlock Text="Шаблон имени" Style="{StaticResource FieldLabelStyle}" />
+                    <TextBox Grid.Column="1" Text="{Binding FilenamePattern, UpdateSourceTrigger=PropertyChanged}" MinWidth="96" MinHeight="32" />
+                    <CheckBox Grid.Column="2" Content="Сохранить имя" IsChecked="{Binding KeepExistingFilename}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                    <CheckBox Grid.Column="3" Content="Сохранить альбом" IsChecked="{Binding KeepExistingAlbum}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                    <CheckBox Grid.Column="4" Content="Разные исполнители" IsChecked="{Binding AlbumArtistVariousArtists}" VerticalAlignment="Center" Margin="14,0,0,0" />
                 </Grid>
             </Grid>
         </Border>
@@ -68,13 +68,13 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="Report only" Command="{Binding ReportOnlyCommand}" Padding="18,9" MinWidth="130" />
-                    <Button Content="Scan and embed" Command="{Binding ScanAndEmbedCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="10,0,0,0" />
+                    <Button Content="Проверить" Command="{Binding ReportOnlyCommand}" Padding="18,9" MinWidth="130" />
+                    <Button Content="Сканировать и записать" Command="{Binding ScanAndEmbedCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="10,0,0,0" />
                 </StackPanel>
 
                 <Grid Grid.Column="1"
                       Margin="28,0,0,0"
-                      MinWidth="240"
+                      MinWidth="130"
                       VerticalAlignment="Center"
                       Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <Grid.RowDefinitions>
@@ -107,13 +107,13 @@
         <Border Grid.Row="3" Style="{StaticResource InnerCardStyle}" Padding="1">
         <DataGrid ItemsSource="{Binding Results}" IsReadOnly="True" d:ItemsSource="{d:SampleData ItemCount=6}">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="50" />
-                <DataGridTextColumn Header="Filename" Binding="{Binding Filename}" Width="2*" />
-                <DataGridTextColumn Header="Artist" Binding="{Binding Artist}" Width="*" />
-                <DataGridTextColumn Header="Album artist" Binding="{Binding AlbumArtist}" Width="*" />
-                <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="*" />
-                <DataGridTextColumn Header="Album" Binding="{Binding Album}" Width="*" />
-                <DataGridTextColumn Header="Artwork" Binding="{Binding Artwork}" Width="*" />
+                <DataGridTextColumn Header="#" MinWidth="40" Binding="{Binding Number}" Width="50" />
+                <DataGridTextColumn Header="Имя файла" MinWidth="92" Binding="{Binding Filename}" Width="2*" />
+                <DataGridTextColumn Header="Исполнитель" MinWidth="120" Binding="{Binding Artist}" Width="*" />
+                <DataGridTextColumn Header="Исп. альбома" MinWidth="116" Binding="{Binding AlbumArtist}" Width="*" />
+                <DataGridTextColumn Header="Название" MinWidth="92" Binding="{Binding Title}" Width="*" />
+                <DataGridTextColumn Header="Альбом" MinWidth="92" Binding="{Binding Album}" Width="*" />
+                <DataGridTextColumn Header="Обложка" MinWidth="92" Binding="{Binding Artwork}" Width="*" />
             </DataGrid.Columns>
         </DataGrid>
         </Border>

@@ -1,0 +1,151 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Artwork.Win.Services;
+
+namespace Artwork.Win.Views;
+
+public partial class MotherlandView
+{
+    private CancellationTokenSource? _control;
+
+    private async Task ServeAsync()
+    {
+        if (!Environment.GetCommandLineArgs().Contains("--control")) return;
+        _control = new CancellationTokenSource();
+        try { await PlayerControl.ListenAsync(ExecuteAsync, _control.Token); }
+        catch (IOException) { if (IsLoaded) Model.Status = "Локальное управление недоступно"; }
+    }
+
+    private async Task<object> ExecuteAsync(string request)
+    {
+        if (!IsLoaded || DataContext == null) return new { error = "Player closed" };
+        var parts = request.Split(' ', 2);
+        var value = parts.Length > 1 ? parts[1] : "";
+        int.TryParse(value, out var number);
+        var vm = Model;
+        switch (parts[0])
+        {
+            case "status": break;
+            case "page" when number >= 1 && number <= vm.PageCount: await GoToPageAsync(number); break;
+            case "volume" when int.TryParse(value, out var level) && level >= 0 && level <= 100:
+                vm.Volume = level; await ApplyVolumeAsync(); break;
+            case "window" when value is "maximize" or "restore":
+                Window.GetWindow(this).WindowState = value == "maximize" ? WindowState.Maximized : WindowState.Normal;
+                break;
+            case "check-audio": return await ExportAsync(false);
+            case "search": if (value.Length > 0) await LoadThroughAsync(vm.Total); vm.Query = value; break;
+            case "close-preview" when Environment.GetCommandLineArgs().Contains("--preview"):
+                _ = Dispatcher.InvokeAsync(() => Window.GetWindow(this)?.Close(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                return new { closed = true };
+            case "tracks":
+                return vm.Rows.Select((t, i) => new { index = i + 1, t.Artist, t.Title, t.Available, t.Id })
+                    .Skip(Math.Max(0, number - 1)).Take(100).ToArray();
+            case "select" when number > 0 && number <= vm.Rows.Count:
+                vm.Selected = vm.Rows[number - 1]; break;
+            case "filter" when value is "all" or "new" or "favorites" or "unavailable" or "skipped":
+                if (value != "all") await LoadThroughAsync(vm.Total);
+                vm.Mode = Array.IndexOf(new[] { "new", "favorites", "unavailable", "skipped", "all" }, value); break;
+            case "sort" when value is "oldest" or "newest": await LoadThroughAsync(vm.Total); vm.NewestFirst = value == "newest"; break;
+            case "previous": case "next":
+                await vm.MoveCommand.ExecuteAsync(parts[0] == "previous" ? "back" : "next"); break;
+            case "favorite": case "skip": case "reset": await vm.DecideCommand.ExecuteAsync(parts[0]); break;
+            case "toggle" when vm.Selected != null: await Play(vm.Selected.Id); break;
+            case "pause": await Browser.ExecuteScriptAsync(PauseScript); break;
+            case "import": await ImportAsync(); break;
+            case "refresh": Browser.CoreWebView2?.Navigate(Url); break;
+            case "snapshot": return Snapshot();
+            case "layout" when value is "library" or "settings" or "youtube" or "dialog":
+                return LayoutPreview(value);
+            case "size" when value is "compact" or "normal":
+                var window = Window.GetWindow(this);
+                window.Width = value == "compact" ? 960 : 1280;
+                window.Height = value == "compact" ? 640 : 800;
+                break;
+            default: return new { error = "Unknown command or invalid argument" };
+        }
+
+        var vk = Browser?.CoreWebView2 == null ? null :
+            JsonSerializer.Deserialize<JsonElement?>(await Browser.ExecuteScriptAsync(StateScript));
+        return new
+        {
+            pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
+            selected = vm.Selected == null ? 0 : vm.Rows.IndexOf(vm.Selected) + 1,
+            track = vm.Selected?.Label, vm.Summary, vm.Status, vk
+        };
+    }
+
+    private static FrameworkElement PreviewDialog()
+    {
+        var dialog = new AppDialog("Записать обложки в файлы?", "Будут обновлены обложки в выбранных файлах.", true);
+        var body = (FrameworkElement)dialog.Content;
+        body.DataContext = dialog.DataContext;
+        dialog.Content = null;
+        dialog.Close();
+        body.Width = 430;
+        body.VerticalAlignment = VerticalAlignment.Center;
+        return body;
+    }
+
+    private object LayoutPreview(string page)
+    {
+        FrameworkElement view = page switch
+        {
+            "library" => new ScanView(),
+            "settings" => new SettingsView(),
+            "youtube" => new YouTubeView(),
+            _ => PreviewDialog()
+        };
+        var root = new System.Windows.Controls.Border
+        {
+            Child = view,
+            Background = Brushes.White,
+            Width = ActualWidth, Height = ActualHeight
+        };
+        root.Measure(new Size(root.Width, root.Height));
+        root.Arrange(new Rect(0, 0, root.Width, root.Height));
+        root.UpdateLayout();
+        return Render(root);
+    }
+
+    // Render WPF only. The native browser surface and account dialogs stay out of the image.
+    private object Snapshot()
+    {
+        if (SourceCode.IsVisible || Host.IsVisible) return new { error = "Private panel open" };
+        var root = (FrameworkElement)Window.GetWindow(this).Content;
+        return Render(root);
+    }
+
+    private static object Render(FrameworkElement root)
+    {
+        var bitmap = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(root);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var buffer = new MemoryStream();
+        encoder.Save(buffer);
+        return new { png = Convert.ToBase64String(buffer.ToArray()) };
+    }
+
+    private const string PauseScript = """
+        (() => {
+          if (location.hostname !== 'vk.ru' || location.pathname !== '/music/playlist/-34035188_71224328') return;
+          [...document.querySelectorAll('button,[role=button]')].find(e=>/^(Приостановить|Пауза|Pause)$/.test(e.innerText))?.click();
+        })()
+        """;
+
+    private const string StateScript = """
+        (() => {
+          if (location.hostname !== 'vk.ru' || location.pathname !== '/music/playlist/-34035188_71224328') return {library:false};
+          const rows = [...document.querySelectorAll('[aria-disabled]')].filter(e=>e.querySelector('a[href*="/audio"]'));
+          const player = [...document.querySelectorAll('button,[role=button]')].find(e=>/^(Приостановить|Воспроизвести|Пауза|Pause|Play)$/.test(e.innerText));
+          const active = rows.find(e=>e.parentElement.parentElement.querySelector(':scope > [role=button]')?.ariaLabel?.match(/пауза|приостановить|pause/i));
+          const media = navigator.mediaSession?.metadata;
+          return {library:true, rows:document.querySelectorAll('[aria-disabled]').length,
+            level:window.artworkVolume?.(), title:media?.title, artist:media?.artist, loaded:rows.length, playing:player ? /^(Приостановить|Пауза|Pause)$/.test(player.innerText) : null,
+            current:active?.querySelector('a[href*="/audio"]')?.pathname.match(/^\/audio(-?\d+_\d+)/)?.[1] || null};
+        })()
+        """;
+}

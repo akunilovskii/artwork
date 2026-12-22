@@ -13,7 +13,9 @@ public partial class MainWindowViewModel : ObservableObject
     private CancellationTokenSource? _notificationCancellation;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageName))]
     private object currentPage;
+    public string PageName => CurrentPage.GetType().Name;
 
     [ObservableProperty]
     private string notificationMessage = string.Empty;

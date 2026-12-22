@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -18,7 +18,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Resource Include="app.ico" />
     <EmbeddedResource Include="Services\Motherland.js" />
+    <EmbeddedResource Include="Services\PlayerPage.js" />
     <ProjectReference Include="..\Artwork.Core\Artwork.Core.csproj" />
   </ItemGroup>
 
