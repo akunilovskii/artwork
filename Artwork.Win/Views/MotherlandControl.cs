@@ -56,10 +56,11 @@ public partial class MotherlandView
                 _ = Dispatcher.InvokeAsync(() => Window.GetWindow(this)?.Close(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 return new { closed = true };
             case "tracks":
-                return vm.Rows.Select((t, i) => new { index = i + 1, t.Artist, t.Title, t.Available, t.Id })
+                return vm.Rows.Select((t, i) => new { index = i + 1, t.Artist, t.Title, t.Available, t.Id, saved = t.LocalPath != null })
                     .Skip(Math.Max(0, number - 1)).Take(100).ToArray();
             case "click" when number > 0 && number <= vm.Rows.Count:
                 if (Tracks.ItemContainerGenerator.ContainerFromItem(vm.Rows[number - 1]) is not ListBoxItem item ||
+                    VisualTreeHelper.GetChildrenCount(item) == 0 ||
                     VisualTreeHelper.GetChild(item, 0) is not Border { Child: ContentPresenter presenter } ||
                     Tracks.ItemTemplate.FindName("TrackAction", presenter) is not Button { IsEnabled: true } action)
                     return new { error = "Track is not visible or available" };
@@ -73,7 +74,7 @@ public partial class MotherlandView
             case "sort" when value is "oldest" or "newest": await LoadThroughAsync(vm.Total); vm.NewestFirst = value == "newest"; break;
             case "previous": case "next":
                 await vm.MoveCommand.ExecuteAsync(parts[0] == "previous" ? "back" : "next"); break;
-            case "favorite": case "skip": case "reset": await vm.DecideCommand.ExecuteAsync(parts[0]); break;
+            case "skip": case "reset": await vm.DecideCommand.ExecuteAsync(parts[0]); break;
             case "toggle" when vm.Selected != null: await Play(vm.Selected.Id); break;
             case "pause": await Browser.ExecuteScriptAsync(PauseScript); break;
             case "import": await ImportAsync(); break;
@@ -94,6 +95,7 @@ public partial class MotherlandView
         return new
         {
             appearance = shell.Look.ToString(), pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
+            cover = _coverWidth, saved = vm.Rows.Count(r => r.LocalPath != null),
             position = Timeline.Value, length = Timeline.Maximum, canSeek = Timeline.IsEnabled,
             shell.ActualWidth, shell.ActualHeight,
             visible = vm.VisibleRows.Count(), first = vm.VisibleRows.FirstOrDefault()?.Number,

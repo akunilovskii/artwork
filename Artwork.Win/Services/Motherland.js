@@ -1,6 +1,7 @@
 ((action, startOnly = false) => {
     if (location.hostname !== 'vk.ru' || location.pathname !== '/music/playlist/-34035188_71224328') return null;
     const rows = [];
+    if (!action) window.artworkCovers = new Map();
     const stats = document.querySelector('[data-testid=musicplayliststatistics-title]')?.parentElement?.innerText;
     const total = Number(stats?.replace(/\s/g, '').match(/\d+/)?.[0] ||
         document.body.innerText.match(/(?:Треки|Tracks)\s*(\d+)/i)?.[1] || 0);
@@ -16,6 +17,11 @@
         const Artist = field('Authors') || lines.slice(1, id && /^(\d+):(\d{2})$/.test(lines.at(-1)) ? -1 : undefined).join(' ').replace(/ , /g, ', ');
         if (!Title || !Artist) continue;
         const Available = row.ariaDisabled === 'false' && !!id;
+        if (!action) {
+            const image = group.querySelector('img');
+            const source = image?.currentSrc || image?.src;
+            if (source) window.artworkCovers.set(id || Artist + '\n' + Title, source);
+        }
         if (action && action === id && Available) {
             if (!play) return false;
             if (startOnly) {

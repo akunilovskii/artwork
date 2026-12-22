@@ -24,37 +24,39 @@ public static class AudioExport
         return (int)Math.Round((double)total / scale);
     }
 
-    private const string Folder = @"D:\Music\Various Artists\Motherland";
-
-    public static async Task<string> PrepareAsync(byte[] data, MotherlandTrack track, bool save)
+    internal static (int Number, string Path, bool Exists) Destination(string folder, MotherlandTrack track)
     {
-        if (track.Seconds <= 0 || Math.Abs(Duration(data) - track.Seconds) > 2)
-            throw new InvalidDataException("Длительность не совпала с записью VK.");
+        if (!Path.IsPathFullyQualified(folder) || !Directory.Exists(folder))
+            throw new InvalidDataException("Выбери доступную папку музыки в настройках.");
         var name = $"{track.Artist} - {track.Title}";
         foreach (var invalid in Path.GetInvalidFileNameChars()) name = name.Replace(invalid, '_');
         name = name.Trim().TrimEnd('.');
         var number = 1;
-        if (Directory.Exists(Folder))
+        foreach (var file in Directory.EnumerateFiles(folder, "*.mp3"))
         {
-            foreach (var file in Directory.EnumerateFiles(Folder, "*.mp3"))
-            {
-                if (file.EndsWith(" - " + name + ".mp3", StringComparison.OrdinalIgnoreCase))
-                    return "Уже сохранено: " + Path.GetFileName(file);
-                if (int.TryParse(Path.GetFileName(file).Split(' ')[0], out int n)) number = Math.Max(number, n + 1);
-            }
+            if (file.EndsWith(" - " + name + ".mp3", StringComparison.OrdinalIgnoreCase))
+                return (0, file, true);
+            if (int.TryParse(Path.GetFileName(file).Split(' ')[0], out int n)) number = Math.Max(number, n + 1);
         }
+        return (number, Path.Combine(folder, $"{number:00} - {name}.mp3"), false);
+    }
+
+    public static async Task<string> PrepareAsync(byte[] data, MotherlandTrack track, bool save, string folder)
+    {
+        if (track.Seconds <= 0 || Math.Abs(Duration(data) - track.Seconds) > 2)
+            throw new InvalidDataException("Длительность не совпала с записью VK.");
+        var (number, path, exists) = Destination(folder, track);
+        if (save && exists) return "Уже сохранено: " + Path.GetFileName(path);
         var encoded = await ConvertAsync(data, ["-f", "mp4"], [
             "-map", "0:a:0", "-map_metadata", "-1", "-c:a", "libmp3lame", "-b:a", "320k",
             "-metadata", "artist=" + track.Artist, "-metadata", "title=" + track.Title,
-            "-metadata", "album=Motherland", "-metadata", "album_artist=Various Artists",
+            "-metadata", "album=" + new DirectoryInfo(folder).Name, "-metadata", "album_artist=Various Artists",
             "-metadata", "track=" + number, "-id3v2_version", "3", "-f", "mp3", "pipe:1"]);
         var seconds = encoded.Length / 40000.0;
         if (Math.Abs(seconds - track.Seconds) > 2)
             throw new InvalidDataException("Запись неполная. Файл не сохранён.");
         await ConvertAsync(encoded, ["-f", "mp3"], ["-f", "null", "-"]);
         if (!save) return $"MP3 320 kbps, {seconds:F1} s, decoded successfully";
-        Directory.CreateDirectory(Folder);
-        var path = Path.Combine(Folder, $"{number:00} - {name}.mp3");
         await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         await output.WriteAsync(encoded);
         return "Сохранено: " + path;

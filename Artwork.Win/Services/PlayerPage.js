@@ -37,8 +37,39 @@
     const play = HTMLMediaElement.prototype.play;
     let audio;
     let level = 0.65;
+    let selection;
+    let lastArtwork;
+    let lastRecording;
+    function reportArtwork() {
+        if (!selection) return;
+        const { key, title, artist } = selection;
+        const metadata = navigator.mediaSession?.metadata;
+        const images = metadata?.title === title && metadata.artist === artist
+            ? Array.from(metadata.artwork || []) : [];
+        const width = image => parseInt(image.sizes, 10) || 0;
+        const sources = images.sort((a, b) => width(b) - width(a)).map(image => image.src);
+        sources.push(window.artworkCovers?.get(key));
+        const covers = [...new Set(sources.filter(value => value?.startsWith('https://')))];
+        const signature = JSON.stringify([key, covers]);
+        if (signature === lastArtwork) return;
+        lastArtwork = signature;
+        window.chrome.webview.postMessage({ key, covers });
+    }
+    window.artworkShowCover = track => {
+        selection = track;
+        reportArtwork();
+    };
     const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause', 'ended'];
     function reportPosition() {
+        const media = navigator.mediaSession?.metadata;
+        if (media?.title && !audio.paused && audio.currentTime > 0) {
+            const recording = JSON.stringify([media.title, media.artist]);
+            if (recording !== lastRecording) {
+                lastRecording = recording;
+                window.chrome.webview.postMessage({ playingTitle: media.title, artist: media.artist });
+            }
+        }
+        reportArtwork();
         const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
         window.chrome.webview.postMessage({ position: audio.currentTime, duration });
     }

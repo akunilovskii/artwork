@@ -45,15 +45,36 @@ public partial class MotherlandView
 
     private async void SaveAudio(object sender, RoutedEventArgs e)
     {
+        if (!SaveButton.IsEnabled) return;
         SaveButton.IsEnabled = false;
         var model = Model;
         model.Status = "Проверяем аудиофайл…";
-        try { model.Status = await ExportAsync(true); }
+        try
+        {
+            var key = model.Selected?.Key;
+            await model.MatchFilesAsync(true);
+            if (!IsLoaded || DataContext != model || model.Selected?.Key != key) return;
+            if (model.Selected?.LocalPath is { } path && File.Exists(path))
+            {
+                model.Notify("Уже в медиатеке: " + Path.GetFileName(path));
+                model.Status = "";
+                return;
+            }
+            var result = await ExportAsync(true);
+            if (result.StartsWith("Сохранено:", StringComparison.Ordinal))
+            {
+                model.Status = "";
+                model.Notify("MP3 сохранён в медиатеке");
+            }
+            else model.Status = result;
+        }
         finally { SaveButton.IsEnabled = true; }
     }
 
     private async Task<string> ExportAsync(bool save)
     {
+        var folder = Model.MusicFolder;
+        if (!Directory.Exists(folder)) return "Выбери доступную папку музыки в настройках.";
         var track = Model.Selected?.Track;
         if (track == null || !_sources.TryGetValue(track.Key, out var media))
             return "Включи трек и дождись загрузки. Полная запись пока недоступна.";
@@ -78,9 +99,9 @@ public partial class MotherlandView
             var data = await response.Content.ReadAsByteArrayAsync();
             if (data.Length != media.Length || AudioExport.Duration(data) != media.Seconds)
                 return "Получена неполная запись. Файл не сохранён.";
-            return await AudioExport.PrepareAsync(data, track, save);
+            return await AudioExport.PrepareAsync(data, track, save, folder);
         }
         catch (InvalidDataException ex) { return ex.Message; }
-        catch (Exception) { return "Не удалось сохранить запись. Проверь подключение, FFmpeg и диск D."; }
+        catch (Exception) { return "Не удалось сохранить запись. Проверь подключение, FFmpeg и папку музыки."; }
     }
 }

@@ -28,9 +28,10 @@ public partial class MainWindowViewModel : ObservableObject
         ScanViewModel scan,
         YouTubeViewModel youTube,
         SettingsViewModel settings,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        ISettingsStore store)
     {
-        _motherland = new MotherlandViewModel(dialogs);
+        _motherland = new MotherlandViewModel(dialogs, store);
         _scan = scan;
         _youTube = youTube;
         _settings = settings;

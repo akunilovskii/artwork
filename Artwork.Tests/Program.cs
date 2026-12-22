@@ -34,9 +34,11 @@ queue.Merge([first, second, blocked, first]);
 Check(queue.Filter(0).SequenceEqual([first, second]), "Preserve order and remove duplicates");
 Check(queue.Filter(2).Single() == blocked, "Keep unavailable tracks");
 queue.Current = second.Key;
-queue.Decisions[first.Key] = "favorite";
+queue.LocalFiles[first.Key] = "local.mp3";
 queue.Decisions[blocked.Key] = "skip";
 queue = JsonSerializer.Deserialize<MotherlandQueue>(JsonSerializer.Serialize(queue))!;
+Check(!queue.Filter(1).Any(), "Never persist a disk-derived favorite");
+queue.LocalFiles[first.Key] = "local.mp3";
 var enabled = blocked with { Available = true, Id = "3" };
 queue.Merge([enabled, second]);
 Check(queue.Current == second.Key && queue.Filter(0).Single() == second, "Resume after reimport");
@@ -64,11 +66,11 @@ if (args.Contains("--xray"))
 var regional = new MotherlandQueue();
 var collaboration = new MotherlandTrack("", "Song (demo)", "Artist, Guest", false);
 regional.Merge([collaboration]);
-regional.Decisions[collaboration.Key] = "favorite";
+regional.Decisions[collaboration.Key] = "skip";
 regional.Current = collaboration.Key;
 var published = new MotherlandTrack("-200_7", "Song demo", "Artist", true);
 regional.Merge([published]);
-Check(regional.Filter(1).Single() == published && regional.Current == published.Key, "Preserve selection across regional credits");
+Check(regional.Filter(3).Single() == published && regional.Current == published.Key, "Preserve selection across regional credits");
 var duplicate = new MotherlandTrack("-200_8", "Song demo", "Artist", true);
 regional.Merge([published, duplicate]);
 Check(regional.Tracks.Count == 2, "Preserve distinct versions in the same playlist");
@@ -82,3 +84,28 @@ Check(Artwork.Core.Services.AudioExport.Duration(header) == 149, "Read DASH inde
 "enca"u8.CopyTo(header.AsSpan(4));
 Check(Artwork.Core.Services.AudioExport.Duration(header) == 0, "Reject a protected audio entry");
 Check(Artwork.Core.Services.AudioExport.Duration(header.AsSpan(0, 24)) == 0, "Reject incomplete indexes");
+
+var song = new MotherlandTrack("test", "Всё остановится", "Lurmish", true, 190);
+Check(LocalMusicIndex.Matches(song, "03 - Lurmish - Все остановится.mp3", "", "", 190), "Recognize numbered Russian Indie filenames");
+Check(LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "LURMISH", "Всё остановится", 192), "Verify album tracks by artist and title tags");
+Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "Other", "Всё остановится", 190), "Reject a different artist");
+Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "Lurmish", "Всё остановится (live)", 190), "Keep live versions distinct");
+Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "Lurmish", "Всё остановится", 200), "Reject conflicting durations");
+if (args.Contains("--music"))
+{
+    var settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Artwork", "settings.json");
+    using var settings = JsonDocument.Parse(File.ReadAllText(settingsPath));
+    var folder = settings.RootElement.GetProperty("MusicFolder").GetString()!;
+    var library = LocalMusicIndex.Scan(folder);
+    var destination = AudioExport.Destination(folder, song with { Artist = "Test", Title = "Example" });
+    Check(Path.GetDirectoryName(destination.Path) == folder, "Use the folder from settings");
+    Console.WriteLine($"Preview: {destination.Path}");
+    var sampleFile = Directory.EnumerateFiles(folder, "*.mp3").FirstOrDefault();
+    if (sampleFile != null)
+    {
+        using var tags = TagLib.File.Create(sampleFile);
+        var artist = string.Join(", ", tags.Tag.Performers);
+        if (artist.Length > 0 && tags.Tag.Title is { Length: > 0 } title && artist != "Various Artists")
+            Check(library.Find(new MotherlandTrack("local", title, artist, true)) != null, "Match a tagged file in the configured folder");
+    }
+}

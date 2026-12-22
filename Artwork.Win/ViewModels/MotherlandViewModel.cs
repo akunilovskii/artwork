@@ -1,12 +1,13 @@
 using System.IO;
 using Artwork.Core.Models;
+using Artwork.Core.Services;
 using Artwork.Win.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Artwork.Win.ViewModels;
 
-public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice)
+public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice, string? LocalPath)
 {
     public string Id => Track.Id;
     public string Key => Track.Key;
@@ -14,8 +15,9 @@ public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice
     public string Artist => Track.Artist;
     public string Title => Track.Title;
     public bool Available => Track.Available;
-    public string Heart => Choice == "favorite" ? "♥" : "♡";
-    public string State => !Available ? "Недоступен" : Choice == "skip" ? "Пропущен" : Choice == "favorite" ? "В избранном" : "";
+    public string Heart => LocalPath != null ? "♥" : "♡";
+    public string SaveHint => LocalPath ?? "Сохранить MP3";
+    public string State => LocalPath != null ? "Сохранён" : !Available ? "Недоступен" : Choice == "skip" ? "Пропущен" : "";
 }
 
 public partial class MotherlandViewModel : ObservableObject
@@ -90,21 +92,56 @@ public partial class MotherlandViewModel : ObservableObject
         if (Selected != null && Play != null) await Play(Selected.Id);
     }
 
-    public void Favorite(PlayerRow row)
+    private Task<LocalMusicIndex>? _library;
+    private readonly SemaphoreSlim _lookup = new(1);
+    private int _revision;
+
+    public async Task MatchFilesAsync(bool rescan = false)
     {
         if (_queue == null) return;
-        if (row.Choice == "favorite") _queue.Decisions.Remove(row.Key);
-        else _queue.Decisions[row.Key] = "favorite";
-        Refresh();
-        Save();
+        var revision = ++_revision;
+        var folder = MusicFolder;
+        if (rescan || _library == null) _library = Task.Run(() => LocalMusicIndex.Scan(folder));
+        var tracks = _queue.Tracks.ToArray();
+        await _lookup.WaitAsync();
+        try
+        {
+            if (revision != _revision) return;
+            var index = await _library;
+            var matches = await Task.Run(() =>
+            {
+                var result = new Dictionary<string, string>();
+                foreach (var track in tracks)
+                    if (index.Find(track) is { } path) result[track.Key] = path;
+                return result;
+            });
+            if (revision != _revision) return;
+            if (matches.Count == _queue.LocalFiles.Count && matches.All(x => _queue.LocalFiles.GetValueOrDefault(x.Key) == x.Value)) return;
+            _queue.LocalFiles = matches;
+            var pageBefore = Page;
+            Refresh();
+            Page = Math.Min(pageBefore, PageCount);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status = "Не удалось проверить музыкальную папку.";
+            _library = null;
+        }
+        finally { _lookup.Release(); }
     }
+
+    public void Notify(string message) => _dialogs.Notify(message);
 
     public Func<int, Task>? LoadThrough { get; set; }
 
     public Func<string, Task>? Play { get; set; }
 
-    public MotherlandViewModel(IDialogService dialogs)
+    private readonly ISettingsStore _settings;
+    public string MusicFolder => _settings.Current.MusicFolder;
+
+    public MotherlandViewModel(IDialogService dialogs, ISettingsStore settings)
     {
+        _settings = settings;
         _dialogs = dialogs;
     }
 
@@ -151,6 +188,7 @@ public partial class MotherlandViewModel : ObservableObject
         // A rotating playlist must never retain stale entries from the community library.
         _queue.Tracks = batch;
         _queue.Total = Math.Max(batch.Count, source.Total);
+        _ = MatchFilesAsync();
         Refresh();
         Save();
         Status = restored > 0 ? $"Стали доступны ещё {restored}." : "";
@@ -175,7 +213,7 @@ public partial class MotherlandViewModel : ObservableObject
         var key = Mode is 0 or 4 ? _queue.Current : Selected?.Key;
         var tracks = _queue.Filter(Mode).Where(t => t.Label.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase));
         Rows = (NewestFirst ? tracks : tracks.Reverse())
-            .Select((t, i) => new PlayerRow(t, i + 1, _queue.Decisions.GetValueOrDefault(t.Key))).ToList();
+            .Select((t, i) => new PlayerRow(t, i + 1, _queue.Decisions.GetValueOrDefault(t.Key), _queue.LocalFiles.GetValueOrDefault(t.Key))).ToList();
         Selected = Rows.FirstOrDefault(t => t.Key == key) ?? Rows.FirstOrDefault();
         Page = Selected == null ? 1 : (Selected.Number - 1) / Size + 1;
         NotifyPage();

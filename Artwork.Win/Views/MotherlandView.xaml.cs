@@ -36,6 +36,8 @@ public partial class MotherlandView : UserControl
         var model = Model;
         Application.Current.Exit += OnExit;
         model.Open();
+        WatchMusic(model);
+        model.PropertyChanged += OnSelectionChanged;
         model.Play = Play;
         model.LoadThrough = LoadThroughAsync;
 
@@ -71,9 +73,70 @@ public partial class MotherlandView : UserControl
         }
     }
 
+    private FileSystemWatcher? _watcher;
+    private CancellationTokenSource? _fileChange;
+
+    private void WatchMusic(MotherlandViewModel model)
+    {
+        var folder = model.MusicFolder;
+        if (Directory.Exists(folder))
+        {
+            try
+            {
+                var watcher = new FileSystemWatcher(folder)
+                {
+                    IncludeSubdirectories = false,
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite
+                };
+                _watcher = watcher;
+                watcher.Created += MusicChanged;
+                watcher.Deleted += MusicChanged;
+                watcher.Renamed += MusicChanged;
+                watcher.Changed += MusicChanged;
+                watcher.Error += (_, _) => Dispatcher.InvokeAsync(RefreshLibrary);
+                watcher.EnableRaisingEvents = true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { model.Status = "Не удалось включить наблюдение за папкой."; }
+        }
+        _ = model.MatchFilesAsync(true);
+    }
+
+    private void MusicChanged(object sender, FileSystemEventArgs e)
+    {
+        static bool MusicFile(string path) => Path.GetExtension(path).ToLowerInvariant() is ".mp3" or ".m4a";
+        if (!MusicFile(e.FullPath) && !(e is RenamedEventArgs renamed && MusicFile(renamed.OldFullPath))) return;
+        Dispatcher.InvokeAsync(RefreshLibrary);
+    }
+
+    private async void RefreshLibrary()
+    {
+        if (!IsLoaded || DataContext is not MotherlandViewModel model) return;
+        _fileChange?.Cancel();
+        using var change = new CancellationTokenSource();
+        _fileChange = change;
+        try
+        {
+            await Task.Delay(450, change.Token);
+            await model.MatchFilesAsync(true);
+        }
+        catch (OperationCanceledException) { }
+        finally { if (_fileChange == change) _fileChange = null; }
+    }
+
     private void Heart(object sender, RoutedEventArgs e)
     {
-        if ((((Button)sender).DataContext as PlayerRow ?? Model.Selected) is { } row) Model.Favorite(row);
+        var row = ((Button)sender).DataContext as PlayerRow ?? Model.Selected;
+        if (row?.LocalPath != null)
+        {
+            Model.Notify("Уже в медиатеке: " + Path.GetFileName(row.LocalPath));
+            return;
+        }
+        if (row == null || row.Key != Model.Selected?.Key)
+        {
+            Model.Status = "Включи этот трек перед сохранением.";
+            return;
+        }
+        SaveAudio(sender, e);
     }
 
     private void ConnectionVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -176,7 +239,7 @@ public partial class MotherlandView : UserControl
             Browser.CoreWebView2.IsDocumentPlayingAudioChanged += (core, _) =>
             {
                 if (core is CoreWebView2 current && IsLoaded)
-                    PlayButton.Content = current.IsDocumentPlayingAudio ? "\uE769" : "\uE768";
+                    PlayButton.Tag = current.IsDocumentPlayingAudio ? "playing" : null;
             };
             Browser.CoreWebView2.NavigationStarting += (_, _) => UpdatePosition(0, 0);
             Browser.CoreWebView2.WebMessageReceived += async (source, message) =>
@@ -189,6 +252,23 @@ public partial class MotherlandView : UserControl
                 {
                     using var data = JsonDocument.Parse(json);
                     var root = data.RootElement;
+                    if (root.TryGetProperty("playingTitle", out var title) && title.ValueKind == JsonValueKind.String &&
+                        root.TryGetProperty("artist", out var artist) && artist.ValueKind == JsonValueKind.String)
+                    {
+                        var matches = model.Rows.Where(r => r.Title == title.GetString() && r.Artist == artist.GetString()).Take(2).ToList();
+                        if (matches.Count == 1 && matches[0].Key != model.Selected?.Key)
+                        {
+                            model.Selected = matches[0];
+                            _requested = matches[0].Track;
+                        }
+                        return;
+                    }
+                    if (root.TryGetProperty("covers", out var covers) && covers.ValueKind == JsonValueKind.Array &&
+                        root.TryGetProperty("key", out var key) && key.ValueKind == JsonValueKind.String)
+                    {
+                        await DisplayCoverAsync(key.GetString(), covers);
+                        return;
+                    }
                     if (root.TryGetProperty("position", out var time) && time.ValueKind == JsonValueKind.Number &&
                         root.TryGetProperty("duration", out var length) && length.ValueKind == JsonValueKind.Number)
                         UpdatePosition(time.GetDouble(), length.GetDouble());
@@ -230,6 +310,7 @@ public partial class MotherlandView : UserControl
     private void StopPlayer()
     {
         UpdatePosition(0, 0);
+        ResetCover();
         _sources.Clear();
         Host.Children.Clear();
         Browser?.Dispose();
@@ -250,6 +331,9 @@ public partial class MotherlandView : UserControl
         await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
         if (IsLoaded || !_active) return;
         _active = false;
+        _watcher?.Dispose();
+        _watcher = null;
+        _fileChange?.Cancel();
         _control?.Cancel();
         _control?.Dispose();
         _control = null;
@@ -258,6 +342,7 @@ public partial class MotherlandView : UserControl
         if (DataContext is MotherlandViewModel model)
         {
             model.Connection = "";
+            model.PropertyChanged -= OnSelectionChanged;
             model.Play = null;
             model.LoadThrough = null;
         }
@@ -301,6 +386,15 @@ public partial class MotherlandView : UserControl
     private bool _draggingTime;
 
     private static string FormatTime(double seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+
+    private void PreviewPosition(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (Timeline.Template.FindName("PART_Track", Timeline) is Track track)
+        {
+            var time = track.ValueFromPoint(e.GetPosition(track));
+            if (double.IsFinite(time)) Timeline.ToolTip = FormatTime(Math.Clamp(time, 0, Timeline.Maximum));
+        }
+    }
 
     private void UpdatePosition(double position, double duration)
     {
@@ -362,7 +456,12 @@ public partial class MotherlandView : UserControl
             if (!IsLoaded || json == "null") { model.Status = "Проверяем доступ к музыке VK. Для входа открой меню подключения."; return; }
             var batch = JsonSerializer.Deserialize<MotherlandBatch>(json);
             if (batch == null) model.Status = "Выбери сортировку по дате добавления.";
-            else { model.Import(batch); _pendingPage?.TrySetResult(true); }
+            else
+            {
+                model.Import(batch);
+                _pendingPage?.TrySetResult(true);
+                await RequestCoverAsync();
+            }
         }
         catch (Exception ex) { model.Status = ex.Message; }
     }

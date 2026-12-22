@@ -19,6 +19,7 @@ public sealed class MotherlandQueue
 {
     public List<MotherlandTrack> Tracks { get; set; } = [];
     public Dictionary<string, string> Decisions { get; set; } = [];
+    [JsonIgnore] public Dictionary<string, string> LocalFiles { get; set; } = [];
     public int Volume { get; set; } = 65;
     public int Total { get; set; }
     public string? Current { get; set; }
@@ -60,15 +61,20 @@ public sealed class MotherlandQueue
     public IEnumerable<MotherlandTrack> Filter(int mode) => Tracks.Where(t => mode switch
     {
         4 => true,
-        1 => Decisions.GetValueOrDefault(t.Key) == "favorite",
+        1 => LocalFiles.ContainsKey(t.Key),
         2 => !t.Available,
-        3 => Decisions.GetValueOrDefault(t.Key) == "skip",
-        _ => t.Available && !Decisions.ContainsKey(t.Key)
+        3 => !LocalFiles.ContainsKey(t.Key) && Decisions.GetValueOrDefault(t.Key) == "skip",
+        _ => t.Available && !LocalFiles.ContainsKey(t.Key) && Decisions.GetValueOrDefault(t.Key) != "skip"
     });
 
-    public static MotherlandQueue Load(string path) => File.Exists(path)
-        ? JsonSerializer.Deserialize<MotherlandQueue>(File.ReadAllText(path)) ?? throw new InvalidDataException()
-        : new();
+    public static MotherlandQueue Load(string path)
+    {
+        if (!File.Exists(path)) return new();
+        var queue = JsonSerializer.Deserialize<MotherlandQueue>(File.ReadAllText(path)) ?? throw new InvalidDataException();
+        foreach (var key in queue.Decisions.Where(x => x.Value == "favorite").Select(x => x.Key).ToArray())
+            queue.Decisions.Remove(key);
+        return queue;
+    }
 
     public void Save(string path)
     {
