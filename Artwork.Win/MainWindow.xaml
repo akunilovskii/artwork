@@ -158,7 +158,7 @@
                 <Button Content="VK и VLESS" Padding="10,6" Command="{Binding Motherland.ConnectionPanelCommand}"
                         ToolTip="Вход в VK и настройка подключения через Happ"/>
             </StackPanel>
-            <Button x:Name="SkinButton" Click="ChangeSkin" Padding="11,6" ToolTip="Переключить между студией и архивом"/>
+            <Button x:Name="SkinButton" Click="ChangeSkin" Padding="11,6"/>
             <Button x:Name="ThemeButton" Click="ChangeTheme" FontFamily="Segoe MDL2 Assets" Padding="9,8" Margin="5,0,12,0"/>
             <Button Style="{StaticResource WindowButton}" Click="Minimize" Content="&#xE921;" ToolTip="Свернуть" AutomationProperties.Name="Свернуть"/>
             <Button Click="ToggleWindow" AutomationProperties.Name="Размер окна">

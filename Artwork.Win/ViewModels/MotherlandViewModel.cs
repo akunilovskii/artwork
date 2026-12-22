@@ -58,8 +58,10 @@ public partial class MotherlandViewModel : ObservableObject
     }
     public int Loaded => _queue?.Tracks.Count ?? 0;
     public int Total => _queue?.Total ?? 0;
-    public int PageCount => Math.Max(1, ((Mode == 4 && Query.Length == 0 ? Math.Max(Total, Rows.Count) : Rows.Count) + Size - 1) / Size);
-    public string PageRange => Rows.Count == 0 ? "" : $"{(Page - 1) * Size + 1}–{Math.Min(Page * Size, Rows.Count)}";
+    private int ResultCount => Mode == 4 && Query.Length == 0 ? Math.Max(Total, Rows.Count) : Rows.Count;
+    public int PageCount => Math.Max(1, (ResultCount + Size - 1) / Size);
+    public string Summary => Rows.Count == 0 ? "" :
+        $"{(Page - 1) * Size + 1}–{Math.Min(Page * Size, Rows.Count)} из {ResultCount}";
     public string PageLabel => $"{Page} / {PageCount}";
     public IEnumerable<PlayerRow> VisibleRows => Rows.Skip((Page - 1) * Size).Take(Size);
     partial void OnPageChanged(int value) => NotifyPage();
@@ -73,11 +75,10 @@ public partial class MotherlandViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(VisibleRows));
         OnPropertyChanged(nameof(PageLabel));
-        OnPropertyChanged(nameof(PageRange));
+        OnPropertyChanged(nameof(Summary));
     }
     [ObservableProperty] private PlayerRow? selected;
     [ObservableProperty] private List<PlayerRow> rows = [];
-    [ObservableProperty] private string summary = "";
     [ObservableProperty] private string status = "Открываем VK…";
     [ObservableProperty] private string query = "";
     public string SortLabel => NewestFirst ? "↓  Порядок VK" : "↑  Обратный порядок";
@@ -177,7 +178,6 @@ public partial class MotherlandViewModel : ObservableObject
         Selected = Rows.FirstOrDefault(t => t.Key == key) ?? Rows.FirstOrDefault();
         Page = Selected == null ? 1 : (Selected.Number - 1) / Size + 1;
         NotifyPage();
-        Summary = $"Загружено {_queue.Tracks.Count} из {Total}  ·  Недоступно {_queue.Filter(2).Count()}";
     }
 
     [RelayCommand]

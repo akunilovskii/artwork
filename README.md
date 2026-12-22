@@ -12,7 +12,7 @@ Use the top bar to switch between **01 Студия** (single list with a right-
 
 ## Motherland / Лучшее
 
-The player opens [the curator’s playlist](https://vk.ru/music/playlist/-34035188_71224328). It uses the order VK publishes. Exact addition dates are unavailable. Studio shows 25 tracks per page. Archive shows 24 in two columns. The final page contains the remaining tracks. Filters, search, sort and refresh share a row when space allows. The embedded browser loads more when you move past the loaded range. Sorting in reverse, selecting a filter or pressing Enter in search can require the remaining rows. The page adapter depends on VK’s current layout.
+The player opens [the curator’s playlist](https://vk.ru/music/playlist/-34035188_71224328). It uses the order VK publishes. Exact addition dates are unavailable. Studio shows 25 tracks per page. Archive shows 24 in two columns. The final page contains the remaining tracks. The footer shows the visible range and total for the current list or filter, independent of how many rows VK has loaded. Filters, search, sort and refresh share a row when space allows. The embedded browser loads more when you move past the loaded range. Sorting in reverse, selecting a filter or pressing Enter in search can require the remaining rows. The page adapter depends on VK’s current layout.
 
 Double-click or press Enter on a row to play it. Use the arrows to replay earlier selections, the heart to toggle a local favorite, and **Пропустить** to mark a track and advance. The reset icon clears the mark. Reopening the player restores the selected track and volume. Native VK playback can advance independently of the selected row. An unavailable row stays visible. Use the refresh icon next to sort after changing servers.
 

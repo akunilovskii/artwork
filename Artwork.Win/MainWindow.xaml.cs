@@ -73,7 +73,8 @@ public partial class MainWindow : Window
         Look = look;
         look.Apply();
         _ = ((MainWindowViewModel)DataContext).Motherland.SetLayoutAsync(look.Archive);
-        SkinButton.Content = look.Archive ? "04   Архив" : "01   Студия";
+        SkinButton.Content = look.Archive ? "Скин · Архив" : "Скин · Студия";
+        SkinButton.ToolTip = look.Archive ? "Включить «Студию» с плеером справа" : "Включить «Архив» с двумя колонками";
         ThemeButton.Content = look.Dark ? "\uE706" : "\uE708";
         ThemeButton.ToolTip = look.Dark ? "Включить светлую тему" : "Включить тёмную тему";
         if (save) look.Save();
