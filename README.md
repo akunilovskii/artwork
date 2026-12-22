@@ -2,6 +2,10 @@
 
 Artwork is a WPF music toolkit for Windows. Scan & Artwork handles local MP3 tags and covers. YouTube Music matches local files to a selected playlist and requires configured Google credentials. Motherland runs independently of those features.
 
+## YouTube Music
+
+Use **Настройки** and **Войти в YouTube** to grant access with a Google desktop OAuth client. The optional `--youtube-login` launch argument starts this flow with the saved configuration. Artwork reserves the loopback callback before opening Google, uses a free port if the preferred one is occupied and waits up to five minutes. If Google rejects a saved refresh token, sign in again. Open **YouTube Music** to list playlists and review matches before adding tracks.
+
 ## Motherland / Лучшее
 
 The player opens [the curator’s playlist](https://vk.ru/music/playlist/-34035188_71224328). It uses the order VK publishes. Exact addition dates are unavailable. Each page holds 25 rows. The embedded browser loads more when you move past the loaded range. Sorting in reverse, selecting a filter or pressing Enter in search can require the remaining rows. The page adapter depends on VK’s current layout.

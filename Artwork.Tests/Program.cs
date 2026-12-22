@@ -1,10 +1,29 @@
 using Artwork.Core.Models;
+using Artwork.Core.Services;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 
 static void Check(bool condition, string description)
 {
     if (!condition) throw new InvalidOperationException(description);
     Console.WriteLine($"PASS {description}");
+}
+
+using (var busyPort = new TcpListener(IPAddress.Loopback, 0))
+{
+    busyPort.Start();
+    var preferred = $"http://{busyPort.LocalEndpoint}/";
+    using var listener = YouTubeAuthService.StartCallbackListener(preferred);
+    var actual = listener.Prefixes.Single();
+    Check(actual != preferred && new Uri(actual).IsLoopback, "Use a free loopback port when the OAuth port is occupied");
+    using var client = new HttpClient(new HttpClientHandler { UseProxy = false });
+    var response = client.GetAsync(actual + "?code=test");
+    var context = await listener.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(5));
+    var code = context.Request.QueryString["code"];
+    context.Response.Close();
+    using var result = await response;
+    Check(result.IsSuccessStatusCode && code == "test", "Receive the OAuth redirect on the selected port");
 }
 
 var queue = new MotherlandQueue();

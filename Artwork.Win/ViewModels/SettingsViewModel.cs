@@ -70,11 +70,15 @@ public partial class SettingsViewModel : ObservableObject
             var authentication = new YouTubeAuthService(_httpClientFactory.CreateClient(), temporarySettings);
             YouTubeRefreshToken = await authentication.AcquireRefreshTokenAsync();
             Save();
-            _dialogs.Notify("YouTube authorization succeeded and the refresh token was saved.");
+            _dialogs.Notify("Вход в YouTube выполнен. Можно открыть плейлисты.");
+        }
+        catch (OperationCanceledException)
+        {
+            _dialogs.ShowMessage("Вход в YouTube", "Время ожидания истекло. Нажми «Войти в YouTube» ещё раз.");
         }
         catch (Exception exception)
         {
-            _dialogs.ShowMessage("YouTube authorization", exception.Message);
+            _dialogs.ShowMessage("Вход в YouTube", exception.Message);
         }
         finally
         {

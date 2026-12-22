@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -15,13 +16,15 @@ public sealed class YouTubeAuthService(HttpClient httpClient, AppSettings settin
 {
     public async Task<string> AcquireRefreshTokenAsync(CancellationToken cancellationToken = default)
     {
+        using var listener = StartCallbackListener(settings.YouTubeRedirectUri);
+        var redirectUri = listener.Prefixes.Single();
         var state = Guid.NewGuid().ToString("N");
         var codeVerifier = CreateCodeVerifier();
         var codeChallenge = Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(codeVerifier)));
         var scope = string.Join(" ", settings.YouTubeScopes);
         var authorizeUrl = "https://accounts.google.com/o/oauth2/v2/auth" +
                            $"?client_id={Uri.EscapeDataString(settings.YouTubeClientId)}" +
-                           $"&redirect_uri={Uri.EscapeDataString(settings.YouTubeRedirectUri)}" +
+                           $"&redirect_uri={Uri.EscapeDataString(redirectUri)}" +
                            "&response_type=code" +
                            $"&scope={Uri.EscapeDataString(scope)}" +
                            "&access_type=offline&prompt=consent&include_granted_scopes=true" +
@@ -29,12 +32,8 @@ public sealed class YouTubeAuthService(HttpClient httpClient, AppSettings settin
                            $"&code_challenge={Uri.EscapeDataString(codeChallenge)}" +
                            "&code_challenge_method=S256";
 
-        var callbackTask = WaitForAuthCallbackAsync(
-            settings.YouTubeRedirectUri,
-            TimeSpan.FromMinutes(5),
-            cancellationToken);
         OpenBrowser(authorizeUrl);
-        var callback = await callbackTask;
+        var callback = await WaitForAuthCallbackAsync(listener, TimeSpan.FromMinutes(5), cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(callback.Error))
         {
@@ -60,7 +59,7 @@ public sealed class YouTubeAuthService(HttpClient httpClient, AppSettings settin
                 ["code"] = callback.Code,
                 ["code_verifier"] = codeVerifier,
                 ["grant_type"] = "authorization_code",
-                ["redirect_uri"] = settings.YouTubeRedirectUri
+                ["redirect_uri"] = redirectUri
             }),
             cancellationToken);
 
@@ -81,10 +80,7 @@ public sealed class YouTubeAuthService(HttpClient httpClient, AppSettings settin
         return tokenElement.GetString()!;
     }
 
-    private static async Task<AuthCallback> WaitForAuthCallbackAsync(
-        string redirectUri,
-        TimeSpan timeout,
-        CancellationToken cancellationToken)
+    internal static HttpListener StartCallbackListener(string redirectUri)
     {
         var uri = new Uri(redirectUri);
         if (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
@@ -94,10 +90,39 @@ public sealed class YouTubeAuthService(HttpClient httpClient, AppSettings settin
             throw new InvalidOperationException("The YouTube redirect URI must use an HTTP loopback address such as http://127.0.0.1:54321/.");
         }
 
-        var prefix = $"http://{uri.Host}:{uri.Port}{uri.AbsolutePath.TrimEnd('/')}/";
-        using var listener = new HttpListener();
-        listener.Prefixes.Add(prefix);
-        listener.Start();
+        // Reserve the callback before opening Google. Another app may own the preferred port.
+        for (int attempt = 0; ; attempt++)
+        {
+            var port = uri.Port;
+            if (attempt > 0)
+            {
+                using var probe = new TcpListener(address, 0);
+                probe.Start();
+                port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            }
+
+            var listener = new HttpListener();
+            try
+            {
+                listener.Prefixes.Add($"http://{uri.Host}:{port}{uri.AbsolutePath.TrimEnd('/')}/");
+                listener.Start();
+                return listener;
+            }
+            catch (HttpListenerException ex) when (attempt < 4 && ex.NativeErrorCode is 32 or 183 or 10048 or 5)
+            {
+                listener.Close();
+            }
+            catch
+            {
+                listener.Close();
+                throw;
+            }
+        }
+    }
+
+    private static async Task<AuthCallback> WaitForAuthCallbackAsync(
+        HttpListener listener, TimeSpan timeout, CancellationToken cancellationToken)
+    {
 
         using var timeoutCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCancellation.CancelAfter(timeout);
@@ -108,7 +133,7 @@ public sealed class YouTubeAuthService(HttpClient httpClient, AppSettings settin
             request.QueryString["state"] ?? string.Empty,
             request.QueryString["error"] ?? string.Empty);
 
-        const string responseHtml = "<html><body><h2>Authorization complete</h2><p>You can close this window and return to Artwork.</p></body></html>";
+        const string responseHtml = "<html><body><h2>Return to Artwork</h2><p>Check the sign-in result in Artwork. You can close this tab.</p></body></html>";
         var buffer = Encoding.UTF8.GetBytes(responseHtml);
         context.Response.ContentLength64 = buffer.Length;
         context.Response.ContentType = "text/html; charset=utf-8";

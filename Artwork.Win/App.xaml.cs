@@ -46,11 +46,16 @@ public partial class App : Application
         _services = registrations.BuildServiceProvider();
         var mainWindow = _services.GetRequiredService<MainWindow>();
         MainWindow = mainWindow;
-        if (e.Args.Contains("--motherland"))
+        var signIn = e.Args.Contains("--youtube-login");
+        if (signIn)
+            _services.GetRequiredService<MainWindowViewModel>().ShowSettingsCommand.Execute(null);
+        else if (e.Args.Contains("--motherland"))
             _services.GetRequiredService<MainWindowViewModel>().ShowMotherlandCommand.Execute(null);
         else
             _services.GetRequiredService<ScanViewModel>().Initialize();
         mainWindow.Show();
+        if (signIn)
+            _services.GetRequiredService<SettingsViewModel>().AuthorizeYouTubeCommand.Execute(null);
     }
 
     protected override void OnExit(ExitEventArgs e)

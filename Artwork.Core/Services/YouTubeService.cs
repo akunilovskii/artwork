@@ -408,7 +408,10 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            throw new InvalidOperationException($"YouTube access-token refresh failed: {ReadApiError(content, response.ReasonPhrase)}");
+            var error = ReadApiError(content, response.ReasonPhrase);
+            if (error == "invalid_grant")
+                throw new InvalidOperationException("Google отклонил сохранённый вход. Открой «Настройки» и нажми «Войти в YouTube».");
+            throw new InvalidOperationException($"YouTube access-token refresh failed: {error}");
         }
 
         using var document = JsonDocument.Parse(content);
