@@ -56,31 +56,16 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
             resources[key] = brush;
         }
 
-        Brush("AppCanvasBrush", Archive ? "#F3F1E9" : "#EAE8E2", Archive ? "#101217" : "#141414");
-        Brush("SurfaceBrush", Archive ? "#FBFAF5" : "#FAF9F5", Archive ? "#191C23" : "#222221");
-        Brush("SubtleSurfaceBrush", "#F4F3EE", "#25272C");
-        Brush("BorderBrush", "#D8D6CF", "#3C3E43");
-        Brush("Ink", "#1B1B1D", "#F6F5F0");
-        Brush("SecondaryTextBrush", "#595959", "#BCBEC5");
-        Brush("Hover", "#E3E2DE", "#303238");
-        Brush("PrimaryBrush", Archive ? "#224CC7" : "#222428", Archive ? "#3259D0" : "#AB5700");
-        Brush("Accent", Archive ? "#204CCC" : "#CE2921", Archive ? "#89ABFF" : "#FFB757");
-        Brush("Highlight", Archive ? "#E2EBFF" : "#E2E6EC", Archive ? "#223457" : "#48351F");
-        void Gradient(string key, string top, string bottom)
-        {
-            var brush = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(top),
-                (Color)ColorConverter.ConvertFromString(bottom), 90);
-            brush.Freeze();
-            resources[key] = brush;
-        }
-
-        Gradient("Glass", Dark ? "#F23B414F" : "#FAFFFFFF", Dark ? "#EB1C202A" : "#CFE3E8F0");
-        Brush("GlassRim", "#FFFFFFFF", "#577C8DA9");
-        Brush("KeyFace", "#EFFFFFFF", "#21E4ECFF");
-        Brush("KeyEdge", "#240F2549", "#33FFFFFF");
-        Brush("KeyHover", "#FFDDE8FF", "#455678");
-        Brush("KeyDown", "#C3D6FA", "#293D61");
-        Gradient("ActivePage", Archive ? "#4B7AFF" : "#53607C", Archive ? "#1C46D3" : "#1D2332");
+        Brush("AppCanvasBrush", "#F2F4F8", "#101216");
+        Brush("SurfaceBrush", "#FFFFFF", "#1B1E25");
+        Brush("SubtleSurfaceBrush", "#F9FAFC", "#20242D");
+        Brush("BorderBrush", "#D7DDE7", "#363C48");
+        Brush("Ink", "#171D2B", "#F1F4FB");
+        Brush("SecondaryTextBrush", "#555F73", "#B6BFD1");
+        Brush("Hover", "#E7EDFA", "#2B3343");
+        Brush("PrimaryBrush", "#3255D9", "#385BD8");
+        Brush("Accent", "#274EC6", "#95ACFF");
+        Brush("Highlight", "#DFE8FF", "#253761");
         Brush("Connected", "#166B49", "#7BD7AC");
         resources["DetailsRow"] = Archive ? 0 : 1;
         resources["DetailsMargin"] = Archive ? new Thickness(76, 0, 18, 0) : new Thickness(8, 18, 8, 0);
@@ -110,19 +95,19 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["PlayerInk"] = Archive ? resources["Ink"] : Brushes.WhiteSmoke;
         resources["PlayerMuted"] = Archive ? resources["SecondaryTextBrush"] : Brushes.Silver;
         resources["PlayerAccent"] = Archive ? resources["Accent"] : Brushes.WhiteSmoke;
-        resources["PlayBrush"] = Archive ? resources["PrimaryBrush"] : Brushes.White;
-        resources["PlayIcon"] = Archive ? Brushes.White : Brushes.Black;
-        resources["PlayerHover"] = new SolidColorBrush(Archive && !Dark ? Color.FromArgb(30, 15, 25, 55) : Color.FromArgb(46, 255, 255, 255));
+        resources["PlayBrush"] = resources["PrimaryBrush"];
+        resources["PlayIcon"] = Brushes.White;
+        resources["PlayerHover"] = new SolidColorBrush(Archive && !Dark ? Color.FromArgb(30, 15, 25, 55) : Color.FromArgb(24, 255, 255, 255));
         resources["PlayerTitleSize"] = Archive ? 16d : 20d;
         resources["DetailColumn"] = Archive ? 2 : 3;
         resources["ArtistWidth"] = Archive ? new GridLength(0) : new GridLength(4, GridUnitType.Star);
         resources["ArtistMargin"] = Archive ? new Thickness(0, 19, 0, 0) : new Thickness();
         resources["TitleMargin"] = Archive ? new Thickness(0, 0, 10, 19) : new Thickness(0, 0, 10, 0);
-        resources["ButtonRadius"] = new CornerRadius(Archive ? 1 : 5);
+        resources["ButtonRadius"] = new CornerRadius(7);
         resources["StudioVisibility"] = Archive ? Visibility.Collapsed : Visibility.Visible;
         resources["TrackColumns"] = Archive ? 2 : 1;
         resources["TrackMargin"] = Archive ? new Thickness() : new Thickness(0, 0, 0, 3);
         resources["TrackHeight"] = Archive ? 48d : 39d;
-        resources["TrackBorder"] = Archive ? new Thickness(1) : new Thickness(2, 0, 0, 1);
+        resources["TrackBorder"] = new Thickness(0, 0, 0, 1);
     }
 }

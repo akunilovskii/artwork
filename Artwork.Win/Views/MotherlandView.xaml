@@ -1,6 +1,7 @@
 <UserControl x:Class="Artwork.Win.Views.MotherlandView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="clr-namespace:Artwork.Win.Views"
     Loaded="Open" Unloaded="Close">
     <Grid>
         <DockPanel>
@@ -44,8 +45,8 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="40">
-                                        <Border Name="HoverMask" CornerRadius="40" Padding="{TemplateBinding Padding}">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ButtonRadius}">
+                                        <Border Name="HoverMask" RenderTransformOrigin=".5,.5" CornerRadius="{DynamicResource ButtonRadius}" Padding="{TemplateBinding Padding}">
                                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                         </Border>
                                     </Border>
@@ -56,7 +57,12 @@
                                         <Trigger Property="IsKeyboardFocused" Value="True">
                                             <Setter TargetName="HoverMask" Property="Background" Value="{DynamicResource PlayerHover}"/>
                                         </Trigger>
-                                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".65"/></Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="HoverMask" Property="Opacity" Value=".65"/>
+                                            <Setter TargetName="HoverMask" Property="RenderTransform">
+                                                <Setter.Value><ScaleTransform ScaleX=".92" ScaleY=".92"/></Setter.Value>
+                                            </Setter>
+                                        </Trigger>
                                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -178,7 +184,7 @@
                         </StackPanel>
                         <Button Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}"
                                 HorizontalAlignment="{DynamicResource ToolsAlignment}" Margin="{DynamicResource ActionMargin}"
-                                Padding="12,10" Command="{Binding DecideCommand}" CommandParameter="{Binding Selected.SkipAction}"
+                                Padding="11,9" Background="{DynamicResource PlayerHover}" Command="{Binding DecideCommand}" CommandParameter="{Binding Selected.SkipAction}"
                                 IsEnabled="{Binding Selected.CanReject, FallbackValue=False}" ToolTipService.ShowOnDisabled="True" ToolTip="{Binding Selected.SkipHint}" AutomationProperties.Name="{Binding Selected.SkipLabel}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Width="16" Height="15" Stretch="Uniform" Stroke="{DynamicResource PlayerMuted}"
@@ -209,7 +215,7 @@
                     <RowDefinition/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <TextBlock Text="Motherland / Лучшее" FontSize="23" FontWeight="Bold"/>
+                <TextBlock Text="Motherland / Лучшее" FontSize="23" FontWeight="SemiBold"/>
                 <DockPanel Grid.Row="1" SizeChanged="ArrangeToolbar" Margin="0,12,0,12">
                     <StackPanel x:Name="Filters" Orientation="Horizontal">
                         <Button Content="Все" Click="Filter" Tag="4" Margin="0,0,6,0">
@@ -280,7 +286,7 @@
                     </StackPanel>
                     <Grid x:Name="SearchTools">
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBox x:Name="SearchBox" KeyDown="SearchAll" ToolTip="Enter для поиска по всему плейлисту" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="12,5" BorderBrush="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
+                        <TextBox x:Name="SearchBox" KeyDown="SearchAll" ToolTip="Enter для поиска по всему плейлисту" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="12,5" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
                         <TextBlock Text="Поиск по трекам и исполнителям" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False">
                             <TextBlock.Style><Style TargetType="TextBlock">
                                 <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
@@ -298,7 +304,7 @@
                          SelectionChanged="Reveal" BorderThickness="0" AlternationCount="200000"
                          Background="Transparent" Foreground="{DynamicResource Ink}" ScrollViewer.CanContentScroll="False" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate><UniformGrid Columns="{DynamicResource TrackColumns}"/></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><views:PlaylistPanel Columns="{DynamicResource TrackColumns}"/></ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
                     <ListBox.InputBindings><KeyBinding Key="Enter" Command="{Binding ToggleCommand}"/></ListBox.InputBindings>
                     <ListBox.ItemContainerStyle>
@@ -306,7 +312,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Line" Margin="{DynamicResource TrackMargin}" Background="{DynamicResource SurfaceBrush}" BorderThickness="{DynamicResource TrackBorder}" BorderBrush="{DynamicResource BorderBrush}">
+                                        <Border x:Name="Line" CornerRadius="6" Margin="{DynamicResource TrackMargin}" Background="{DynamicResource SurfaceBrush}" BorderThickness="{DynamicResource TrackBorder}" BorderBrush="{DynamicResource BorderBrush}">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>
@@ -334,24 +340,10 @@
                                     </Button.Template>
                                     <Grid TextElement.Foreground="{DynamicResource Ink}">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="42"/><ColumnDefinition Width="34"/><ColumnDefinition Width="5*"/>
+                                            <ColumnDefinition Width="46"/><ColumnDefinition Width="0"/><ColumnDefinition Width="5*"/>
                                             <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="99"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" FontFamily="Consolas"/>
-                                        <Grid Grid.Column="1" Width="{DynamicResource DiscSize}" Height="{DynamicResource DiscSize}" HorizontalAlignment="Left">
-                                            <Ellipse Stroke="#ABB1BA" StrokeThickness="0.6">
-                                                <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Offset="0" Color="#A0A5B0"/>
-                                                    <GradientStop Offset=".25" Color="#FAFAFD"/>
-                                                    <GradientStop Offset=".45" Color="#DDE3EB"/>
-                                                    <GradientStop Offset=".67" Color="#B8BDCA"/>
-                                                    <GradientStop Offset=".84" Color="#FCFCFF"/>
-                                                    <GradientStop Offset="1" Color="#A1ABB8"/>
-                                                </LinearGradientBrush></Ellipse.Fill>
-                                            </Ellipse>
-                                            <Ellipse Width="9" Height="9" Stroke="#949BA9" Fill="White"/>
-                                            <Ellipse Width="5" Height="5" Fill="#353942"/>
-                                        </Grid>
+                                        <TextBlock Text="{Binding Number, StringFormat=00}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Typography.NumeralAlignment="Tabular"/>
                                         <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="{DynamicResource DetailColumn}" Margin="{DynamicResource ArtistMargin}" FontSize="13" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Artist}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="4" Text="{Binding State}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
@@ -370,10 +362,7 @@
                 </TextBlock>
                 <StackPanel Grid.Row="3" Margin="0,11,0,7">
                     <Grid x:Name="PageStrip" HorizontalAlignment="Center">
-                        <Border CornerRadius="20" Background="{DynamicResource Glass}" BorderThickness="1" BorderBrush="{DynamicResource GlassRim}">
-                            <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Color="#132240" Opacity=".19"/></Border.Effect>
-                        </Border>
-                        <StackPanel Orientation="Horizontal" Margin="6,7">
+                        <StackPanel Orientation="Horizontal" Margin="6,2">
                             <Button Style="{StaticResource PageKey}" Click="ChangePage" Tag="previous" ToolTip="Предыдущая страница"
                                     AutomationProperties.Name="Предыдущая страница" IsEnabled="{Binding HasPrevious}">
                                 <Path Data="M7,0 L1,6 L7,12" Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>

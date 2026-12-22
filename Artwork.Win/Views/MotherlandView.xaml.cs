@@ -161,11 +161,10 @@ public partial class MotherlandView : UserControl
         bool archive = model.Size == MotherlandViewModel.ArchiveSize;
         int rows = archive ? model.Size / 2 : model.Size;
         double pitch = (list.ActualHeight - 5) / rows;
-        double gap = archive || pitch < 31 ? 0 : 3;
-        double height = archive ? Math.Clamp(Math.Floor(pitch) - 2, 37, 48) : Math.Max(18, pitch - gap - 1);
+        double gap = pitch < 31 ? 0 : 3;
+        double height = archive ? Math.Clamp(Math.Floor(pitch) - gap - 1, 37, 50) : Math.Max(18, pitch - gap - 1);
         list.Resources["TrackHeight"] = height;
         list.Resources["TrackMargin"] = new Thickness(0, 0, 0, gap);
-        list.Resources["DiscSize"] = Math.Clamp(height - 4, 14, 26);
     }
 
     private void Reload(object sender, RoutedEventArgs e)
