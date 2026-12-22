@@ -20,6 +20,12 @@ public sealed record PlayerRow(MotherlandTrack Track, int Number, string? Choice
 
 public partial class MotherlandViewModel : ObservableObject
 {
+    [ObservableProperty] private string connection = "";
+    public Action? ToggleConnection { get; set; }
+
+    [RelayCommand]
+    private void ConnectionPanel() => ToggleConnection?.Invoke();
+
     public bool OpenConnection { get; set; }
 
     private static readonly string PathName = Path.Combine(
@@ -30,11 +36,30 @@ public partial class MotherlandViewModel : ObservableObject
     [ObservableProperty] private bool newestFirst = true;
     [ObservableProperty] private int page = 1;
     [ObservableProperty] private int volume = 65;
-    public const int Size = 25;
-    public int ResumeCount => Math.Max(25, (_queue?.Tracks.FindIndex(t => t.Key == _queue.Current) ?? -1) + 1);
+    public int Size { get; private set; } = 25;
+    public int ResumeCount => ((_queue?.Tracks.FindIndex(t => t.Key == _queue.Current) ?? -1) / Size + 1) * Size;
+
+    public async Task SetLayoutAsync(bool archive)
+    {
+        int size = archive ? 24 : 25;
+        if (Size == size) return;
+        int start = (Page - 1) * Size;
+        int index = (Selected?.Number ?? 0) - 1;
+        int anchor = index >= start && index < start + Size ? index : start;
+        Size = size;
+        int page = anchor / size + 1;
+        Page = page;
+        NotifyPage();
+        if (Mode == 4 && Query.Length == 0 && Loaded < Math.Min(page * size, Total) && LoadThrough != null)
+        {
+            await LoadThrough(Math.Min(page * size, Total));
+            if (Size == size && Mode == 4 && Query.Length == 0 && anchor < Rows.Count) Page = page;
+        }
+    }
     public int Loaded => _queue?.Tracks.Count ?? 0;
     public int Total => _queue?.Total ?? 0;
     public int PageCount => Math.Max(1, ((Mode == 4 && Query.Length == 0 ? Math.Max(Total, Rows.Count) : Rows.Count) + Size - 1) / Size);
+    public string PageRange => Rows.Count == 0 ? "" : $"{(Page - 1) * Size + 1}–{Math.Min(Page * Size, Rows.Count)}";
     public string PageLabel => $"{Page} / {PageCount}";
     public IEnumerable<PlayerRow> VisibleRows => Rows.Skip((Page - 1) * Size).Take(Size);
     partial void OnPageChanged(int value) => NotifyPage();
@@ -48,6 +73,7 @@ public partial class MotherlandViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(VisibleRows));
         OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(PageRange));
     }
     [ObservableProperty] private PlayerRow? selected;
     [ObservableProperty] private List<PlayerRow> rows = [];

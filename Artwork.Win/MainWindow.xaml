@@ -69,10 +69,10 @@
             <RowDefinition/>
         </Grid.RowDefinitions>
         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"/>
-        <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+        <StackPanel HorizontalAlignment="Left" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
             <Image Width="32" Height="32" x:Name="Mark" RenderOptions.BitmapScalingMode="HighQuality"/>
-            <TextBlock Text="Artwork" Margin="9,0,21,0" VerticalAlignment="Center" FontWeight="Bold" FontSize="19"/>
-                <Button Command="{Binding ShowMotherlandCommand}">
+            <TextBlock Visibility="{DynamicResource WideHeader}" Text="Artwork" Margin="9,0,21,0" VerticalAlignment="Center" FontWeight="Bold" FontSize="19"/>
+            <Button Command="{Binding ShowMotherlandCommand}">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Style.Triggers>
@@ -106,7 +106,7 @@
                     <TextBlock Text="Медиатека"/>
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowYouTubeCommand}">
+            <Button ToolTip="YouTube Music" Command="{Binding ShowYouTubeCommand}">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Style.Triggers>
@@ -120,7 +120,7 @@
                 </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE768;" FontSize="17" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBlock Text="YouTube Music"/>
+                    <TextBlock Text="YouTube Music" Visibility="{DynamicResource WideHeader}"/>
                 </StackPanel>
             </Button>
             <Button Command="{Binding ShowSettingsCommand}">
@@ -142,6 +142,22 @@
             </Button>
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
+            <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PageName}" Value="MotherlandViewModel">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="{Binding Motherland.Connection}" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource Connected}" Margin="0,0,9,0"/>
+                <Button Content="VK и VLESS" Padding="10,6" Command="{Binding Motherland.ConnectionPanelCommand}"
+                        ToolTip="Вход в VK и настройка подключения через Happ"/>
+            </StackPanel>
             <Button x:Name="SkinButton" Click="ChangeSkin" Padding="11,6" ToolTip="Переключить между студией и архивом"/>
             <Button x:Name="ThemeButton" Click="ChangeTheme" FontFamily="Segoe MDL2 Assets" Padding="9,8" Margin="5,0,12,0"/>
             <Button Style="{StaticResource WindowButton}" Click="Minimize" Content="&#xE921;" ToolTip="Свернуть" AutomationProperties.Name="Свернуть"/>
@@ -164,15 +180,52 @@
         <Grid Grid.Row="1">
             <ContentPresenter Content="{Binding CurrentPage}"/>
 
-            <Border HorizontalAlignment="Right"
-                    VerticalAlignment="Bottom"
-                    MaxWidth="480"
-                    Margin="24"
-                    Padding="0,12"
-                    CornerRadius="8"
-                    Background="#2B2B2B"
-                    Visibility="{Binding IsNotificationVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock Text="{Binding NotificationMessage}" Foreground="White" TextWrapping="Wrap" />
+            <Border HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                    Padding="17,13" MaxWidth="460" CornerRadius="14" BorderThickness="1"
+                    BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource SurfaceBrush}"
+                    IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="24" ShadowDepth="5" Opacity="0.18" Direction="270"/>
+                </Border.Effect>
+                <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Opacity" Value="0"/>
+                        <Setter Property="Margin" Value="0,0,0,32"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PageName}" Value="MotherlandViewModel">
+                                <Setter Property="Margin" Value="0,0,0,96"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsNotificationVisible}" Value="True">
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                             From="10" To="0" Duration="0:0:0.2" DecelerationRatio="1"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                                <DataTrigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.ExitActions>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <Grid Width="21" Height="21" Margin="0,0,11,0" VerticalAlignment="Center">
+                        <Ellipse Fill="#128451"/>
+                        <Path Data="M5.5,10.5 L9,14 L15.5,7" Stroke="White" StrokeThickness="2"
+                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Grid>
+                    <TextBlock Text="{Binding NotificationMessage}" Foreground="{DynamicResource Ink}"
+                               VerticalAlignment="Center" TextAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </DockPanel>
             </Border>
         </Grid>
     </Grid>

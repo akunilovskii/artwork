@@ -125,7 +125,7 @@ public partial class YouTubeViewModel : ObservableObject
             {
                 var added = results.Count(item => item.Outcome == YouTubePlaylistAddOutcome.Added);
                 var alreadyPresent = results.Count(item => item.Outcome == YouTubePlaylistAddOutcome.AlreadyPresent);
-                _dialogs.Notify($"YouTube Music updated. Added: {added}. Already present: {alreadyPresent}.");
+                _dialogs.Notify($"YouTube Music обновлён. Добавлено {added}, уже в плейлисте {alreadyPresent}.");
             }
             else
             {

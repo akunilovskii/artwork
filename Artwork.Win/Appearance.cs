@@ -63,9 +63,9 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         Brush("Ink", "#1B1B1D", "#F6F5F0");
         Brush("SecondaryTextBrush", "#595959", "#BCBEC5");
         Brush("Hover", "#E3E2DE", "#303238");
-        Brush("PrimaryBrush", Archive ? "#224CC7" : "#A75500", Archive ? "#3259D0" : "#AB5700");
-        Brush("Accent", Archive ? "#204CCC" : "#985000", Archive ? "#89ABFF" : "#FFB757");
-        Brush("Highlight", Archive ? "#E2EBFF" : "#FFF0D6", Archive ? "#223457" : "#48351F");
+        Brush("PrimaryBrush", Archive ? "#224CC7" : "#222428", Archive ? "#3259D0" : "#AB5700");
+        Brush("Accent", Archive ? "#204CCC" : "#CE2921", Archive ? "#89ABFF" : "#FFB757");
+        Brush("Highlight", Archive ? "#E2EBFF" : "#E2E6EC", Archive ? "#223457" : "#48351F");
         Brush("Connected", "#166B49", "#7BD7AC");
         resources["DetailsRow"] = Archive ? 0 : 1;
         resources["DetailsAlignment"] = Archive ? TextAlignment.Left : TextAlignment.Center;
@@ -81,7 +81,8 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["PlayerBackground"] = Archive ? resources["SurfaceBrush"] : new SolidColorBrush(Color.FromRgb(29, 30, 32));
         resources["PlayerInk"] = Archive ? resources["Ink"] : Brushes.WhiteSmoke;
         resources["PlayerMuted"] = Archive ? resources["SecondaryTextBrush"] : Brushes.Silver;
-        resources["PlayerAccent"] = Archive ? resources["Accent"] : Brushes.Orange;
+        resources["PlayerAccent"] = Archive ? resources["Accent"] : Dark ? Brushes.Orange : Brushes.Tomato;
+        resources["PlayBrush"] = Archive || Dark ? resources["PrimaryBrush"] : resources["Accent"];
         resources["DetailColumn"] = Archive ? 2 : 3;
         resources["ArtistWidth"] = Archive ? new GridLength(0) : new GridLength(4, GridUnitType.Star);
         resources["ArtistMargin"] = Archive ? new Thickness(0, 19, 0, 0) : new Thickness();

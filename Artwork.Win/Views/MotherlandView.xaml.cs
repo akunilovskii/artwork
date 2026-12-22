@@ -41,6 +41,7 @@ public partial class MotherlandView : UserControl
             Private.Visibility = Visibility.Visible;
             SourceCode.Focus();
         }
+        model.ToggleConnection = ToggleConnection;
         model.Play = Play;
         model.LoadThrough = LoadThroughAsync;
 
@@ -81,11 +82,30 @@ public partial class MotherlandView : UserControl
         if ((((Button)sender).DataContext as PlayerRow ?? Model.Selected) is { } row) Model.Favorite(row);
     }
 
-    private void Options(object sender, RoutedEventArgs e)
+    private void Options(object sender, RoutedEventArgs e) => ToggleConnection();
+
+    private void ToggleConnection()
     {
         Private.Visibility = Private.IsVisible ? Visibility.Collapsed : Visibility.Visible;
         if (Private.IsVisible) SourceCode.Focus();
         else SourceCode.Clear();
+    }
+
+    private void ArrangeToolbar(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged) return;
+        // Keep enough space for the search prompt alongside the sort and refresh buttons.
+        bool inline = e.NewSize.Width >= Filters.DesiredSize.Width + 436;
+        DockPanel.SetDock(Filters, inline ? Dock.Left : Dock.Top);
+        SearchTools.Margin = inline ? new Thickness(6, 0, 0, 0) : new Thickness(0, 10, 0, 0);
+    }
+
+    private void ResizeTracks(object sender, SizeChangedEventArgs e)
+    {
+        var list = (ListBox)sender;
+        if (DataContext is MotherlandViewModel model)
+            list.Resources["TrackHeight"] = model.Size == 24
+                ? Math.Clamp(Math.Floor((list.ActualHeight - 4) / 12) - 2, 37, 48) : 39d;
     }
 
     private void Reload(object sender, RoutedEventArgs e)
@@ -141,7 +161,7 @@ public partial class MotherlandView : UserControl
             }
             if (!IsLoaded) { proxy?.Dispose(); return; }
             _proxy = proxy;
-            Connection.Text = "Открываем VK…";
+            model.Connection = "Открываем VK…";
             Browser = new WebView2();
             Host.Children.Add(Browser);
             var port = proxy?.Port ?? 0;
@@ -153,7 +173,7 @@ public partial class MotherlandView : UserControl
             if (!IsLoaded || DataContext is not MotherlandViewModel) return;
             await Browser.EnsureCoreWebView2Async(environment);
             if (!IsLoaded || DataContext is not MotherlandViewModel) return;
-            Connection.Text = port == 0 ? "VK" : "VK · Xray";
+            model.Connection = port == 0 ? "VK" : "VK · Xray";
             model.Status = "Подключаемся к VK…";
             Browser.CoreWebView2.WebResourceResponseReceived += ObserveAudio;
             Browser.CoreWebView2.IsDocumentPlayingAudioChanged += (core, _) =>
@@ -193,7 +213,7 @@ public partial class MotherlandView : UserControl
         }
         catch
         {
-            if (Connection.Text == "Открываем VK…") { StopPlayer(); Connection.Text = "Нет связи"; }
+            if (model.Connection == "Открываем VK…") { StopPlayer(); model.Connection = "Нет связи"; }
             model.Status = "Не удалось запустить плеер. Проверь подключение.";
         }
         finally { ConnectButton.IsEnabled = DirectButton.IsEnabled = true; }
@@ -204,6 +224,7 @@ public partial class MotherlandView : UserControl
         _sources.Clear();
         Host.Children.Clear();
         Browser?.Dispose();
+        Browser = null!;
         _proxy?.Dispose();
         _proxy = null;
     }
@@ -227,6 +248,7 @@ public partial class MotherlandView : UserControl
         if (Application.Current != null) Application.Current.Exit -= OnExit;
         if (DataContext is MotherlandViewModel model)
         {
+            model.ToggleConnection = null;
             model.Play = null;
             model.LoadThrough = null;
         }
@@ -243,9 +265,9 @@ public partial class MotherlandView : UserControl
     private async Task GoToPageAsync(int page)
     {
         if (page < 1 || page > Model.PageCount || _pendingPage != null) return;
-        int target = Math.Min(page * MotherlandViewModel.Size, Model.Total);
+        int target = Math.Min(page * Model.Size, Model.Total);
         if (Model.Mode == 4 && Model.Query.Length == 0) await LoadThroughAsync(target);
-        if (!IsLoaded || DataContext is not MotherlandViewModel || (page - 1) * MotherlandViewModel.Size >= Model.Rows.Count) return;
+        if (!IsLoaded || DataContext is not MotherlandViewModel || (page - 1) * Model.Size >= Model.Rows.Count) return;
         Model.Page = page;
         if (Tracks.Items.Count > 0) Tracks.ScrollIntoView(Tracks.Items[0]);
     }

@@ -42,6 +42,8 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
+    internal const string SavedMessage = "Настройки сохранены";
+
     [RelayCommand]
     private void Save()
     {
@@ -52,7 +54,7 @@ public partial class SettingsViewModel : ObservableObject
 
         CopyToSettings();
         _settingsStore.Save();
-        _dialogs.Notify("Settings saved.");
+        _dialogs.Notify(SavedMessage);
     }
 
     [RelayCommand]

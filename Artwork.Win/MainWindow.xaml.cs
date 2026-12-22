@@ -1,3 +1,5 @@
+using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -7,15 +9,61 @@ namespace Artwork.Win;
 
 public partial class MainWindow : Window
 {
+    private sealed record WindowSize(double Width, double Height, bool Maximized);
+    private static readonly string SizePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "WindowSize.json");
+    private bool _maximized;
+
     public MainWindow(MainWindowViewModel viewModel)
     {
         InitializeComponent();
+        SizeChanged += (_, _) => Resources["WideHeader"] = ActualWidth >= 1110 ? Visibility.Visible : Visibility.Collapsed;
         DataContext = viewModel;
         var icon = BitmapDecoder.Create(new Uri("pack://application:,,,/app.ico"),
             BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         Mark.Source = icon.Frames.MaxBy(frame => frame.PixelWidth);
         Resources["CompactDisc"] = CreateDisc();
         SetAppearance(Appearance.Load(), false);
+        RestoreSize();
+    }
+
+    private void RestoreSize()
+    {
+        try
+        {
+            if (!File.Exists(SizePath)) return;
+            var size = JsonSerializer.Deserialize<WindowSize>(File.ReadAllText(SizePath));
+            if (size == null || size.Width < MinWidth || size.Height < MinHeight) return;
+            Width = Math.Min(size.Width, SystemParameters.WorkArea.Width);
+            Height = Math.Min(size.Height, SystemParameters.WorkArea.Height);
+            if (size.Maximized) WindowState = WindowState.Maximized;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Could not restore window size: {0}", ex.Message);
+        }
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        if (WindowState != WindowState.Minimized) _maximized = WindowState == WindowState.Maximized;
+        base.OnStateChanged(e);
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.Cancel || RestoreBounds.IsEmpty) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(SizePath)!);
+            var size = new WindowSize(RestoreBounds.Width, RestoreBounds.Height, _maximized);
+            File.WriteAllText(SizePath, JsonSerializer.Serialize(size));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Could not save window size: {0}", ex.Message);
+        }
     }
 
     internal Appearance Look { get; private set; } = new();
@@ -24,6 +72,7 @@ public partial class MainWindow : Window
     {
         Look = look;
         look.Apply();
+        _ = ((MainWindowViewModel)DataContext).Motherland.SetLayoutAsync(look.Archive);
         SkinButton.Content = look.Archive ? "04   Архив" : "01   Студия";
         ThemeButton.Content = look.Dark ? "\uE706" : "\uE708";
         ThemeButton.ToolTip = look.Dark ? "Включить светлую тему" : "Включить тёмную тему";

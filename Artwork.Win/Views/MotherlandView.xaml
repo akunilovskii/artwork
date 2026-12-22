@@ -46,7 +46,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="{DynamicResource TransportColumn}" Grid.Row="{DynamicResource TransportRow}" Orientation="Horizontal" HorizontalAlignment="Center" Margin="{DynamicResource TransportMargin}">
                         <Button FontFamily="Segoe MDL2 Assets" Content="&#xE892;" FontSize="18" Command="{Binding MoveCommand}" CommandParameter="back" ToolTip="Предыдущий" BorderThickness="0"/>
-                        <Button x:Name="PlayButton" FontFamily="Segoe MDL2 Assets" Content="&#xE768;" Command="{Binding ToggleCommand}" Style="{StaticResource PrimaryButtonStyle}" Width="48" Height="48" MinWidth="0" FontSize="20" Padding="0" ToolTip="Воспроизвести или приостановить"/>
+                        <Button x:Name="PlayButton" Background="{DynamicResource PlayBrush}" FontFamily="Segoe MDL2 Assets" Content="&#xE768;" Command="{Binding ToggleCommand}" Style="{StaticResource PrimaryButtonStyle}" Width="48" Height="48" MinWidth="0" FontSize="20" Padding="0" ToolTip="Воспроизвести или приостановить"/>
                         <Button FontFamily="Segoe MDL2 Assets" Content="&#xE893;" FontSize="18" Command="{Binding MoveCommand}" CommandParameter="next" ToolTip="Следующий" BorderThickness="0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -92,19 +92,12 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
                     <RowDefinition/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <DockPanel>
-                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                        <TextBlock x:Name="Connection" VerticalAlignment="Center" Foreground="{DynamicResource Connected}" Margin="0,0,14,0"/>
-                        <Button Content="Обновить" Click="Reload"/>
-                        <Button Content="VK и VLESS" Margin="8,0,0,0" Click="Options" ToolTip="Вход в VK и настройка подключения через Happ"/>
-                    </StackPanel>
-                    <TextBlock Text="Motherland / Лучшее" FontSize="23" FontWeight="Bold"/>
-                </DockPanel>
-                <WrapPanel Grid.Row="1" Margin="0,12,0,10">
+                <TextBlock Text="Motherland / Лучшее" FontSize="23" FontWeight="Bold"/>
+                <DockPanel Grid.Row="1" SizeChanged="ArrangeToolbar" Margin="0,12,0,12">
+                    <StackPanel x:Name="Filters" Orientation="Horizontal">
                         <Button Content="Все" Click="Filter" Tag="4" Margin="0,0,6,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -170,19 +163,24 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                </WrapPanel>
-                <Grid Grid.Row="2" Margin="0,0,0,12">
-                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBox x:Name="SearchBox" KeyDown="SearchAll" ToolTip="Enter для поиска по всему плейлисту" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="12,5" BorderBrush="{DynamicResource BorderBrush}" Margin="0,0,16,0"/>
-                    <TextBlock Text="Поиск по трекам и исполнителям" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False">
-                        <TextBlock.Style><Style TargetType="TextBlock">
-                            <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                        </Style></TextBlock.Style>
-                    </TextBlock>
-                    <Button Grid.Column="1" Click="Sort" Content="{Binding SortLabel}"/>
-                </Grid>
-                <ListBox x:Name="Tracks" Grid.Row="3" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding Selected, Mode=OneWay}"
+                    </StackPanel>
+                    <Grid x:Name="SearchTools">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBox x:Name="SearchBox" KeyDown="SearchAll" ToolTip="Enter для поиска по всему плейлисту" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="12,5" BorderBrush="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
+                        <TextBlock Text="Поиск по трекам и исполнителям" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False">
+                            <TextBlock.Style><Style TargetType="TextBlock">
+                                <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </Style></TextBlock.Style>
+                        </TextBlock>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Click="Sort" Padding="11,6" Content="{Binding SortLabel}"/>
+                            <Button Click="Reload" Margin="8,0,0,0" Padding="11,6" FontFamily="Segoe MDL2 Assets"
+                                    Content="&#xE72C;" ToolTip="Обновить подборку из VK" AutomationProperties.Name="Обновить подборку"/>
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+                <ListBox x:Name="Tracks" SizeChanged="ResizeTracks" Grid.Row="2" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding Selected, Mode=OneWay}"
                          SelectionChanged="Reveal" MouseDoubleClick="Listen" BorderThickness="0" AlternationCount="200000"
                          Background="Transparent" Foreground="{DynamicResource Ink}" ScrollViewer.CanContentScroll="False" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel>
@@ -236,16 +234,19 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Grid.Row="3" Text="Нет подходящих треков" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Grid.Row="2" Text="Нет подходящих треков" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock.Style><Style TargetType="TextBlock">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers><DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                     </Style></TextBlock.Style>
                 </TextBlock>
-                <Grid Grid.Row="4" Margin="0,9">
+                <Grid Grid.Row="3" Margin="0,9">
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding PageRange}" FontSize="12" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                            <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        </StackPanel>
                         <TextBlock Text="{Binding Status}" ToolTip="{Binding Status}" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

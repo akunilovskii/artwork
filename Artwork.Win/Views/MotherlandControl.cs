@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Artwork.Win.Services;
+using Artwork.Win.ViewModels;
 
 namespace Artwork.Win.Views;
 
@@ -30,6 +31,9 @@ public partial class MotherlandView
         switch (parts[0])
         {
             case "status": break;
+            case "toast" when Environment.GetCommandLineArgs().Contains("--preview"):
+                ((MainWindowViewModel)shell.DataContext).ShowNotification(SettingsViewModel.SavedMessage);
+                break;
             case "skin" when value is "archive" or "studio":
                 shell.SetAppearance(shell.Look with { Archive = value == "archive" });
                 break;
@@ -79,6 +83,8 @@ public partial class MotherlandView
         return new
         {
             appearance = shell.Look.ToString(), pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
+            shell.ActualWidth, shell.ActualHeight,
+            visible = vm.VisibleRows.Count(), first = vm.VisibleRows.FirstOrDefault()?.Number,
             selected = vm.Selected == null ? 0 : vm.Rows.IndexOf(vm.Selected) + 1,
             track = vm.Selected?.Label, vm.Summary, vm.Status, vk
         };

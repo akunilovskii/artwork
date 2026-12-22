@@ -16,6 +16,7 @@ public partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(PageName))]
     private object currentPage;
     public string PageName => CurrentPage.GetType().Name;
+    public MotherlandViewModel Motherland => _motherland;
 
     [ObservableProperty]
     private string notificationMessage = string.Empty;
@@ -64,7 +65,9 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void ShowSettings() => CurrentPage = _settings;
 
-    private async void OnNotificationRequested(object? sender, string message)
+    private void OnNotificationRequested(object? sender, string message) => ShowNotification(message);
+
+    internal async void ShowNotification(string message)
     {
         _notificationCancellation?.Cancel();
         _notificationCancellation = new CancellationTokenSource();
