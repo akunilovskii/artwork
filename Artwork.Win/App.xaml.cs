@@ -1,0 +1,57 @@
+using System.Net.Http;
+using System.Text.Json;
+using System.Windows;
+using Artwork.Core.Configuration;
+using Artwork.Core.Services;
+using Artwork.Services;
+using Artwork.Win.Services;
+using Artwork.Win.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Artwork.Win;
+
+public partial class App : Application
+{
+    private ServiceProvider? _services;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        var settingsStore = new SettingsStore(new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
+            WriteIndented = true
+        });
+        var settings = settingsStore.Load();
+
+        var registrations = new ServiceCollection();
+        registrations.AddSingleton(settingsStore);
+        registrations.AddSingleton<ISettingsStore>(settingsStore);
+        registrations.AddSingleton(settings);
+        registrations.AddHttpClient();
+        registrations.AddSingleton<IDialogService, DialogService>();
+        registrations.AddSingleton<IArtworkLookupService, ArtworkLookupService>();
+        registrations.AddSingleton<IArtworkService, ArtworkService>();
+        registrations.AddSingleton<IScanWorkflowService, ScanWorkflowService>();
+        registrations.AddSingleton<IYouTubeWorkflowService, YouTubeWorkflowService>();
+        registrations.AddSingleton<ScanViewModel>();
+        registrations.AddSingleton<YouTubeViewModel>();
+        registrations.AddSingleton<SettingsViewModel>();
+        registrations.AddSingleton<MainWindowViewModel>();
+        registrations.AddSingleton<MainWindow>();
+
+        _services = registrations.BuildServiceProvider();
+        var mainWindow = _services.GetRequiredService<MainWindow>();
+        MainWindow = mainWindow;
+        mainWindow.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _services?.Dispose();
+        base.OnExit(e);
+    }
+}

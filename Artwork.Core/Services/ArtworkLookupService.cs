@@ -19,34 +19,36 @@ public class ArtworkLookupService : IArtworkLookupService
 
     public async Task<string?> SearchForCoverArtAsync(string artist, string title)
     {
-        try
+        var term = Uri.EscapeDataString($"{artist} {title}");
+        var url = $"https://itunes.apple.com/search?term={term}&entity=song&limit=5";
+        using var response = await httpClient.GetAsync(url);
+        if (!response.IsSuccessStatusCode)
         {
-            var term = Uri.EscapeDataString($"{artist} {title}");
-            var url = $"https://itunes.apple.com/search?term={term}&entity=song&limit=5";
-            var response = await httpClient.GetStringAsync(url);
-            using var doc = JsonDocument.Parse(response);
-            var root = doc.RootElement;
+            throw new HttpRequestException(
+                $"iTunes artwork lookup failed with HTTP {(int)response.StatusCode} ({response.ReasonPhrase}).");
+        }
 
-            if (!root.TryGetProperty("results", out var results))
-                return null;
+        await using var responseStream = await response.Content.ReadAsStreamAsync();
+        using var doc = await JsonDocument.ParseAsync(responseStream);
+        var root = doc.RootElement;
 
-            foreach (var result in results.EnumerateArray())
+        if (!root.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
+        {
+            throw new InvalidOperationException("iTunes artwork lookup returned an unexpected response.");
+        }
+
+        foreach (var result in results.EnumerateArray())
+        {
+            if (IsMatchingTrack(result, artist, title))
             {
-                if (IsMatchingTrack(result, artist, title))
-                {
-                    var artworkUrl = GetArtworkUrl(result);
-                    if (!string.IsNullOrEmpty(artworkUrl))
-                        return artworkUrl;
-                }
+                var artworkUrl = GetArtworkUrl(result);
+                if (!string.IsNullOrEmpty(artworkUrl))
+                    return artworkUrl;
             }
+        }
 
-            // Fallback to first result if no exact match
-            return GetArtworkUrl(results.EnumerateArray().FirstOrDefault());
-        }
-        catch
-        {
-            return null;
-        }
+        // Fallback to first result if no exact match.
+        return GetArtworkUrl(results.EnumerateArray().FirstOrDefault());
     }
 
     private static bool IsMatchingTrack(JsonElement result, string artist, string title)

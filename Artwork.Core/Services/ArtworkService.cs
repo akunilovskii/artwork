@@ -105,8 +105,12 @@ public class ArtworkService(HttpClient httpClient) : IArtworkService
             try
             {
                 originalBytes = await response.Content.ReadAsByteArrayAsync();
+                if (originalBytes is not { Length: > 0 })
+                {
+                    return null;
+                }
                 sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] ReadAsByteArrayAsync DONE in {sw.ElapsedMilliseconds}ms bytes={originalBytes?.Length}");
+                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] ReadAsByteArrayAsync DONE in {sw.ElapsedMilliseconds}ms bytes={originalBytes.Length}");
             }
             catch (Exception ex)
             {

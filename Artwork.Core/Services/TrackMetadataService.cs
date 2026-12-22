@@ -11,12 +11,10 @@ public interface ITrackMetadataService
     Task UpdateTrackMetadataAndEmbedArtworkAsync(TrackInfo trackInfo, string? coverUrl, int artworkSize, int jpegQuality, IArtworkService artwork, SemaphoreSlim? semaphore = null);
 }
 
-public partial class TrackMetadataService(string defaultAlbum = "Russian Indie", string pattern = "%artist% - %title%") : ITrackMetadataService
+public class TrackMetadataService(string defaultAlbum = "Russian Indie", string pattern = "%artist% - %title%") : ITrackMetadataService
 {
-    [GeneratedRegex(@"^(.+?)\s*-\s*(.+)$", RegexOptions.Compiled)]
-    private static partial Regex TrackNamePattern();
     private readonly string defaultAlbum = defaultAlbum;
-    private readonly string pattern = pattern;
+    private readonly Regex filenamePattern = CreateFilenamePattern(pattern);
 
     public async Task<TrackInfo> ExtractTrackInfoAsync(string filePath)
     {
@@ -56,13 +54,13 @@ public partial class TrackMetadataService(string defaultAlbum = "Russian Indie",
             if (string.IsNullOrWhiteSpace(trackInfo.Artist) || string.IsNullOrWhiteSpace(trackInfo.Title))
             {
                 var name = Path.GetFileNameWithoutExtension(filePath);
-                var match = TrackNamePattern().Match(name);
+                var match = filenamePattern.Match(name);
                 if (match.Success)
                 {
                     if (string.IsNullOrWhiteSpace(trackInfo.Artist))
-                        trackInfo.Artist = match.Groups[1].Value.Trim();
+                        trackInfo.Artist = match.Groups["artist"].Value.Trim();
                     if (string.IsNullOrWhiteSpace(trackInfo.Title))
-                        trackInfo.Title = match.Groups[2].Value.Trim();
+                        trackInfo.Title = match.Groups["title"].Value.Trim();
                 }
             }
 
@@ -104,7 +102,7 @@ public partial class TrackMetadataService(string defaultAlbum = "Russian Indie",
             try
             {
                 tfile.Tag.Performers = new[] { trackInfo.Artist };
-                tfile.Tag.AlbumArtists = new[] { trackInfo.Artist };
+                tfile.Tag.AlbumArtists = new[] { trackInfo.AlbumArtist ?? trackInfo.Artist };
                 tfile.Tag.Title = trackInfo.Title;
                 tfile.Tag.Album = string.IsNullOrWhiteSpace(trackInfo.Album) ? defaultAlbum : trackInfo.Album;
                 sw.Stop();
@@ -168,7 +166,7 @@ public partial class TrackMetadataService(string defaultAlbum = "Russian Indie",
             try
             {
                 tfile.Tag.Performers = new[] { trackInfo.Artist };
-                tfile.Tag.AlbumArtists = new[] { trackInfo.Artist };
+                tfile.Tag.AlbumArtists = new[] { trackInfo.AlbumArtist ?? trackInfo.Artist };
                 tfile.Tag.Title = trackInfo.Title;
                 tfile.Tag.Album = string.IsNullOrWhiteSpace(trackInfo.Album) ? defaultAlbum : trackInfo.Album;
                 sw.Stop();
@@ -250,5 +248,32 @@ public partial class TrackMetadataService(string defaultAlbum = "Russian Indie",
         {
             try { tfile?.Dispose(); } catch { }
         }
+    }
+
+    private static Regex CreateFilenamePattern(string configuredPattern)
+    {
+        const string defaultPattern = "%artist% - %title%";
+        var effectivePattern = string.IsNullOrWhiteSpace(configuredPattern) ? defaultPattern : configuredPattern.Trim();
+        if (!effectivePattern.Contains("%artist%", StringComparison.OrdinalIgnoreCase) ||
+            !effectivePattern.Contains("%title%", StringComparison.OrdinalIgnoreCase))
+        {
+            effectivePattern = defaultPattern;
+        }
+
+        var expression = Regex.Escape(effectivePattern);
+        expression = Regex.Replace(
+            expression,
+            Regex.Escape("%artist%"),
+            "(?<artist>.+?)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        expression = Regex.Replace(
+            expression,
+            Regex.Escape("%title%"),
+            "(?<title>.+?)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        return new Regex(
+            $"^{expression}$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 }

@@ -1,0 +1,65 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Artwork.Win.Services;
+
+namespace Artwork.Win.ViewModels;
+
+public partial class MainWindowViewModel : ObservableObject
+{
+    private readonly ScanViewModel _scan;
+    private readonly YouTubeViewModel _youTube;
+    private readonly SettingsViewModel _settings;
+    private CancellationTokenSource? _notificationCancellation;
+
+    [ObservableProperty]
+    private object currentPage;
+
+    [ObservableProperty]
+    private string notificationMessage = string.Empty;
+
+    [ObservableProperty]
+    private bool isNotificationVisible;
+
+    public MainWindowViewModel(
+        ScanViewModel scan,
+        YouTubeViewModel youTube,
+        SettingsViewModel settings,
+        IDialogService dialogs)
+    {
+        _scan = scan;
+        _youTube = youTube;
+        _settings = settings;
+        currentPage = scan;
+        dialogs.NotificationRequested += OnNotificationRequested;
+    }
+
+    [RelayCommand]
+    private void ShowScan() => CurrentPage = _scan;
+
+    [RelayCommand]
+    private async Task ShowYouTubeAsync()
+    {
+        CurrentPage = _youTube;
+        await _youTube.EnsurePlaylistsLoadedAsync();
+    }
+
+    [RelayCommand]
+    private void ShowSettings() => CurrentPage = _settings;
+
+    private async void OnNotificationRequested(object? sender, string message)
+    {
+        _notificationCancellation?.Cancel();
+        _notificationCancellation = new CancellationTokenSource();
+        NotificationMessage = message;
+        IsNotificationVisible = true;
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3), _notificationCancellation.Token);
+            IsNotificationVisible = false;
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer notification replaced this one.
+        }
+    }
+}

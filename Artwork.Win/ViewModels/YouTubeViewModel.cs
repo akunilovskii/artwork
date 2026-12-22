@@ -1,0 +1,221 @@
+using System.Collections.ObjectModel;
+using Artwork.Core.Models;
+using Artwork.Core.Services;
+using Artwork.Win.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Artwork.Win.ViewModels;
+
+public partial class YouTubeViewModel : ObservableObject
+{
+    private readonly IYouTubeWorkflowService _workflow;
+    private readonly ISettingsStore _settingsStore;
+    private readonly IDialogService _dialogs;
+    private readonly ScanViewModel _scan;
+
+    public ObservableCollection<PlaylistOption> Playlists { get; } = [];
+    public ObservableCollection<YouTubeCandidateItem> Candidates { get; } = [];
+
+    [ObservableProperty] private string youTubeFolder = string.Empty;
+    [ObservableProperty] private PlaylistOption? selectedPlaylist;
+    [ObservableProperty] private bool selectAll;
+    [ObservableProperty] private int progressValue;
+    [ObservableProperty] private string progressMessage = string.Empty;
+    [ObservableProperty] private bool isProgressIndeterminate;
+    [ObservableProperty] private bool isBusy;
+
+    public YouTubeViewModel(
+        IYouTubeWorkflowService workflow,
+        ISettingsStore settingsStore,
+        IDialogService dialogs,
+        ScanViewModel scan)
+    {
+        _workflow = workflow;
+        _settingsStore = settingsStore;
+        _dialogs = dialogs;
+        _scan = scan;
+        YouTubeFolder = settingsStore.Current.YouTubeFolder;
+        settingsStore.SettingsChanged += (_, _) => YouTubeFolder = settingsStore.Current.YouTubeFolder;
+    }
+
+    public async Task EnsurePlaylistsLoadedAsync()
+    {
+        if (Playlists.Count == 0 && _settingsStore.Current.YouTubeEnabled && !IsBusy)
+        {
+            await LoadPlaylistsAsync();
+        }
+    }
+
+    [RelayCommand]
+    private void BrowseYouTubeFolder()
+    {
+        var selected = _dialogs.SelectFolder("Select YouTube Music source folder", YouTubeFolder);
+        if (selected is null)
+        {
+            return;
+        }
+
+        _settingsStore.Current.YouTubeFolder = selected;
+        _settingsStore.Save();
+    }
+
+    [RelayCommand]
+    private Task RefreshPlaylistsAsync() => LoadPlaylistsAsync();
+
+    [RelayCommand]
+    private async Task DiscoverAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        SavePlaylist();
+        IsBusy = true;
+        try
+        {
+            var results = await _workflow.DiscoverAsync(
+                _settingsStore.Current,
+                _scan.Results.ToList(),
+                CreateProgress());
+            Candidates.Clear();
+            foreach (var candidate in results)
+            {
+                Candidates.Add(candidate);
+            }
+        }
+        catch (Exception exception)
+        {
+            _dialogs.ShowMessage("YouTube Music", exception.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+            IsProgressIndeterminate = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddSelectedAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var results = await _workflow.AddSelectedAsync(
+                _settingsStore.Current,
+                Candidates.ToList(),
+                CreateProgress());
+            var completedIds = results
+                .Where(item => item.Outcome is YouTubePlaylistAddOutcome.Added or YouTubePlaylistAddOutcome.AlreadyPresent)
+                .Select(item => item.VideoId)
+                .ToHashSet(StringComparer.Ordinal);
+            foreach (var candidate in Candidates.Where(item => completedIds.Contains(item.RemoteUri)).ToList())
+            {
+                Candidates.Remove(candidate);
+            }
+
+            var failed = results.Where(item => item.Outcome == YouTubePlaylistAddOutcome.Failed).ToList();
+            if (failed.Count == 0)
+            {
+                var added = results.Count(item => item.Outcome == YouTubePlaylistAddOutcome.Added);
+                var alreadyPresent = results.Count(item => item.Outcome == YouTubePlaylistAddOutcome.AlreadyPresent);
+                _dialogs.Notify($"YouTube Music updated. Added: {added}. Already present: {alreadyPresent}.");
+            }
+            else
+            {
+                var details = failed.Take(10).Select(item =>
+                {
+                    var candidate = Candidates.FirstOrDefault(value =>
+                        string.Equals(value.RemoteUri, item.VideoId, StringComparison.Ordinal));
+                    return $"• {candidate?.File ?? item.VideoId}: {item.Error}";
+                });
+                var additional = failed.Count > 10
+                    ? $"{Environment.NewLine}• …and {failed.Count - 10} more."
+                    : string.Empty;
+                _dialogs.ShowMessage(
+                    "YouTube Music update completed with errors",
+                    $"The batch continued after individual failures. Successful: {results.Count - failed.Count}. Failed: {failed.Count}." +
+                    Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, details) + additional);
+            }
+        }
+        catch (Exception exception)
+        {
+            _dialogs.ShowMessage("YouTube Music", exception.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+            IsProgressIndeterminate = false;
+        }
+    }
+
+    partial void OnSelectedPlaylistChanged(PlaylistOption? value) => SavePlaylist();
+
+    partial void OnSelectAllChanged(bool value)
+    {
+        foreach (var candidate in Candidates.Where(item => item.CanSelect))
+        {
+            candidate.IsSelected = value;
+        }
+        OnPropertyChanged(nameof(Candidates));
+    }
+
+    private async Task LoadPlaylistsAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            ProgressMessage = "Loading YouTube Music playlists...";
+            IsProgressIndeterminate = true;
+            var playlists = await _workflow.GetPlaylistsAsync(_settingsStore.Current);
+            Playlists.Clear();
+            foreach (var playlist in playlists)
+            {
+                Playlists.Add(playlist);
+            }
+
+            SelectedPlaylist = Playlists.FirstOrDefault(item => item.Id == _settingsStore.Current.YouTubePlaylistId)
+                ?? Playlists.FirstOrDefault();
+            ProgressMessage = Playlists.Count == 0 ? "No editable playlists found." : string.Empty;
+        }
+        catch (Exception exception)
+        {
+            ProgressMessage = exception.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+            IsProgressIndeterminate = false;
+        }
+    }
+
+    private Progress<YouTubeProgress> CreateProgress() => new(value =>
+    {
+        ProgressValue = value.Percentage;
+        ProgressMessage = value.Message;
+        IsProgressIndeterminate = value.IsIndeterminate;
+    });
+
+    private void SavePlaylist()
+    {
+        if (SelectedPlaylist is null)
+        {
+            return;
+        }
+
+        _settingsStore.Current.YouTubePlaylistId = SelectedPlaylist.Id;
+        _settingsStore.Current.YouTubePlaylistName = SelectedPlaylist.Name;
+        _settingsStore.Save();
+    }
+}
