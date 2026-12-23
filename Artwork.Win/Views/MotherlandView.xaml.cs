@@ -203,7 +203,8 @@ public partial class MotherlandView : UserControl
     private void ClipStudioBackdrop(object sender, SizeChangedEventArgs e)
     {
         var panel = (Grid)sender;
-        panel.Clip = new System.Windows.Media.RectangleGeometry(new Rect(e.NewSize), 11, 11);
+        var radius = Math.Max(0, PlayerPanel.CornerRadius.TopLeft - PlayerPanel.BorderThickness.Left);
+        panel.Clip = new System.Windows.Media.RectangleGeometry(new Rect(e.NewSize), radius, radius);
     }
 
     private void ArrangeToolbar(object sender, SizeChangedEventArgs e)

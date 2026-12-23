@@ -3,8 +3,49 @@
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
     <SolidColorBrush x:Key="YouTubeBrush" Color="#E62117" />
+    <ControlTemplate x:Key="YouTubeMusicMark" TargetType="Control">
+        <Viewbox Stretch="Uniform">
+            <Grid Width="30" Height="30">
+                <Ellipse Fill="{DynamicResource YouTubeBrush}"/>
+                <Ellipse Margin="4.5" Stroke="White" StrokeThickness="1.5"/>
+                <Path Data="M12.5,9.5 L21,15 12.5,20.5 Z" Fill="White"/>
+            </Grid>
+        </Viewbox>
+    </ControlTemplate>
     <Thickness x:Key="PageContentMargin">20</Thickness>
-    <CornerRadius x:Key="ButtonRadius">7</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+    <Style x:Key="InputSurface" TargetType="Control">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <Border x:Name="Frame" CornerRadius="{DynamicResource ControlCornerRadius}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            Background="{TemplateBinding Background}">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource SecondaryTextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Frame" Property="Opacity" Value=".6"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="TextBox" BasedOn="{StaticResource InputSurface}"/>
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource InputSurface}"/>
 
     <Style x:Key="HeaderNotice" TargetType="ContentControl">
         <Setter Property="DataContext" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"/>
@@ -79,7 +120,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Panel" RenderTransformOrigin=".5,.5" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ButtonRadius}"
+                    <Border x:Name="Panel" RenderTransformOrigin=".5,.5" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}"
                             Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}"
                             BorderBrush="{TemplateBinding BorderBrush}">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
@@ -132,7 +173,7 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
@@ -140,7 +181,7 @@
         <Setter Property="Background" Value="{DynamicResource SubtleSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
         <Setter Property="Padding" Value="16" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>

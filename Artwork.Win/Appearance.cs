@@ -70,7 +70,7 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["PlayerDock"] = Archive ? Dock.Bottom : Dock.Right;
         resources["PlayerWidth"] = Archive ? double.NaN : 286d;
         resources["PlayerInset"] = Archive ? new Thickness() : new Thickness(0, 16, 16, 16);
-        resources["PlayerRadius"] = new CornerRadius(Archive ? 0 : 12);
+        resources["PlayerRadius"] = Archive ? new CornerRadius(0) : (CornerRadius)app.FindResource("ControlCornerRadius");
         resources["PlayerStroke"] = new Thickness(Archive ? 0 : 1);
         resources["PlayerPadding"] = Archive ? new Thickness(20, 12, 20, 6) : new Thickness(14);
         resources["PlayerBackground"] = Archive ? resources["SurfaceBrush"] : new SolidColorBrush(Color.FromRgb(17, 18, 23));

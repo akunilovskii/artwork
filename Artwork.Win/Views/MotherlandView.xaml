@@ -73,8 +73,8 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ButtonRadius}">
-                                    <Border Name="HoverMask" RenderTransformOrigin=".5,.5" CornerRadius="{DynamicResource ButtonRadius}" Padding="{TemplateBinding Padding}">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}">
+                                    <Border Name="HoverMask" RenderTransformOrigin=".5,.5" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
                                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                     </Border>
                                 </Border>
@@ -137,7 +137,7 @@
                     </DockPanel>
                     <Viewbox HorizontalAlignment="{DynamicResource CoverAlignment}" Margin="{DynamicResource CoverMargin}"
                              MaxWidth="{DynamicResource CoverWidth}" MaxHeight="{DynamicResource CoverWidth}" Stretch="Uniform">
-                        <Border Width="240" Height="240" CornerRadius="16" BorderBrush="#28FFFFFF" BorderThickness="1">
+                        <Border Width="240" Height="240" CornerRadius="{DynamicResource ControlCornerRadius}" BorderBrush="#28FFFFFF" BorderThickness="1">
                             <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="7" Opacity=".28"/></Border.Effect>
                             <Border.Background>
                                 <ImageBrush ImageSource="{Binding Source, ElementName=CoverImage}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -370,7 +370,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Line" CornerRadius="6" Margin="{DynamicResource TrackMargin}" Background="{DynamicResource SurfaceBrush}" BorderThickness="{DynamicResource TrackBorder}" BorderBrush="{DynamicResource BorderBrush}">
+                                        <Border x:Name="Line" CornerRadius="{DynamicResource ControlCornerRadius}" Margin="{DynamicResource TrackMargin}" Background="{DynamicResource SurfaceBrush}" BorderThickness="{DynamicResource TrackBorder}" BorderBrush="{DynamicResource BorderBrush}">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>
@@ -406,7 +406,7 @@
                                                 Width="{DynamicResource ThumbnailSize}" Height="{DynamicResource ThumbnailSize}"
                                                 RenderOptions.BitmapScalingMode="HighQuality">
                                             <Image Source="{DynamicResource CompactDisc}"/>
-                                            <Rectangle RadiusX="4" RadiusY="4">
+                                            <Rectangle RadiusX="{Binding TopLeft, Source={StaticResource ControlCornerRadius}}" RadiusY="{Binding TopLeft, Source={StaticResource ControlCornerRadius}}">
                                                 <Rectangle.Fill><ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/></Rectangle.Fill>
                                             </Rectangle>
                                         </Grid>

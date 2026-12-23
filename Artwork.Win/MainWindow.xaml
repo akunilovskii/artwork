@@ -14,7 +14,7 @@
         WindowStartupLocation="CenterScreen">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="0"
-                      UseAeroCaptionButtons="False" CornerRadius="{StaticResource ButtonRadius}"/>
+                      UseAeroCaptionButtons="False" CornerRadius="{StaticResource ControlCornerRadius}"/>
     </WindowChrome.WindowChrome>
     <Window.Resources>
         <Style x:Key="ServiceIcon" TargetType="Button">
@@ -28,7 +28,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Face" CornerRadius="7" Background="Transparent">
+                        <Border x:Name="Face" CornerRadius="{DynamicResource ControlCornerRadius}" Background="Transparent">
                             <Grid Width="20" Height="20">
                                 <Viewbox><ContentPresenter/></Viewbox>
                                 <Grid x:Name="Slash" Visibility="Collapsed">
@@ -146,7 +146,7 @@
         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"/>
         <StackPanel HorizontalAlignment="Left" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
             <Viewbox Width="32" Height="32" Margin="0,0,6,0">
-                <Border Background="#255DE8" CornerRadius="8" Width="36" Height="36">
+                <Border Background="#255DE8" CornerRadius="{DynamicResource ControlCornerRadius}" Width="36" Height="36">
                     <Path Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                           Data="M7,16 V20 M12,11 V25 M17,7 V29 M22,12 V24 M27,15 V21"/>
                 </Border>
@@ -313,7 +313,7 @@
                 SnapsToDevicePixels="True" IsHitTestVisible="False" Panel.ZIndex="100">
             <Border.Style>
                 <Style TargetType="Border">
-                    <Setter Property="CornerRadius" Value="{StaticResource ButtonRadius}"/>
+                    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
                             <Setter Property="CornerRadius" Value="0"/>

@@ -5,7 +5,7 @@
     <StackPanel>
         <Border x:Name="VkSection" Style="{StaticResource ShellCardStyle}" Padding="16,12">
             <DockPanel>
-                <Border Width="38" Height="38" Background="{DynamicResource PrimaryBrush}" CornerRadius="9" Margin="0,0,12,0">
+                <Border Width="38" Height="38" Background="{DynamicResource PrimaryBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" Margin="0,0,12,0">
                     <TextBlock Text="VK" FontSize="19" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <Button DockPanel.Dock="Right" x:Name="OpenVkButton" Content="Открыть VK" MinWidth="108" VerticalAlignment="Center" ToolTip="Открыть страницу VK для входа в аккаунт"/>
@@ -34,7 +34,7 @@
         <Border x:Name="VpnSection" Style="{StaticResource ShellCardStyle}" Margin="0,10,0,0" Padding="16,12">
             <StackPanel>
                 <DockPanel>
-                    <Border Width="38" Height="38" CornerRadius="9" Background="{DynamicResource Highlight}" Margin="0,0,12,0">
+                    <Border Width="38" Height="38" CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource Highlight}" Margin="0,0,12,0">
                         <Path Data="M12,2 L21,5 V11 Q21,18 12,23 Q3,18 3,11 V5 Z M8,12 L11,15 L16,9"
                               Stroke="{DynamicResource Accent}" StrokeThickness="1.8" StrokeLineJoin="Round"
                               HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Width="22" Height="24"/>
@@ -49,7 +49,7 @@
                     </StackPanel>
                 </DockPanel>
                 <StackPanel x:Name="Summary" Visibility="Collapsed" Margin="0,10,0,0">
-                    <Border Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="7" Padding="12,9">
+                    <Border Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="12,9">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="154"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

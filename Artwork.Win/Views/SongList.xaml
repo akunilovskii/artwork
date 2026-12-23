@@ -13,7 +13,7 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Row" Background="{DynamicResource SurfaceBrush}" CornerRadius="7" Margin="0,0,0,4" Padding="0,5,20,5">
+                                <Border x:Name="Row" Background="{DynamicResource SurfaceBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" Margin="0,0,0,4" Padding="0,5,20,5">
                                     <ContentPresenter/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -33,10 +33,10 @@
                     <DockPanel TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
                         <TextBlock Text="{Binding Number, StringFormat=00}" Width="44" FontSize="12" TextAlignment="Center" VerticalAlignment="Center"/>
                         <Grid Width="38" Height="38" Margin="0,0,12,0">
-                            <Border Background="{DynamicResource Highlight}" CornerRadius="5">
+                            <Border Background="{DynamicResource Highlight}" CornerRadius="{DynamicResource ControlCornerRadius}">
                                 <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="19"/>
                             </Border>
-                            <Rectangle RadiusX="5" RadiusY="5">
+                            <Rectangle RadiusX="{Binding TopLeft, Source={StaticResource ControlCornerRadius}}" RadiusY="{Binding TopLeft, Source={StaticResource ControlCornerRadius}}">
                                 <Rectangle.Fill><ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill"/></Rectangle.Fill>
                             </Rectangle>
                         </Grid>
@@ -88,7 +88,7 @@
                                     <CheckBox.Template>
                                         <ControlTemplate TargetType="CheckBox">
                                             <Grid Width="28" Height="32" Background="Transparent">
-                                                <Border x:Name="Box" Width="19" Height="19" BorderThickness="1.3" BorderBrush="{DynamicResource SecondaryTextBrush}" CornerRadius="5">
+                                                <Border x:Name="Box" Width="19" Height="19" BorderThickness="1.3" BorderBrush="{DynamicResource SecondaryTextBrush}" CornerRadius="{DynamicResource ControlCornerRadius}">
                                                     <Path x:Name="Tick" Stroke="White" StrokeThickness="1.8" Visibility="Hidden" HorizontalAlignment="Center"
                                                           VerticalAlignment="Center" Data="M0,5 L4,9 11,1"/>
                                                 </Border>

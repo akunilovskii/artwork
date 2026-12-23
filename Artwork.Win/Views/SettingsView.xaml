@@ -55,7 +55,7 @@
                                 <Button Content="Проверить MP3" Command="{Binding CheckFilesCommand}"/>
                             </StackPanel>
                             <DockPanel>
-                                <Border Width="38" Height="38" CornerRadius="9" Background="{DynamicResource Highlight}" Margin="0,0,12,0">
+                                <Border Width="38" Height="38" CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource Highlight}" Margin="0,0,12,0">
                                     <Path Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
                                           Stroke="{DynamicResource Accent}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeEndLineCap="Round"
                                           Data="M12,20 H5 Q2,20 2,17 V5 Q2,2 5,2 H17 Q20,2 20,5 V8 M2,16 L8,10 12,14 M16,18 V12 L22,10 V16 M16,18 A2,2 0 1 1 12,18 A2,2 0 1 1 16,18 M22,16 A2,2 0 1 1 18,16 A2,2 0 1 1 22,16"/>
@@ -66,7 +66,7 @@
                                 </StackPanel>
                             </DockPanel>
                         </DockPanel>
-                        <Border x:Name="Mp3Summary" Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="7" Margin="0,10,0,0" Padding="6,6">
+                        <Border x:Name="Mp3Summary" Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" Margin="0,10,0,0" Padding="6,6">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Style.Triggers>
@@ -163,11 +163,8 @@
                                 <Button Content="Войти в YouTube" Command="{Binding AuthorizeYouTubeCommand}" IsEnabled="{Binding YouTubeEnabled}"/>
                             </StackPanel>
                             <DockPanel>
-                                <Border Width="38" Height="38" CornerRadius="9" Background="#E71938" Margin="0,0,12,0">
-                                    <Grid Width="26" Height="26">
-                                        <Ellipse Stroke="White" StrokeThickness="1.6"/>
-                                        <Path Data="M10,6.8 L19.5,13 10,19.2 Z" Fill="White"/>
-                                    </Grid>
+                                <Border Width="38" Height="38" CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource YouTubeBrush}" Margin="0,0,12,0">
+                                    <Control Template="{StaticResource YouTubeMusicMark}" Width="36" Height="36" Focusable="False"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="YouTube Music" FontSize="17" FontWeight="SemiBold"/>
@@ -199,7 +196,7 @@
                                 </StackPanel>
                             </DockPanel>
                         </DockPanel>
-                        <Border x:Name="YouTubeSummary" Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="7" Margin="0,10,0,0" Padding="6,6">
+                        <Border x:Name="YouTubeSummary" Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" Margin="0,10,0,0" Padding="6,6">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Style.Triggers>
