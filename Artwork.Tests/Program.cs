@@ -105,6 +105,18 @@ Check(Artwork.Core.Services.AudioExport.Duration(header) == 149, "Read DASH inde
 Check(Artwork.Core.Services.AudioExport.Duration(header) == 0, "Reject a protected audio entry");
 Check(Artwork.Core.Services.AudioExport.Duration(header.AsSpan(0, 24)) == 0, "Reject incomplete indexes");
 
+var originalTag = new TagLib.Id3v2.Tag { Version = 3, Title = "Песня", Performers = ["Артист"], Track = 32 };
+byte[] audioFrames = [0xff, 0xfb, 0x90, 0x64, 1, 2, 3, 4];
+var mp3 = originalTag.Render().Data.Concat(audioFrames).ToArray();
+var art = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+var tagged = AudioExport.EmbedCover(mp3, art);
+var readTag = new TagLib.Id3v2.Tag(new TagLib.ByteVector(tagged));
+Check(readTag.Pictures.Single() is { Type: TagLib.PictureType.FrontCover, MimeType: "image/png" } image &&
+    image.Data.Data.SequenceEqual(art), "Embed the track image as ID3 front cover");
+Check(readTag.Title == originalTag.Title && readTag.Track == 32 && readTag.FirstPerformer == "Артист" &&
+    tagged.AsSpan((int)new TagLib.Id3v2.Header(new TagLib.ByteVector(tagged, 10)).CompleteTagSize).SequenceEqual(audioFrames),
+    "Preserve MP3 frames and numbered metadata when adding artwork");
+
 var song = new MotherlandTrack("test", "Всё остановится", "Lurmish", true, 190);
 Check(LocalMusicIndex.Matches(song, "03 - Lurmish - Все остановится.mp3", "", "", 190), "Recognize numbered Russian Indie filenames");
 Check(LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "LURMISH", "Всё остановится", 192), "Verify album tracks by artist and title tags");

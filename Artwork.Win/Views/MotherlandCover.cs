@@ -13,6 +13,7 @@ public partial class MotherlandView
     private CancellationTokenSource? _coverRequest;
     private string? _coverKey;
     private int _coverWidth;
+    private byte[]? _coverBytes;
 
     private async void OnSelectionChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -27,6 +28,7 @@ public partial class MotherlandView
         _coverRequest = null;
         _coverKey = null;
         _coverWidth = 0;
+        _coverBytes = null;
         CoverImage.SetResourceReference(System.Windows.Controls.Image.SourceProperty, "CompactDisc");
     }
 
@@ -99,7 +101,7 @@ public partial class MotherlandView
         finally { if (_pageArtwork == page) _pageArtwork = null; }
     }
 
-    private async Task<(BitmapSource Image, int Width)?> FetchImageAsync(string? source, int maxWidth, CancellationToken token)
+    private async Task<(BitmapSource Image, int Width, byte[] Bytes)?> FetchImageAsync(string? source, int maxWidth, CancellationToken token)
     {
         if (_artClient == null || !Uri.TryCreate(source, UriKind.Absolute, out var uri) ||
             uri.Scheme != "https" || !uri.IsDefaultPort ||
@@ -119,13 +121,45 @@ public partial class MotherlandView
             bitmap.StreamSource = stream;
             bitmap.EndInit();
             bitmap.Freeze();
-            return (bitmap, width);
+            return (bitmap, width, bytes);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or NotSupportedException or ArgumentException
             or FormatException or OperationCanceledException or InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
             return null;
         }
+    }
+
+    private async Task<byte[]?> ExportCoverAsync(PlayerRow row)
+    {
+        // Capture only artwork associated with this track, even if playback advances mid-export.
+        var thumbnail = row.Thumbnail;
+        var image = row.Key == _coverKey && _coverBytes != null ? CoverImage.Source as BitmapSource : null;
+        var original = image == null ? null : _coverBytes;
+        if (image == null && Browser?.CoreWebView2 != null)
+        {
+            try
+            {
+                var key = JsonSerializer.Serialize(row.Key);
+                var json = await Browser.ExecuteScriptAsync($"window.artworkCovers?.get({key}) ?? null");
+                var source = JsonSerializer.Deserialize<string>(json);
+                if (await FetchImageAsync(source, 600, CancellationToken.None) is { } cover)
+                {
+                    image = cover.Image;
+                    original = cover.Bytes;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or JsonException) { }
+        }
+
+        if (original is [0xff, 0xd8, 0xff, ..] or [137, 80, 78, 71, 13, 10, 26, 10, ..]) return original;
+        image ??= thumbnail;
+        if (image == null) return null;
+        using var buffer = new MemoryStream();
+        var encoder = new JpegBitmapEncoder { QualityLevel = 95 };
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        encoder.Save(buffer);
+        return buffer.ToArray();
     }
 
     private async Task DisplayCoverAsync(string? key, JsonElement covers)
@@ -144,6 +178,7 @@ public partial class MotherlandView
                 if (result is not { } cover || cover.Width < _coverWidth) continue;
                 CoverImage.Source = cover.Image;
                 _coverWidth = cover.Width;
+                _coverBytes = cover.Bytes;
                 return;
             }
         }

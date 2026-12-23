@@ -109,53 +109,25 @@ public sealed class ScanWorkflowService(
         IProgress<ScanProgress>? progress,
         CancellationToken cancellationToken)
     {
-        if (settings.KeepExistingAlbum)
+        // A compilation may have different artwork on every track, even with the same album tag.
+        for (var index = 0; index < rows.Count; index++)
         {
-            var defaultAlbum = ResolveAlbumName(settings);
-            foreach (var group in rows.Where(CanProcess).GroupBy(row => string.IsNullOrWhiteSpace(row.Album) ? defaultAlbum : row.Album))
+            cancellationToken.ThrowIfCancellationRequested();
+            var row = rows[index];
+            progress?.Report(new ScanProgress(Percent(index, rows.Count), $"Updating {index + 1}/{rows.Count}: {row.Filename}"));
+            if (!CanProcess(row))
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var first = group.First();
-                string? coverUrl;
-                try
-                {
-                    coverUrl = await FindArtworkAsync(first.Artist, first.Title);
-                }
-                catch (Exception exception)
-                {
-                    foreach (var row in group)
-                    {
-                        row.Artwork = $"Error: Artwork lookup failed: {exception.Message}";
-                    }
-                    continue;
-                }
-                foreach (var row in group)
-                {
-                    await ApplyRowAsync(row, settings, metadata, coverUrl, cancellationToken);
-                }
+                continue;
             }
-        }
-        else
-        {
-            for (var index = 0; index < rows.Count; index++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var row = rows[index];
-                progress?.Report(new ScanProgress(Percent(index, rows.Count), $"Updating {index + 1}/{rows.Count}: {row.Filename}"));
-                if (!CanProcess(row))
-                {
-                    continue;
-                }
 
-                try
-                {
-                    var coverUrl = await FindArtworkAsync(row.Artist, row.Title);
-                    await ApplyRowAsync(row, settings, metadata, coverUrl, cancellationToken);
-                }
-                catch (Exception exception)
-                {
-                    row.Artwork = $"Error: Artwork lookup failed: {exception.Message}";
-                }
+            try
+            {
+                var coverUrl = await FindArtworkAsync(row.Artist, row.Title);
+                await ApplyRowAsync(row, settings, metadata, coverUrl, cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                row.Artwork = $"Error: Artwork lookup failed: {exception.Message}";
             }
         }
     }

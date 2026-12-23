@@ -47,8 +47,7 @@ public class ArtworkLookupService : IArtworkLookupService
             }
         }
 
-        // Fallback to first result if no exact match.
-        return GetArtworkUrl(results.EnumerateArray().FirstOrDefault());
+        return null;
     }
 
     private static bool IsMatchingTrack(JsonElement result, string artist, string title)

@@ -41,7 +41,7 @@ public static class AudioExport
         return (number, Path.Combine(folder, $"{number:00} - {name}.mp3"), false);
     }
 
-    public static async Task<string> PrepareAsync(byte[] data, MotherlandTrack track, bool save, string folder)
+    public static async Task<string> PrepareAsync(byte[] data, MotherlandTrack track, bool save, string folder, byte[]? cover)
     {
         if (track.Seconds <= 0 || Math.Abs(Duration(data) - track.Seconds) > 2)
             throw new InvalidDataException("Длительность не совпала с записью VK.");
@@ -55,11 +55,34 @@ public static class AudioExport
         var seconds = encoded.Length / 40000.0;
         if (Math.Abs(seconds - track.Seconds) > 2)
             throw new InvalidDataException("Запись неполная. Файл не сохранён.");
-        await ConvertAsync(encoded, ["-f", "mp3"], ["-f", "null", "-"]);
-        if (!save) return $"MP3 320 kbps, {seconds:F1} s, decoded successfully";
+        if (cover != null) encoded = EmbedCover(encoded, cover);
+        await ConvertAsync(encoded, ["-f", "mp3"], ["-map", "0:a:0", "-f", "null", "-"]);
+        if (!save) return $"MP3 320 kbps, {seconds:F1} s, decoded successfully, cover: {cover?.Length ?? 0} bytes";
         await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         await output.WriteAsync(encoded);
-        return "Сохранено: " + path;
+        return (cover == null ? "Сохранено без обложки: " : "Сохранено: ") + path;
+    }
+
+    internal static byte[] EmbedCover(byte[] mp3, byte[] cover)
+    {
+        // Only replace the ID3v2 tag. The encoded audio frames stay byte-for-byte intact.
+        var header = new TagLib.Id3v2.Header(new TagLib.ByteVector(mp3, 10));
+        int start = checked((int)header.CompleteTagSize);
+        if (start < 10 || start >= mp3.Length) throw new InvalidDataException("Не удалось прочитать теги MP3.");
+        var tag = new TagLib.Id3v2.Tag(new TagLib.ByteVector(mp3, start));
+        var mime = cover switch
+        {
+            [0xff, 0xd8, 0xff, ..] => "image/jpeg",
+            [137, 80, 78, 71, 13, 10, 26, 10, ..] => "image/png",
+            _ => throw new InvalidDataException("Неизвестный формат обложки.")
+        };
+        var picture = new TagLib.Picture(cover) { Type = TagLib.PictureType.FrontCover, MimeType = mime };
+        tag.Pictures = [picture];
+        var metadata = tag.Render().Data;
+        var result = new byte[metadata.Length + mp3.Length - start];
+        metadata.CopyTo(result, 0);
+        mp3.AsSpan(start).CopyTo(result.AsSpan(metadata.Length));
+        return result;
     }
 
     private static async Task<byte[]> ConvertAsync(byte[] data, string[] input, string[] output)

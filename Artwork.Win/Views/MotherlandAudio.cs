@@ -66,6 +66,11 @@ public partial class MotherlandView
                 model.Status = "";
                 model.Notify("MP3 сохранён в медиатеке");
             }
+            else if (result.StartsWith("Сохранено без обложки:", StringComparison.Ordinal))
+            {
+                model.Status = "";
+                model.Notify("MP3 сохранён без обложки. Картинка VK недоступна.");
+            }
             else model.Status = result;
         }
         finally { SaveButton.IsEnabled = true; }
@@ -75,8 +80,9 @@ public partial class MotherlandView
     {
         var folder = Model.MusicFolder;
         if (!Directory.Exists(folder)) return "Выбери доступную папку музыки в настройках.";
-        var track = Model.Selected?.Track;
-        if (track == null || !_sources.TryGetValue(track.Key, out var media))
+        var row = Model.Selected;
+        var track = row?.Track;
+        if (row == null || track == null || !_sources.TryGetValue(track.Key, out var media))
             return "Включи трек и дождись загрузки. Полная запись пока недоступна.";
         try
         {
@@ -85,6 +91,7 @@ public partial class MotherlandView
             if (!json.RootElement.TryGetProperty("title", out var title) || title.GetString() != track.Title ||
                 !json.RootElement.TryGetProperty("artist", out var artist) || artist.GetString() != track.Artist)
                 return "В плеере другая запись. Включи выбранный трек.";
+            var cover = await ExportCoverAsync(row);
             using var handler = new HttpClientHandler { UseProxy = _proxy != null, AllowAutoRedirect = false };
             if (_proxy != null) handler.Proxy = new WebProxy("http://127.0.0.1:" + _proxy.Port);
             using var client = new HttpClient(handler) { MaxResponseContentBufferSize = media.Length };
@@ -99,7 +106,7 @@ public partial class MotherlandView
             var data = await response.Content.ReadAsByteArrayAsync();
             if (data.Length != media.Length || AudioExport.Duration(data) != media.Seconds)
                 return "Получена неполная запись. Файл не сохранён.";
-            return await AudioExport.PrepareAsync(data, track, save, folder);
+            return await AudioExport.PrepareAsync(data, track, save, folder, cover);
         }
         catch (InvalidDataException ex) { return ex.Message; }
         catch (Exception) { return "Не удалось сохранить запись. Проверь подключение, FFmpeg и папку музыки."; }
