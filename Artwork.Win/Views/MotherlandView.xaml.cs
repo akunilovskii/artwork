@@ -59,6 +59,7 @@ public partial class MotherlandView : UserControl
         model.PropertyChanged += OnSelectionChanged;
         model.Play = Play;
         model.PlayLocal = StartLibrary;
+        model.PreviewYouTube = PreviewYouTube;
         model.LocalTransport = LocalTransport;
         model.LoadThrough = LoadThroughAsync;
 
@@ -468,6 +469,7 @@ public partial class MotherlandView : UserControl
             model.PropertyChanged -= OnSelectionChanged;
             model.Play = null;
             model.PlayLocal = null;
+            model.PreviewYouTube = null;
             model.LocalTransport = null;
             model.LoadThrough = null;
         }

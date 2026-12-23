@@ -18,7 +18,7 @@ public interface IYouTubeWorkflowService
 
     Task<IReadOnlyList<YouTubeCandidateItem>> DiscoverAsync(
         AppSettings settings,
-        IReadOnlyList<(string Filename, string Artist, string Title)> pending,
+        IReadOnlyList<(string Filename, string Artist, string Title, double Seconds)> pending,
         IProgress<YouTubeProgress>? progress = null,
         CancellationToken cancellationToken = default);
 
@@ -61,7 +61,7 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
 
     public async Task<IReadOnlyList<YouTubeCandidateItem>> DiscoverAsync(
         AppSettings settings,
-        IReadOnlyList<(string Filename, string Artist, string Title)> pending,
+        IReadOnlyList<(string Filename, string Artist, string Title, double Seconds)> pending,
         IProgress<YouTubeProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -87,6 +87,7 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
                 var match = await youTube.FindTrackAsync(
                     local.Artist,
                     local.Title,
+                    local.Seconds,
                     rateLimitStatus,
                     cancellationToken);
                 results.Add(new YouTubeCandidateItem

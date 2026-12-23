@@ -205,6 +205,50 @@ try { await testService.RemoveEntryAsync(entry with { VideoId = "different" }, C
 catch (InvalidOperationException) { }
 Check(fake.Deletes == 1, "Refuse a changed playlist entry before deletion");
 
+using var searchClient = new HttpClient(new SearchTestHandler());
+var search = new YouTubeService(searchClient, new());
+Check(await search.FindTrackAsync("xypervoid", "starmilk", 289) is { NeedsReview: true, VideoId: "release" },
+    "Read the artist from the release credit and require review");
+Check(await search.FindTrackAsync("xvostik", "метро", 219.48) is { NeedsReview: false, VideoId: "single" },
+    "Prefer the exact title, artist and duration over another version");
+Check(await search.FindTrackAsync("kё", "Где ты", 275.2) is { NeedsReview: false, VideoId: "album" },
+    "Match punctuation differences on an artist channel");
+Check(await search.FindTrackAsync("Интурист", "Нефть", 419.71) is { NeedsReview: true, VideoId: "oil" },
+    "Only suggest a translated title with matching artist and duration");
+using var credits = JsonDocument.Parse("""{"description":"unrelated · xypervoid"}""");
+Check(!YouTubeService.HasReleaseCredit(credits.RootElement, "xypervoid", "starmilk"), "Reject credits for other titles");
+
+sealed class SearchTestHandler : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var body = request.RequestUri!.AbsolutePath switch
+        {
+            "/token" => """{"access_token":"test"}""",
+            "/youtube/v3/search" => """
+                {"items":[
+                  {"id":{"videoId":"release"},"snippet":{"title":"starmilk","channelTitle":"Release - Topic"}},
+                  {"id":{"videoId":"wrong"},"snippet":{"title":"метро","channelTitle":"xvostik - Topic"}},
+                  {"id":{"videoId":"single"},"snippet":{"title":"метро","channelTitle":"xvostik - Topic"}},
+                  {"id":{"videoId":"album"},"snippet":{"title":"Где ты?","channelTitle":"kё - Topic"}},
+                  {"id":{"videoId":"oil"},"snippet":{"title":"Oil","channelTitle":"Inturist - Topic"}}
+                ]}
+                """,
+            "/youtube/v3/videos" => """
+                {"items":[
+                  {"id":"release","contentDetails":{"duration":"PT4M49S"},"snippet":{"description":"starmilk · xypervoid"}},
+                  {"id":"wrong","contentDetails":{"duration":"PT6M"}},
+                  {"id":"single","contentDetails":{"duration":"PT3M39S"}},
+                  {"id":"album","contentDetails":{"duration":"PT4M35S"}},
+                  {"id":"oil","contentDetails":{"duration":"PT7M"}}
+                ]}
+                """,
+            _ => throw new InvalidOperationException("Unexpected request")
+        };
+        return Task.FromResult(new HttpResponseMessage { Content = new StringContent(body) });
+    }
+}
+
 sealed class PlaylistTestHandler : HttpMessageHandler
 {
     public int Deletes { get; private set; }

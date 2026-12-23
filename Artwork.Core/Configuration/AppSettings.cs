@@ -3,6 +3,8 @@ namespace Artwork.Core.Configuration;
 public record WindowSize(double Width, double Height, bool Maximized);
 public record PlaybackBookmark(string? Filename, string? VkKey, string Artist, string Title, double Seconds, double Duration);
 
+public record YouTubeSuggestion(string Artist, string Title, string Id, string Channel, string VideoTitle, double Seconds);
+
 public class AppSettings
 {
     public string? Appearance { get; set; }
@@ -27,6 +29,7 @@ public class AppSettings
     public bool HasYouTubeCredentials => !string.IsNullOrWhiteSpace(YouTubeClientId) &&
         !string.IsNullOrWhiteSpace(YouTubeClientSecret) && !string.IsNullOrWhiteSpace(YouTubeRefreshToken);
 
+    public Dictionary<string, YouTubeSuggestion> YouTubeSuggestions { get; set; } = [];
     public string YouTubeClientId { get; set; } = string.Empty;
     public string YouTubeClientSecret { get; set; } = string.Empty;
     public string YouTubeRefreshToken { get; set; } = string.Empty;

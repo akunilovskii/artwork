@@ -16,24 +16,29 @@ public partial class SongList : UserControl
 
     private void PlayFromKeyboard(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && Songs.SelectedItem is SongItem { LocalPath: not null } song)
+        if (e.Key != Key.Enter || e.OriginalSource is Button or CheckBox || Songs.SelectedItem is not SongItem song) return;
+        e.Handled = true;
+        Listen(song, song.LocalPath == null || Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+    }
+
+    private void PlayPrimary(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: SongItem song }) Listen(song, song.LocalPath == null);
+    }
+
+    private void PlayRemote(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: SongItem song }) Listen(song, true);
+    }
+
+    private void Listen(SongItem song, bool remote)
+    {
+        if (Window.GetWindow(this)?.DataContext is not MainWindowViewModel shell) return;
+        if (remote)
         {
-            e.Handled = true;
-            PlayLocal(song);
+            if (song.CanPreview) shell.Motherland.PreviewYouTube?.Invoke(song);
         }
-    }
-
-    private void PlayFromRow(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is ListBoxItem { DataContext: SongItem { LocalPath: not null } song } &&
-            e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(Songs, source) == sender)
-            PlayLocal(song);
-    }
-
-    private void PlayLocal(SongItem song)
-    {
-        if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell)
-            shell.Motherland.PlayLocal?.Invoke(song);
+        else shell.Motherland.PlayLocal?.Invoke(song);
     }
 
     private async void ManageSong(object sender, RoutedEventArgs e)

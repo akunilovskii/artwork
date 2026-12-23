@@ -15,6 +15,7 @@ public interface IYouTubeService
     Task<YouTubeTrackMatch?> FindTrackAsync(
         string artist,
         string title,
+        double seconds,
         IProgress<string>? status = null,
         CancellationToken cancellationToken = default);
     Task<IReadOnlyList<YouTubePlaylistAddResult>> AddVideoIdsToPlaylistAsync(
@@ -147,26 +148,60 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
     public async Task<YouTubeTrackMatch?> FindTrackAsync(
         string artist,
         string title,
+        double seconds,
         IProgress<string>? status = null,
         CancellationToken cancellationToken = default)
     {
-        var queries = new[] { $"{artist} {title}", $"{title} {GetPrimaryArtist(artist)}" };
-        for (var attempt = 0; attempt < queries.Length; attempt++)
+        if (string.IsNullOrWhiteSpace(artist) || string.IsNullOrWhiteSpace(title)) return null;
+        var primary = GetPrimaryArtist(artist);
+        var latin = primary.Transliterate();
+        var queries = new List<string> { $"{artist} {title}", $"\"{title}\" \"{primary}\" Topic" };
+        if (seconds > 0)
         {
-            var query = Uri.EscapeDataString(queries[attempt]);
-            var category = attempt == 0 ? "&videoCategoryId=10" : "";
-            var url = $"{ApiBaseUrl}/search?part=snippet&type=video{category}&maxResults=25&q={query}";
+            if (latin != primary) queries.Add($"\"{latin}\" {title.Transliterate()} music");
+            queries.Add($"\"{title}\" \"Release - Topic\"");
+        }
+        queries.Add($"{title} {primary}");
+        YouTubeTrackMatch? suggestion = null;
+        var checkedIds = new HashSet<string>();
+        foreach (var query in queries.Distinct())
+        {
+            if (suggestion != null && query != queries[1]) break;
+            var category = query == queries[0] ? "&videoCategoryId=10" : "";
+            var url = $"{ApiBaseUrl}/search?part=snippet&type=video{category}&maxResults=25&q={Uri.EscapeDataString(query)}";
             using var document = await SearchAsync(url, status, cancellationToken);
             if (!document.RootElement.TryGetProperty("items", out var items)) continue;
-            var best = items.EnumerateArray()
-                .Select(item => CreateMatch(item, artist, title))
-                .Where(result => result is not null)
-                .OrderByDescending(result => result!.Value.Score)
-                .Select(result => result!.Value.Match)
-                .FirstOrDefault();
-            if (best != null) return best;
+            var candidates = items.EnumerateArray()
+                .Select(item => CreateMatch(item, artist, title, seconds))
+                .OfType<(YouTubeTrackMatch Match, int Score)>()
+                .OrderByDescending(result => result.Score)
+                .Where(result => checkedIds.Add(result.Match.VideoId)).ToArray();
+            if (candidates.Length == 0) continue;
+            if (seconds <= 0) return candidates[0].Match;
+
+            var ids = string.Join(",", candidates.Select(c => c.Match.VideoId));
+            using var details = await GetAsync($"{ApiBaseUrl}/videos?part=contentDetails,snippet&fields=items(id,contentDetails/duration,snippet/description)&id={ids}", cancellationToken);
+            var videos = details.RootElement.GetProperty("items").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("id").GetString()!);
+            foreach (var (match, score) in candidates)
+            {
+                if (!videos.TryGetValue(match.VideoId, out var video) ||
+                    !video.GetProperty("contentDetails").TryGetProperty("duration", out var length)) continue;
+                var duration = System.Xml.XmlConvert.ToTimeSpan(length.GetString()!).TotalSeconds;
+                if (duration <= 0) continue;
+                if (score == ReleaseCreditScore && (!video.TryGetProperty("snippet", out var snippet) ||
+                    !HasReleaseCredit(snippet, artist, title))) continue;
+                var difference = Math.Abs(duration - seconds);
+                if (difference <= 2)
+                {
+                    if (score > 0) return match;
+                    suggestion ??= match;
+                }
+                else if (score >= 100 && difference <= 15)
+                    suggestion ??= match with { NeedsReview = true };
+            }
         }
-        return null;
+        return suggestion;
     }
 
     public async Task<IReadOnlyList<YouTubePlaylistAddResult>> AddVideoIdsToPlaylistAsync(
@@ -496,7 +531,9 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
         _accessTokenExpiresAt = DateTime.UtcNow.AddSeconds(Math.Max(60, expiresIn - 60));
     }
 
-    private static (YouTubeTrackMatch Match, int Score)? CreateMatch(JsonElement item, string artist, string title)
+    private const int ReleaseCreditScore = 50;
+
+    private static (YouTubeTrackMatch Match, int Score)? CreateMatch(JsonElement item, string artist, string title, double seconds)
     {
         if (!item.TryGetProperty("id", out var id) ||
             !id.TryGetProperty("videoId", out var videoIdElement) ||
@@ -513,7 +550,18 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
             ? WebUtility.HtmlDecode(channelElement.GetString()) ?? string.Empty
             : string.Empty;
 
-        if (!IsPossibleMatch(resultTitle, channel, artist, title)) return null;
+        if (!IsPossibleMatch(resultTitle, channel, artist, title))
+        {
+            if (seconds <= 0 || HasUnrequestedVariant(resultTitle, artist, title) ||
+                !channel.EndsWith(" - Topic", StringComparison.OrdinalIgnoreCase)) return null;
+            var sameTitle = Normalize(resultTitle) == Normalize(title);
+            // A translated title requires an exact artist channel, a duration check and manual review.
+            var primary = GetPrimaryArtist(artist).Transliterate();
+            var translated = primary.Length >= 4 && Normalize(channel[..^8].Transliterate()) == Normalize(primary) &&
+                !ContainsEquivalentPhrase(resultTitle, title);
+            if (!sameTitle && !translated) return null;
+            return (new YouTubeTrackMatch(videoIdElement.GetString()!, resultTitle, channel, true), sameTitle ? ReleaseCreditScore : 0);
+        }
 
         var normalizedTitle = Normalize(resultTitle);
         var normalizedChannel = Normalize(channel);
@@ -539,6 +587,17 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
         }
 
         return (new YouTubeTrackMatch(videoIdElement.GetString()!, resultTitle, channel, !exact), score);
+    }
+
+    internal static bool HasReleaseCredit(JsonElement snippet, string artist, string title)
+    {
+        if (!snippet.TryGetProperty("description", out var description)) return false;
+        return (description.GetString() ?? "").Split('\n').Any(line =>
+        {
+            var credits = line.Split('·', StringSplitOptions.TrimEntries);
+            return credits.Length > 1 && Normalize(credits[0]) == Normalize(title) &&
+                credits.Skip(1).Any(name => Normalize(name) == Normalize(artist));
+        });
     }
 
     internal static bool IsPossibleMatch(string resultTitle, string channel, string artist, string title)

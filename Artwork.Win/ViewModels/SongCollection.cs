@@ -8,13 +8,15 @@ namespace Artwork.Win.ViewModels;
 
 public sealed record SongItem(int Number, string Title, string Artist, string Detail, object? Cover, string? LocalPath = null,
     string? PlaylistStatus = null, bool? InPlaylist = null, string? RemoteTitle = null,
-    string? RemoteArtist = null, string? VideoId = null, bool Review = false, YouTubeCandidateItem? Candidate = null)
+    string? RemoteArtist = null, string? VideoId = null, bool Review = false, YouTubeCandidateItem? Candidate = null, double Seconds = 0)
 {
+    public bool CanPreview => VideoId is { Length: 11 } && VideoId.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+
     public static SongItem FromVideo(int number, string id, string title, string channel)
     {
         var artist = channel.EndsWith(" - Topic", StringComparison.Ordinal) ? channel[..^8] : channel;
         var image = Regex.IsMatch(id, @"^[a-zA-Z0-9_-]{11}$") ? $"https://i.ytimg.com/vi/{id}/default.jpg" : null;
-        return new SongItem(number, title, artist, "", image);
+        return new SongItem(number, title, artist, "", image, VideoId: id);
     }
 }
 
@@ -56,6 +58,7 @@ internal sealed class FolderSongs
             var title = parts[^1];
             var artist = parts.Length == 2 ? parts[0] : "Неизвестный исполнитель";
             var detail = Path.GetExtension(path)[1..].ToUpperInvariant();
+            double seconds = 0;
             BitmapImage? cover = null;
             try
             {
@@ -63,6 +66,7 @@ internal sealed class FolderSongs
                 if (!string.IsNullOrWhiteSpace(file.Tag.Title)) title = file.Tag.Title;
                 if (!string.IsNullOrWhiteSpace(file.Tag.JoinedPerformers)) artist = file.Tag.JoinedPerformers;
                 var time = file.Properties.Duration;
+                seconds = time.TotalSeconds;
                 if (time.TotalSeconds > 0) detail = $"{(int)time.TotalMinutes}:{time.Seconds:00}";
                 if (file.Tag.Pictures.FirstOrDefault() is { } picture)
                 {
@@ -82,7 +86,7 @@ internal sealed class FolderSongs
             {
                 // Keep the filename fallback when tags or embedded artwork are unreadable.
             }
-            var song = new SongItem(number, title, artist, detail, cover, path);
+            var song = new SongItem(number, title, artist, detail, cover, path, Seconds: seconds);
             songs.Add(song);
             updated[path] = (fileInfo.Length, fileInfo.LastWriteTimeUtc, song);
         }
@@ -118,11 +122,17 @@ public sealed partial class SongCollection(string emptyHint) : ObservableObject
         }
     }
 
-    public IEnumerable<SongItem> Visible => string.IsNullOrWhiteSpace(Query) ? Items :
-        Items.Where(item => item.Title.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
-            || item.Artist.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
-            || item.RemoteTitle?.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase) == true
-            || item.RemoteArtist?.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase) == true);
+    public IEnumerable<SongItem> Visible
+    {
+        get
+        {
+            var query = Query.Trim();
+            if (query.Length == 0) return Items;
+            const StringComparison comparison = StringComparison.CurrentCultureIgnoreCase;
+            return Items.Where(item => item.Title.Contains(query, comparison) || item.Artist.Contains(query, comparison)
+                || item.RemoteTitle?.Contains(query, comparison) == true || item.RemoteArtist?.Contains(query, comparison) == true);
+        }
+    }
 
     public string EmptyText => Items.Length == 0 ? Message : "Ничего не найдено";
     private CancellationTokenSource? _loading;

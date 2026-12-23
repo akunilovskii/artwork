@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using Artwork.Core.Configuration;
 using Artwork.Core.Models;
 using Artwork.Core.Services;
 using Artwork.Win.Services;
@@ -21,6 +22,7 @@ public partial class YouTubeViewModel : ObservableObject
     private SongItem[] _rows = [];
     private int _folderRevision;
     private int _accountRevision;
+    private Task<IReadOnlyList<PlaylistOption>>? _initialPlaylists;
     [ObservableProperty] private bool? accountAvailable;
     [ObservableProperty] private bool? folderReady;
     public SongCollection Songs { get; } = new("Выбери плейлист или войди в YouTube через настройки.");
@@ -86,12 +88,17 @@ public partial class YouTubeViewModel : ObservableObject
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         try
         {
-            await _workflow.GetPlaylistsAsync(settings, timeout.Token);
+            _initialPlaylists = _workflow.GetPlaylistsAsync(settings, timeout.Token);
+            await _initialPlaylists;
             if (revision == _accountRevision) AccountAvailable = true;
         }
         catch (Exception)
         {
-            if (revision == _accountRevision) AccountAvailable = false;
+            if (revision == _accountRevision)
+            {
+                AccountAvailable = false;
+                _initialPlaylists = null;
+            }
         }
     }
 
@@ -101,10 +108,42 @@ public partial class YouTubeViewModel : ObservableObject
         UpdateComparison();
     }
 
+    private void Register(YouTubeCandidateItem candidate)
+    {
+        _matches[candidate.File] = candidate;
+        candidate.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(YouTubeCandidateItem.IsSelected)) UpdateActions();
+        };
+    }
+
+    internal bool Suggest(int number, YouTubeSuggestion suggestion)
+    {
+        if (!CanEdit || Library.Items.FirstOrDefault(row => row.Number == number) is not { LocalPath: { } path } song ||
+            song.Title != suggestion.Title || song.Artist != suggestion.Artist ||
+            Math.Abs(song.Seconds - suggestion.Seconds) > 2 || !(song with { VideoId = suggestion.Id }).CanPreview ||
+            string.IsNullOrWhiteSpace(suggestion.Channel) || string.IsNullOrWhiteSpace(suggestion.VideoTitle)) return false;
+        _settingsStore.Current.YouTubeSuggestions[path] = suggestion;
+        _settingsStore.SaveState();
+        _matches.Remove(Path.GetFileName(path));
+        UpdateComparison();
+        return true;
+    }
+
     private SongItem Compare(SongItem song)
     {
         _matches.TryGetValue(Path.GetFileName(song.LocalPath!), out var match);
         if (match?.LocalArtist != song.Artist || match.LocalTitle != song.Title) match = null;
+        if (match == null && _settingsStore.Current.YouTubeSuggestions.TryGetValue(song.LocalPath!, out var saved) &&
+            saved.Artist == song.Artist && saved.Title == song.Title && Math.Abs(saved.Seconds - song.Seconds) <= 2)
+        {
+            match = new YouTubeCandidateItem
+            {
+                File = Path.GetFileName(song.LocalPath!), LocalArtist = song.Artist, LocalTitle = song.Title,
+                RemoteArtist = saved.Channel, RemoteTitle = saved.VideoTitle, RemoteUri = saved.Id, NeedsReview = true
+            };
+            Register(match);
+        }
         var ready = Songs.IsLoaded && _index != null;
         var review = false;
         var entry = ready ? _index!.Find(song.Artist, song.Title, match?.RemoteUri, out review) : null;
@@ -190,7 +229,7 @@ public partial class YouTubeViewModel : ObservableObject
         if (!CanFind) return;
         var pending = Library.Items.Where((song, i) => _rows[i] is { InPlaylist: false } row &&
                 row.Candidate?.CanSelect != true)
-            .Select(song => (Path.GetFileName(song.LocalPath!), song.Artist, song.Title)).ToArray();
+            .Select(song => (Path.GetFileName(song.LocalPath!), song.Artist, song.Title, song.Seconds)).ToArray();
         var folder = MusicFolder;
         var playlist = SelectedPlaylist;
         if (Scope == PlaylistView.Playlist) Scope = PlaylistView.Missing;
@@ -198,14 +237,15 @@ public partial class YouTubeViewModel : ObservableObject
         {
             var results = await _workflow.DiscoverAsync(_settingsStore.Current, pending, CreateProgress());
             if (folder != MusicFolder || playlist != SelectedPlaylist) return;
+            var files = Library.Items.ToDictionary(item => Path.GetFileName(item.LocalPath!), StringComparer.OrdinalIgnoreCase);
             foreach (var candidate in results)
             {
-                _matches[candidate.File] = candidate;
-                candidate.PropertyChanged += (_, e) =>
-                {
-                    if (e.PropertyName == nameof(YouTubeCandidateItem.IsSelected)) UpdateActions();
-                };
+                Register(candidate);
+                if (candidate.CanSelect && files.TryGetValue(candidate.File, out var song) && song.LocalPath is { } path)
+                    _settingsStore.Current.YouTubeSuggestions[path] = new(candidate.LocalArtist, candidate.LocalTitle,
+                        candidate.RemoteUri, candidate.RemoteArtist, candidate.RemoteTitle, song.Seconds);
             }
+            _settingsStore.SaveState();
             UpdateComparison();
             _dialogs.Notify($"Найдено {results.Count(c => c.CanSelect)} из {results.Count}");
         });
@@ -360,7 +400,9 @@ public partial class YouTubeViewModel : ObservableObject
             Songs.Message = ProgressMessage;
             UpdateComparison();
             IsProgressIndeterminate = true;
-            var playlists = await _workflow.GetPlaylistsAsync(_settingsStore.Current);
+            var initial = Playlists.Count == 0 ? _initialPlaylists : null;
+            _initialPlaylists = null;
+            var playlists = await (initial ?? _workflow.GetPlaylistsAsync(_settingsStore.Current));
             AccountAvailable = true;
             SelectedPlaylist = null;
             Playlists.Clear();
@@ -402,8 +444,9 @@ public partial class YouTubeViewModel : ObservableObject
             return;
         }
 
+        if (PlaylistId == SelectedPlaylist.Id && PlaylistName == SelectedPlaylist.Name) return;
         _settingsStore.Current.YouTubePlaylistId = SelectedPlaylist.Id;
         _settingsStore.Current.YouTubePlaylistName = SelectedPlaylist.Name;
-        _settingsStore.Save();
+        _settingsStore.SaveState();
     }
 }

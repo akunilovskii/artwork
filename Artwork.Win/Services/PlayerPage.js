@@ -5,7 +5,7 @@
     let previous = -1;
     let opened = false;
     const update = () => {
-        const more = [...document.querySelectorAll('[role=button],button')].find(e=>/^(Показать все|Показать всё|Show all|Смотреть все|Все треки)$/i.test(e.innerText.trim()));
+        const more = !opened && [...document.querySelectorAll('[role=button],button')].find(e=>/^(Показать все|Показать всё|Show all|Смотреть все|Все треки)$/i.test(e.innerText.trim()));
         const count = [...document.querySelectorAll('[aria-disabled]')].filter(r =>
             r.parentElement?.parentElement?.querySelector(':scope > [role="button"][aria-label]') &&
             r.innerText.includes('\n')).length;
@@ -25,8 +25,14 @@
             requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
         }
     };
-    const observer = new MutationObserver(update);
+    // Coalesce VK's DOM mutations into one layout read per rendered frame.
+    let frame;
+    const observer = new MutationObserver(() => {
+        if (!frame) frame = requestAnimationFrame(() => { frame = null; update(); });
+    });
     window.loadArtworkPage = target => {
+        if (frame) cancelAnimationFrame(frame);
+        frame = null;
         wanted = target;
         previous = -1;
         observer.observe(document, {subtree:true,childList:true});
@@ -83,6 +89,7 @@
         const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
         window.chrome.webview.postMessage({ position: audio.currentTime, duration });
     }
+    window.artworkPause = () => audio?.pause();
     window.artworkSeek = seconds => {
         if (!audio || !Number.isFinite(seconds) || !Number.isFinite(audio.duration)) return false;
         audio.currentTime = Math.max(0, Math.min(seconds, audio.duration));

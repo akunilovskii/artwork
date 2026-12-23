@@ -26,7 +26,7 @@ public partial class MotherlandView
         if (!IsLoaded || DataContext == null) return new { error = "Player closed" };
         var parts = request.Split(' ', 2);
         var value = parts.Length > 1 ? parts[1] : "";
-        int.TryParse(value, out var number);
+        if (!int.TryParse(value, out var number)) number = 0;
         var vm = Model;
         var shell = (MainWindow)Window.GetWindow(this);
         switch (parts[0])
@@ -112,7 +112,12 @@ public partial class MotherlandView
                 return new { picker.IsEnabled, picker.IsDropDownOpen, count = picker.Items.Count, buttonWidth = face?.ActualWidth, fieldWidth = picker.ActualWidth,
                     rendered = picker.Items.Cast<object>().Count(item => picker.ItemContainerGenerator.ContainerFromItem(item) is ComboBoxItem { ActualHeight: > 0 }),
                     width = popup?.Child.RenderSize.Width, height = popup?.Child.RenderSize.Height };
-            case "library-play" when SectionContent.Content is YouTubeViewModel scan && number > 0:
+            case "youtube-state":
+                return _preview == null ? new { open = false } : await _preview.StateAsync();
+            case "youtube-close":
+                _preview?.Close();
+                break;
+            case "library-play" or "youtube-play" when SectionContent.Content is YouTubeViewModel scan && number > 0:
                 if (scan.DisplaySongs.Visible.ElementAtOrDefault(number - 1) is not { } local)
                     return new { error = "Unknown library row" };
                 var list = FindChild<LibraryView>(SectionContent);
@@ -122,11 +127,23 @@ public partial class MotherlandView
                 rows.UpdateLayout();
                 if (rows.ItemContainerGenerator.ContainerFromItem(local) is not ListBoxItem container)
                     return new { error = "Row unavailable" };
-                container.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
-                    Environment.TickCount, System.Windows.Input.MouseButton.Left) { RoutedEvent = MouseLeftButtonUpEvent });
+                var songPresenter = FindChild<ContentPresenter>(container);
+                var sourceName = parts[0] == "youtube-play" && local.LocalPath != null ? "Remote" : "PrimaryPlay";
+                if (songPresenter?.ContentTemplate?.FindName(sourceName, songPresenter) is not Button { IsVisible: true, IsEnabled: true } play)
+                    return new { error = "Source unavailable" };
+                play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 break;
+            case "suggest" when SectionContent.Content is YouTubeViewModel target:
+                var fields = value.Split(' ', 2);
+                if (fields.Length != 2 || !int.TryParse(fields[0], out var rowNumber) ||
+                    JsonSerializer.Deserialize<Artwork.Core.Configuration.YouTubeSuggestion>(fields[1]) is not { } suggestion)
+                    return new { error = "Expected library number and suggestion" };
+                return new { saved = target.Suggest(rowNumber, suggestion) };
+            case "suggestions" when SectionContent.Content is YouTubeViewModel catalog:
+                return catalog.DisplaySongs.Visible.Where(row => row.Candidate != null)
+                    .Select(row => new { row.Number, row.VideoId, row.RemoteTitle, row.RemoteArtist, row.Review, row.PlaylistStatus });
             case "compare" when SectionContent.Content is YouTubeViewModel music:
-                if (value == "find" && music.CanFind) await music.DiscoverCommand.ExecuteAsync(null);
+                if (value == "find" && music.CanFind) _ = music.DiscoverCommand.ExecuteAsync(null);
                 else if (Enum.TryParse<PlaylistView>(value, true, out var scope)) music.Scope = scope;
                 break;
             case "connection":
@@ -219,7 +236,7 @@ public partial class MotherlandView
             panelWidth = PlayerPanel.ActualWidth, panelHeight = PlayerPanel.ActualHeight,
             comparison = SectionContent.Content is YouTubeViewModel yt ? new
             {
-                library = yt.Library.Items.Length, remote = yt.Songs.Items.Length, ready = yt.Songs.IsLoaded,
+                yt.IsBusy, library = yt.Library.Items.Length, remote = yt.Songs.Items.Length, ready = yt.Songs.IsLoaded,
                 missing = yt.MissingCount, review = yt.ReviewCount, found = yt.FoundCount, selected = yt.SelectedCount,
                 visible = yt.DisplaySongs.Visible.Count(), covers = yt.Library.Items.Count(row => row.Cover != null),
                 scope = yt.Scope.ToString(), yt.CanFind, yt.CanSort, yt.CanAdd
@@ -293,6 +310,7 @@ public partial class MotherlandView
         {
             Items = songs.Items.Select(item => item with
             {
+                LocalPath = "preview.mp3", VideoId = "preview1234",
                 RemoteTitle = item.Title, RemoteArtist = item.Artist + " - Topic",
                 InPlaylist = item.Number % 3 == 1, Review = item.Number % 3 == 2,
                 PlaylistStatus = item.Number % 3 == 1 ? "В плейлисте" : item.Number % 3 == 2 ? "Проверить" : "Найдено",
@@ -380,7 +398,9 @@ public partial class MotherlandView
     private const string PauseScript = """
         (() => {
           if (location.hostname !== 'vk.ru' || location.pathname !== '/music/playlist/-34035188_71224328') return;
-          [...document.querySelectorAll('button,[role=button]')].find(e=>/^(Приостановить|Пауза|Pause)$/.test(e.innerText))?.click();
+          const pause = [...document.querySelectorAll('button,[role=button]')].find(e=>/^(Приостановить|Пауза|Pause)$/.test(e.innerText));
+          if (pause) pause.click();
+          else window.artworkPause?.();
         })()
         """;
 

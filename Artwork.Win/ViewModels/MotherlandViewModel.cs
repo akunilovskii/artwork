@@ -135,6 +135,7 @@ public partial class MotherlandViewModel : ObservableObject
     private SongItem? localSong;
 
     public object? NowPlaying => (object?)LocalSong ?? Selected;
+    internal Action<SongItem>? PreviewYouTube { get; set; }
     internal Action<SongItem>? PlayLocal { get; set; }
     internal Action<string>? LocalTransport { get; set; }
     [ObservableProperty] private List<PlayerRow> rows = [];
@@ -307,7 +308,8 @@ public partial class MotherlandViewModel : ObservableObject
     {
         if (_queue == null) return;
         var key = Mode is 0 or 4 ? _queue.Current : Selected?.Key;
-        var tracks = _queue.Filter(Mode).Where(t => t.Label.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase));
+        var query = Query.Trim();
+        var tracks = _queue.Filter(Mode).Where(t => query.Length == 0 || t.Label.Contains(query, StringComparison.CurrentCultureIgnoreCase));
         Rows = (NewestFirst ? tracks : tracks.Reverse())
             .Select((t, i) => new PlayerRow(t, i + 1, _queue.Decisions.GetValueOrDefault(t.Key), _queue.LocalFiles.GetValueOrDefault(t.Key))).ToList();
         Selected = (PlaybackKey != null ? PlaybackRow(PlaybackKey) : null) ?? Rows.FirstOrDefault(t => t.Key == key) ?? Rows.FirstOrDefault();
