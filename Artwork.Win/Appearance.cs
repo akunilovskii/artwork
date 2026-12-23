@@ -33,6 +33,8 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
 
         Brush("AppCanvasBrush", "#F2F4F8", "#101216");
         Brush("SurfaceBrush", "#FFFFFF", "#1B1E25");
+        Brush("LibraryControlEdge", "#B8C5D6", "#515C6F");
+        Brush("LibraryDisabled", "#E1E7EE", "#2C323D");
         Brush("LibraryBar", "#E9EFF6", "#202630");
         Brush("SubtleSurfaceBrush", "#F9FAFC", "#20242D");
         Brush("BorderBrush", "#D7DDE7", "#363C48");

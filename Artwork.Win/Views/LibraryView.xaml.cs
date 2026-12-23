@@ -23,7 +23,6 @@ public partial class LibraryView : UserControl
         var available = Toolbar.ActualWidth - Commands.ActualWidth - 8;
         var inline = available >= 194;
         Grid.SetColumnSpan(TrackSearch, inline ? 1 : 2);
-        ActionDivider.Visibility = inline ? Visibility.Visible : Visibility.Hidden;
         Grid.SetRow(Commands, inline ? 0 : 1);
         Grid.SetColumn(Commands, inline ? 1 : 0);
         Grid.SetColumnSpan(Commands, inline ? 1 : 2);

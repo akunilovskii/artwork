@@ -105,11 +105,11 @@
 
     <DataTemplate x:Key="SongSearch">
         <Grid>
-            <TextBox x:Name="Search" BorderThickness="0" Background="Transparent" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Padding="32,6,10,6"
+            <TextBox x:Name="Search" BorderBrush="{DynamicResource LibraryControlEdge}" Cursor="IBeam" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Padding="32,6,10,6"
                      VerticalContentAlignment="Center" AutomationProperties.Name="Поиск по трекам и исполнителям"/>
             <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="11,0,0,0"
                        Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False"/>
-            <TextBlock Text="Трек или исполнитель" Margin="34,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False"
+            <TextBlock Text="Трек или исполнитель…" Margin="34,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False"
                        Foreground="{DynamicResource SecondaryTextBrush}">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">

@@ -10,13 +10,48 @@
              d:DesignHeight="760">
     <UserControl.Resources>
         <Style x:Key="LibraryAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LibraryControlEdge}"/>
             <Setter Property="Padding" Value="12,0"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/></Trigger>
-            </Style.Triggers>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#101826" BlurRadius="3" ShadowDepth="1" Direction="270" Opacity=".18"/>
+                                </Border.Effect>
+                            </Border>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Opacity" Value=".72"/>
+                                <Setter TargetName="Face" Property="Effect" Value="{x:Null}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource LibraryDisabled}"/>
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                                <Setter TargetName="Face" Property="Effect" Value="{x:Null}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LibraryAdd" TargetType="Button" BasedOn="{StaticResource LibraryAction}">
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+            <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style x:Key="PlaylistPicker" TargetType="ComboBox">
             <Setter Property="MaxDropDownHeight" Value="320"/>
@@ -178,11 +213,20 @@
                 <ContentControl x:Name="TrackSearch" Height="32" Content="{Binding DisplaySongs}" ContentTemplate="{StaticResource SongSearch}"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 <StackPanel x:Name="Commands" SizeChanged="ArrangeCommands" Grid.Column="1" Orientation="Horizontal" Height="32" Margin="8,0,0,0" HorizontalAlignment="Right">
-                    <Rectangle x:Name="ActionDivider" Fill="{DynamicResource BorderBrush}" Width="1" Height="20" Margin="0,0,6,0"/>
-                    <Button Command="{Binding DiscoverCommand}" IsEnabled="{Binding CanFind}" Style="{StaticResource LibraryAction}" AutomationProperties.Name="Найти совпадения">
+                    <Button Command="{Binding DiscoverCommand}" IsEnabled="{Binding CanFind}" Style="{StaticResource LibraryAction}" AutomationProperties.Name="Найти совпадения"
+                            ToolTipService.ShowOnDisabled="True" ToolTip="{Binding FindHint}">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M0,3 H6 M0,8 H4 M0,13 H8 M15,6 A4,4 0 1 1 7,6 A4,4 0 1 1 15,6 M14,9 L18,13"
-                                  Stroke="{DynamicResource Accent}" StrokeThickness="1.6" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                  StrokeThickness="1.6" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Path.Style>
+                                    <Style TargetType="Path">
+                                        <Setter Property="Stroke" Value="{DynamicResource Accent}"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Stroke" Value="{DynamicResource SecondaryTextBrush}"/></Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Path.Style>
+                            </Path>
                             <TextBlock Text="Найти совпадения" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -199,10 +243,10 @@
                         </Button.Style>
                     </Button>
                     <Button Margin="8,0,0,0" Padding="12,0" Command="{Binding AddSelectedCommand}"
-                            Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanAdd}"
+                            Style="{StaticResource LibraryAdd}" IsEnabled="{Binding CanAdd}"
                             AutomationProperties.Name="{Binding SelectedCount, StringFormat='Добавить ({0})'}">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="M0,2 H12 M0,7 H7 M0,12 H7 M10,11 H18 M14,7 V15" Stroke="White"
+                            <Path Data="M0,2 H12 M0,7 H7 M0,12 H7 M10,11 H18 M14,7 V15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   StrokeThickness="1.6" Margin="0,0,8,0" VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding SelectedCount, StringFormat='Добавить ({0})'}" VerticalAlignment="Center"/>
                         </StackPanel>

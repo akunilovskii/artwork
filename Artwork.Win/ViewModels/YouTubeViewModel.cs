@@ -49,6 +49,23 @@ public partial class YouTubeViewModel : ObservableObject
     public bool CanChoosePlaylist => !IsBusy;
     public bool CanEdit => !IsBusy && FolderAvailable && Songs.IsLoaded && SelectedPlaylist != null;
     public bool CanFind => CanEdit && _rows.Any(row => row.InPlaylist == false && row.Candidate?.CanSelect != true);
+    public string FindHint
+    {
+        get
+        {
+            if (IsBusy) return "Дождись завершения текущей операции.";
+            if (!FolderAvailable) return "Проверь папку музыки в настройках.";
+            if (SelectedPlaylist == null) return "Выбери плейлист YouTube Music.";
+            if (!Songs.IsLoaded) return "Обнови плейлист, чтобы сравнить треки.";
+            if (Library.IsLoading || Songs.IsLoading) return "Загружаем треки…";
+            if (_rows.Length == 0) return "В медиатеке нет треков для поиска.";
+            if (CanFind) return "Найти на YouTube треки, которых ещё нет в плейлисте.";
+            return MissingCount == 0
+                ? "Все треки медиатеки уже есть в этом плейлисте."
+                : "Для всех недостающих треков уже найдены варианты.";
+        }
+    }
+
     public bool CanAdd => CanEdit && SelectedCount > 0;
     public bool CanSort => CanEdit && _rows.Count(row => row.InPlaylist == true) > 1;
     public bool AllExact => _rows.Any(r => !r.Review && r.Candidate is { CanSelect: true }) &&
@@ -66,6 +83,8 @@ public partial class YouTubeViewModel : ObservableObject
             if (e.PropertyName is nameof(SongCollection.Items) or nameof(SongCollection.Message))
                 UpdateComparison();
         };
+        Library.PropertyChanged += RefreshFindHint;
+        Songs.PropertyChanged += RefreshFindHint;
         settingsStore.SettingsChanged += (_, _) =>
         {
             if (MusicFolder != settingsStore.Current.MusicFolder) _ = CheckFolderAsync();
@@ -73,6 +92,11 @@ public partial class YouTubeViewModel : ObservableObject
         };
         _ = CheckFolderAsync();
         _ = CheckAfterFirstLayoutAsync();
+    }
+
+    private void RefreshFindHint(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SongCollection.IsLoading)) OnPropertyChanged(nameof(FindHint));
     }
 
     private async Task CheckAfterFirstLayoutAsync()
@@ -213,6 +237,7 @@ public partial class YouTubeViewModel : ObservableObject
         OnPropertyChanged(nameof(CanChoosePlaylist));
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(CanFind));
+        OnPropertyChanged(nameof(FindHint));
         OnPropertyChanged(nameof(CanAdd));
         OnPropertyChanged(nameof(CanSort));
     }
