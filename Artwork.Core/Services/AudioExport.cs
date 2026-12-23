@@ -4,6 +4,8 @@ using Artwork.Core.Models;
 
 namespace Artwork.Core.Services;
 
+public sealed record AudioExportResult(string Message, string? SavedPath = null, bool HasCover = false);
+
 public static class AudioExport
 {
     // DASH segment index for an ordinary unencrypted AAC track.
@@ -41,12 +43,12 @@ public static class AudioExport
         return (number, Path.Combine(folder, $"{number:00} - {name}.mp3"), false);
     }
 
-    public static async Task<string> PrepareAsync(byte[] data, MotherlandTrack track, bool save, string folder, byte[]? cover)
+    public static async Task<AudioExportResult> PrepareAsync(byte[] data, MotherlandTrack track, bool save, string folder, byte[]? cover)
     {
         if (track.Seconds <= 0 || Math.Abs(Duration(data) - track.Seconds) > 2)
             throw new InvalidDataException("Длительность не совпала с записью VK.");
         var (number, path, exists) = Destination(folder, track);
-        if (save && exists) return "Уже сохранено: " + Path.GetFileName(path);
+        if (save && exists) return new("Уже сохранено: " + Path.GetFileName(path));
         var encoded = await ConvertAsync(data, ["-f", "mp4"], [
             "-map", "0:a:0", "-map_metadata", "-1", "-c:a", "libmp3lame", "-b:a", "320k",
             "-metadata", "artist=" + track.Artist, "-metadata", "title=" + track.Title,
@@ -57,10 +59,10 @@ public static class AudioExport
             throw new InvalidDataException("Запись неполная. Файл не сохранён.");
         if (cover != null) encoded = EmbedCover(encoded, cover);
         await ConvertAsync(encoded, ["-f", "mp3"], ["-map", "0:a:0", "-f", "null", "-"]);
-        if (!save) return $"MP3 320 kbps, {seconds:F1} s, decoded successfully, cover: {cover?.Length ?? 0} bytes";
+        if (!save) return new($"MP3 320 kbps, {seconds:F1} s, decoded successfully, cover: {cover?.Length ?? 0} bytes");
         await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         await output.WriteAsync(encoded);
-        return (cover == null ? "Сохранено без обложки: " : "Сохранено: ") + path;
+        return new(cover == null ? "MP3 без обложки" : "MP3 сохранён", path, cover != null);
     }
 
     internal static byte[] EmbedCover(byte[] mp3, byte[] cover)

@@ -50,9 +50,12 @@ public partial class MotherlandView
         SaveButton.IsEnabled = false;
         var model = Model;
         shell.ShowNotification("Сохраняем MP3…", busy: true);
+        bool saved = false;
         try
         {
             var key = model.Selected?.Key;
+            var revision = _playRevision;
+            var unrated = model.Mode == 0;
             await model.MatchFilesAsync(true);
             if (!IsLoaded || DataContext != model || model.Selected?.Key != key)
             {
@@ -65,31 +68,36 @@ public partial class MotherlandView
                 return;
             }
             var result = await ExportAsync(true);
-            if (result.StartsWith("Сохранено:", StringComparison.Ordinal))
-                shell.ShowNotification("MP3 сохранён");
-            else if (result.StartsWith("Сохранено без обложки:", StringComparison.Ordinal))
-                shell.ShowNotification("MP3 без обложки", warning: true);
-            else shell.ShowNotification(result, error: true);
+            if (result.SavedPath == null)
+            {
+                shell.ShowNotification(result.Message, error: true);
+                return;
+            }
+            saved = true;
+            shell.ShowNotification(result.Message, warning: !result.HasCover);
+            if (unrated && key != null && IsLoaded && DataContext == model && revision == _playRevision)
+                await model.AdvanceAfterApprovalAsync(key, result.SavedPath);
         }
+        catch (Exception) when (saved) { shell.ShowNotification("MP3 сохранён. Не удалось перейти к следующему треку.", warning: true); }
         catch (Exception) { shell.ShowNotification("Не удалось сохранить MP3.", error: true); }
         finally { SaveButton.IsEnabled = true; }
     }
 
-    private async Task<string> ExportAsync(bool save)
+    private async Task<AudioExportResult> ExportAsync(bool save)
     {
         var folder = Model.MusicFolder;
-        if (!Directory.Exists(folder)) return "Выбери доступную папку музыки в настройках.";
+        if (!Directory.Exists(folder)) return new("Выбери доступную папку музыки в настройках.");
         var row = Model.Selected;
         var track = row?.Track;
         if (row == null || track == null || !_sources.TryGetValue(track.Key, out var media))
-            return "Включи трек и дождись загрузки. Полная запись пока недоступна.";
+            return new("Включи трек и дождись загрузки. Полная запись пока недоступна.");
         try
         {
             var state = await Browser.ExecuteScriptAsync(StateScript);
             using var json = JsonDocument.Parse(state);
             if (!json.RootElement.TryGetProperty("title", out var title) || title.GetString() != track.Title ||
                 !json.RootElement.TryGetProperty("artist", out var artist) || artist.GetString() != track.Artist)
-                return "В плеере другая запись. Включи выбранный трек.";
+                return new("В плеере другая запись. Включи выбранный трек.");
             var cover = await ExportCoverAsync(row);
             using var handler = new HttpClientHandler { UseProxy = _proxy != null, AllowAutoRedirect = false };
             if (_proxy != null) handler.Proxy = new WebProxy("http://127.0.0.1:" + _proxy.Port);
@@ -99,15 +107,15 @@ public partial class MotherlandView
             var source = media.Address.AbsoluteUri;
             var target = System.Text.RegularExpressions.Regex.Replace(source,
                 @"([?&]bytes=)0(?:-|%2[Dd])\d+", "${1}0-" + (media.Length - 1));
-            if (source == target) return "VK не предоставил полный файл.";
+            if (source == target) return new("VK не предоставил полный файл.");
             using var response = await client.GetAsync(target);
-            if (!response.IsSuccessStatusCode) return "VK не предоставил файл. Попробуй включить трек снова.";
+            if (!response.IsSuccessStatusCode) return new("VK не предоставил файл. Попробуй включить трек снова.");
             var data = await response.Content.ReadAsByteArrayAsync();
             if (data.Length != media.Length || AudioExport.Duration(data) != media.Seconds)
-                return "Получена неполная запись. Файл не сохранён.";
+                return new("Получена неполная запись. Файл не сохранён.");
             return await AudioExport.PrepareAsync(data, track, save, folder, cover);
         }
-        catch (InvalidDataException ex) { return ex.Message; }
-        catch (Exception) { return "Не удалось сохранить запись. Проверь подключение, FFmpeg и папку музыки."; }
+        catch (InvalidDataException ex) { return new(ex.Message); }
+        catch (Exception) { return new("Не удалось сохранить запись. Проверь подключение, FFmpeg и папку музыки."); }
     }
 }

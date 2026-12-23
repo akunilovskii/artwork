@@ -160,7 +160,7 @@ public partial class MotherlandView
             case "window" when value is "maximize" or "restore":
                 Window.GetWindow(this).WindowState = value == "maximize" ? WindowState.Maximized : WindowState.Normal;
                 break;
-            case "check-audio": return await ExportAsync(false);
+            case "check-audio": return (await ExportAsync(false)).Message;
             case "search": if (value.Length > 0) await LoadThroughAsync(vm.Total); vm.Query = value; break;
             case "close-preview" when Environment.GetCommandLineArgs().Contains("--preview"):
                 _ = Dispatcher.InvokeAsync(() => Window.GetWindow(this)?.Close(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);

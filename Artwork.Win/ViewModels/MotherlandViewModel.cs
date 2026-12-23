@@ -357,6 +357,21 @@ public partial class MotherlandViewModel : ObservableObject
             await LoadThrough(Math.Min(Total, Loaded + Size));
     }
 
+    internal Task AdvanceAfterApprovalAsync(string key, string path)
+    {
+        if (_queue == null || Mode != 0 || LocalSong != null || Selected?.Key != key || PlaybackKey != key ||
+            !string.Equals(Path.GetDirectoryName(path), Path.TrimEndingDirectorySeparator(MusicFolder), StringComparison.OrdinalIgnoreCase) ||
+            !File.Exists(path)) return Task.CompletedTask;
+
+        // The file watcher may run before or after export completes. Only the save action advances playback.
+        if (!_queue.LocalFiles.ContainsKey(key))
+        {
+            _queue.LocalFiles[key] = path;
+            Refresh();
+        }
+        return MoveFromAsync(key, false);
+    }
+
     internal Task AdvanceAfterEndAsync(string key, Func<bool> stillCurrent) =>
         MoveFromAsync(key, false, stillCurrent);
 
