@@ -105,7 +105,7 @@
 
     <DataTemplate x:Key="SongSearch">
         <Grid>
-            <TextBox x:Name="Search" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Padding="32,6,10,6"
+            <TextBox x:Name="Search" BorderThickness="0" Background="Transparent" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Padding="32,6,10,6"
                      VerticalContentAlignment="Center" AutomationProperties.Name="Поиск по трекам и исполнителям"/>
             <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="11,0,0,0"
                        Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False"/>

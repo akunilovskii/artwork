@@ -9,6 +9,15 @@
              d:DesignWidth="960"
              d:DesignHeight="760">
     <UserControl.Resources>
+        <Style x:Key="LibraryAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/></Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="PlaylistPicker" TargetType="ComboBox">
             <Setter Property="MaxDropDownHeight" Value="320"/>
             <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
@@ -144,7 +153,6 @@
                     <ContentControl Style="{StaticResource HeaderNotice}" Margin="0"/>
                 </Grid>
             </DockPanel>
-            <Rectangle Grid.Column="1" Width="1" Margin="0,5" Fill="{DynamicResource BorderBrush}"/>
             <DockPanel Grid.Column="2">
                 <StackPanel x:Name="YouTubeTitle" Orientation="Horizontal" Height="36">
                     <Control Template="{StaticResource YouTubeMusicMark}" Width="25" Height="25" Focusable="False" Margin="0,0,9,0"/>
@@ -159,32 +167,49 @@
                 </DockPanel>
             </DockPanel>
         </Grid>
-        <Grid DockPanel.Dock="Top" Margin="0,9,0,6" x:Name="Toolbar" SizeChanged="ArrangeCommands">
-            <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <ContentControl x:Name="TrackSearch" Width="216" HorizontalAlignment="Left" Content="{Binding DisplaySongs}" ContentTemplate="{StaticResource SongSearch}"
-                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-            <StackPanel x:Name="Commands" SizeChanged="ArrangeCommands" Grid.Column="1" Orientation="Horizontal" Height="36" Margin="8,0,0,0" HorizontalAlignment="Right">
-                <Button Content="Найти совпадения" Command="{Binding DiscoverCommand}" IsEnabled="{Binding CanFind}" Padding="12,6"/>
-                <Button Command="{Binding SelectExactCommand}" IsEnabled="{Binding CanEdit}" Margin="7,0,0,0" HorizontalAlignment="Left" Padding="12,6">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Content" Value="Выбрать точные"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding AllExact}" Value="True"><Setter Property="Content" Value="Снять точные"/></DataTrigger>
-                                <DataTrigger Binding="{Binding ExactCount}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Margin="7,0,0,0" Padding="12,6" Content="{Binding SelectedCount}" ContentStringFormat="Добавить ({0})"
-                        Command="{Binding AddSelectedCommand}" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanAdd}"/>
-            </StackPanel>
-        </Grid>
+        <Border DockPanel.Dock="Top" Margin="0,9,0,6" Padding="4" CornerRadius="{StaticResource ControlCornerRadius}"
+                Background="{DynamicResource LibraryBar}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Grid x:Name="Toolbar" SizeChanged="ArrangeCommands">
+                <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ContentControl x:Name="TrackSearch" Height="32" Content="{Binding DisplaySongs}" ContentTemplate="{StaticResource SongSearch}"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                <StackPanel x:Name="Commands" SizeChanged="ArrangeCommands" Grid.Column="1" Orientation="Horizontal" Height="32" Margin="8,0,0,0" HorizontalAlignment="Right">
+                    <Rectangle x:Name="ActionDivider" Fill="{DynamicResource BorderBrush}" Width="1" Height="20" Margin="0,0,6,0"/>
+                    <Button Command="{Binding DiscoverCommand}" IsEnabled="{Binding CanFind}" Style="{StaticResource LibraryAction}" AutomationProperties.Name="Найти совпадения">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M0,3 H6 M0,8 H4 M0,13 H8 M15,6 A4,4 0 1 1 7,6 A4,4 0 1 1 15,6 M14,9 L18,13"
+                                  Stroke="{DynamicResource Accent}" StrokeThickness="1.6" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Найти совпадения" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding SelectExactCommand}" IsEnabled="{Binding CanEdit}" Margin="8,0,0,0" HorizontalAlignment="Left" Padding="12,0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource LibraryAction}">
+                                <Setter Property="Content" Value="Выбрать точные"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AllExact}" Value="True"><Setter Property="Content" Value="Снять точные"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding ExactCount}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Margin="8,0,0,0" Padding="12,0" Command="{Binding AddSelectedCommand}"
+                            Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanAdd}"
+                            AutomationProperties.Name="{Binding SelectedCount, StringFormat='Добавить ({0})'}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M0,2 H12 M0,7 H7 M0,12 H7 M10,11 H18 M14,7 V15" Stroke="White"
+                                  StrokeThickness="1.6" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding SelectedCount, StringFormat='Добавить ({0})'}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
         <DockPanel DockPanel.Dock="Top">
             <Button DockPanel.Dock="Right" Content="&#xE8CB;" FontFamily="Segoe MDL2 Assets" Width="34" Padding="0"
                     ToolTip="Применить порядок медиатеки в YouTube" AutomationProperties.Name="Упорядочить плейлист"
