@@ -20,7 +20,8 @@ public sealed class MotherlandQueue
     public List<MotherlandTrack> Tracks { get; set; } = [];
     public Dictionary<string, string> Decisions { get; set; } = [];
     [JsonIgnore] public Dictionary<string, string> LocalFiles { get; set; } = [];
-    public int Volume { get; set; } = 65;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Volume { get; set; }
     public int Total { get; set; }
     public string? Current { get; set; }
 

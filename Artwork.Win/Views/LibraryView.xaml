@@ -107,7 +107,7 @@
                     <Style TargetType="DockPanel">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                            <DataTrigger Binding="{Binding DataContext.IsNotificationVisible, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                            <DataTrigger Binding="{Binding DataContext.HeaderVisible, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
                                 <Setter Property="Visibility" Value="Collapsed"/>
                             </DataTrigger>
                         </Style.Triggers>
@@ -129,10 +129,6 @@
             </DockPanel>
             <Grid>
                 <ContentControl Style="{StaticResource HeaderNotice}"/>
-                <TextBlock Text="{Binding ProgressMessage}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                           HorizontalAlignment="Right" Background="{DynamicResource AppCanvasBrush}" Padding="12,0,0,0"
-                           Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13"
-                           Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             </Grid>
         </DockPanel>
         <Grid DockPanel.Dock="Top" Margin="0,9,0,6" SizeChanged="ArrangeCommands" x:Name="Toolbar">

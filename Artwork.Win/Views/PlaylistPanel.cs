@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using Artwork.Win.ViewModels;
 
 namespace Artwork.Win.Views;
 
@@ -18,10 +19,11 @@ public sealed class PlaylistPanel : UniformGrid
 
     protected override Size ArrangeOverride(Size size)
     {
-        if (Columns != 2 || InternalChildren.Count == 0) return base.ArrangeOverride(size);
-        var rows = (InternalChildren.Count + 1) / 2;
-        var width = Math.Max(0, (size.Width - Gap) / 2);
-        var height = size.Height / rows;
+        if (InternalChildren.Count == 0) return size;
+        // ScrollViewer can offer the entire viewport even on a short last page.
+        var rows = Columns == 2 ? MotherlandViewModel.ArchiveSize / 2 : MotherlandViewModel.StudioSize;
+        var width = Columns == 2 ? Math.Max(0, (size.Width - Gap) / 2) : size.Width;
+        var height = InternalChildren.Cast<UIElement>().Max(child => child.DesiredSize.Height);
         for (int i = 0; i < InternalChildren.Count; i++)
             InternalChildren[i].Arrange(new Rect(i / rows * (width + Gap), i % rows * height, width, height));
         return size;

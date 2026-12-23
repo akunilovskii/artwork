@@ -1,4 +1,6 @@
 using System.IO;
+using System.Text.Json.Nodes;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Artwork.Core.Configuration;
 
@@ -10,12 +12,13 @@ public interface ISettingsStore
     event EventHandler? SettingsChanged;
     AppSettings Load();
     void Save();
+    void SaveState();
 }
 
 public sealed class SettingsStore(JsonSerializerOptions jsonOptions) : ISettingsStore
 {
     private static readonly string SettingsDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Artwork");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork");
     private static readonly string SettingsPath = Path.Combine(SettingsDirectory, "settings.json");
 
     public AppSettings Current { get; private set; } = new();
@@ -23,37 +26,56 @@ public sealed class SettingsStore(JsonSerializerOptions jsonOptions) : ISettings
 
     public AppSettings Load()
     {
-        if (File.Exists(SettingsPath))
+        var migrating = !File.Exists(SettingsPath);
+        var source = migrating ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Artwork", "settings.json") : SettingsPath;
+        if (File.Exists(source))
         {
-            try
+            var json = File.ReadAllText(source);
+            Current = JsonSerializer.Deserialize<AppSettings>(json, jsonOptions) ?? throw new InvalidDataException();
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.TryGetProperty("ProtectedYouTube", out var credentials))
             {
-                var json = File.ReadAllText(SettingsPath);
-                Current = JsonSerializer.Deserialize<AppSettings>(json, jsonOptions) ?? new AppSettings();
-                using var document = JsonDocument.Parse(json);
-                if (string.IsNullOrWhiteSpace(Current.AlbumName) &&
-                    document.RootElement.TryGetProperty("DefaultAlbum", out var legacyAlbum))
-                {
-                    Current.AlbumName = legacyAlbum.GetString() ?? "Russian Indie";
-                    Save();
-                }
-
-                return Current;
+                var data = ProtectedData.Unprotect(credentials.GetBytesFromBase64(), null, DataProtectionScope.CurrentUser);
+                var fields = JsonSerializer.Deserialize<string[]>(data)!;
+                Current.YouTubeClientSecret = fields[0];
+                Current.YouTubeRefreshToken = fields[1];
             }
-            catch
-            {
-                // Invalid settings fall back to known-safe defaults.
-            }
+            if (string.IsNullOrWhiteSpace(Current.AlbumName) && document.RootElement.TryGetProperty("DefaultAlbum", out var album))
+                Current.AlbumName = album.GetString() ?? "Russian Indie";
         }
 
-        Current = new AppSettings();
-        Save();
+        if (migrating)
+        {
+            var appearance = Path.Combine(SettingsDirectory, "Appearance.txt");
+            var window = Path.Combine(SettingsDirectory, "WindowSize.json");
+            if (File.Exists(appearance)) Current.Appearance = File.ReadAllText(appearance).Trim();
+            if (File.Exists(window))
+            {
+                try { Current.Window = JsonSerializer.Deserialize<WindowSize>(File.ReadAllText(window)); }
+                catch (JsonException) { Current.Window = null; }
+            }
+            SaveState();
+        }
         return Current;
+    }
+
+    public void SaveState()
+    {
+        if (Environment.GetCommandLineArgs().Contains("--preview")) return;
+        Directory.CreateDirectory(SettingsDirectory);
+        var state = JsonSerializer.SerializeToNode(Current, jsonOptions)!.AsObject();
+        state.Remove(nameof(Current.YouTubeClientSecret));
+        state.Remove(nameof(Current.YouTubeRefreshToken));
+        var credentials = JsonSerializer.SerializeToUtf8Bytes(new[] { Current.YouTubeClientSecret, Current.YouTubeRefreshToken });
+        state["ProtectedYouTube"] = Convert.ToBase64String(ProtectedData.Protect(credentials, null, DataProtectionScope.CurrentUser));
+        File.WriteAllText(SettingsPath + ".tmp", state.ToJsonString(jsonOptions));
+        File.Move(SettingsPath + ".tmp", SettingsPath, true);
     }
 
     public void Save()
     {
-        Directory.CreateDirectory(SettingsDirectory);
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Current, jsonOptions));
+        SaveState();
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 }

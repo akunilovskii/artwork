@@ -23,7 +23,7 @@ public partial class MotherlandView
         PlayFile(index);
     }
 
-    private async void PlayFile(int index)
+    private async void PlayFile(int index, double? resume = null)
     {
         var song = _localQueue[index];
         if (song.LocalPath == null || !File.Exists(song.LocalPath))
@@ -31,6 +31,9 @@ public partial class MotherlandView
             Model.Status = "Файл недоступен. Обнови медиатеку.";
             return;
         }
+        using var work = Operation("Открываем файл…");
+        _pendingResume = _seekWhenReady = null;
+        _localResume = resume;
         ReleaseLocal();
         _localIndex = index;
         Model.LocalSong = song;
@@ -55,7 +58,7 @@ public partial class MotherlandView
         try
         {
             player.Open(new Uri(song.LocalPath, UriKind.Absolute));
-            SetLocalPlaying(true);
+            SetLocalPlaying(resume == null);
             if (song.Cover == null) return;
             var cover = await Task.Run(() => ReadLocalCover(song.LocalPath));
             if (_localPlayer == player && cover != null) CoverImage.Source = cover;
@@ -85,7 +88,16 @@ public partial class MotherlandView
         catch (Exception) { return null; }
     }
 
-    private void LocalOpened(object? sender, EventArgs e) => RenderLocalTime(sender, e);
+    private void LocalOpened(object? sender, EventArgs e)
+    {
+        if (sender != _localPlayer || _localPlayer == null) return;
+        if (_localResume is double seconds && _localPlayer.NaturalDuration.HasTimeSpan)
+        {
+            _localResume = null;
+            _localPlayer.Position = TimeSpan.FromSeconds(Math.Clamp(seconds, 0, _localPlayer.NaturalDuration.TimeSpan.TotalSeconds));
+        }
+        RenderLocalTime(sender, e);
+    }
 
     private void LocalFailed(object? sender, ExceptionEventArgs? e)
     {

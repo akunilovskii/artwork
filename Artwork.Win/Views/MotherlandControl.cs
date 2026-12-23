@@ -150,8 +150,7 @@ public partial class MotherlandView
             case "select" when number > 0 && number <= vm.Rows.Count:
                 vm.Selected = vm.Rows[number - 1]; break;
             case "filter" when value is "all" or "new" or "favorites" or "unavailable" or "skipped":
-                if (value != "all") await LoadThroughAsync(vm.Total);
-                vm.Mode = Array.IndexOf(new[] { "new", "favorites", "unavailable", "skipped", "all" }, value); break;
+                await ApplyFilterAsync(Array.IndexOf(new[] { "new", "favorites", "unavailable", "skipped", "all" }, value)); break;
             case "sort" when value is "oldest" or "newest": await LoadThroughAsync(vm.Total); vm.NewestFirst = value == "newest"; break;
             case "previous": case "next":
                 await vm.MoveCommand.ExecuteAsync(parts[0] == "previous" ? "back" : "next"); break;
@@ -176,6 +175,8 @@ public partial class MotherlandView
             JsonSerializer.Deserialize<JsonElement?>(await Browser.ExecuteScriptAsync(StateScript));
         return new
         {
+            loading = ((MainWindowViewModel)shell.DataContext).HeaderBusy, vm.Preparing,
+            rowHeight = (Tracks.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem)?.ActualHeight,
             services = new
             {
                 folder = ((MainWindowViewModel)shell.DataContext).YouTube.FolderReady,

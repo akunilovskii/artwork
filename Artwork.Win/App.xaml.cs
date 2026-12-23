@@ -25,7 +25,14 @@ public partial class App : Application
             AllowTrailingCommas = true,
             WriteIndented = true
         });
-        var settings = settingsStore.Load();
+        AppSettings settings;
+        try { settings = settingsStore.Load(); }
+        catch (Exception)
+        {
+            MessageBox.Show("Не удалось прочитать настройки Artwork. Проверь доступ к файлу и профиль Windows.", "Artwork");
+            Shutdown(1);
+            return;
+        }
 
         var registrations = new ServiceCollection();
         registrations.AddSingleton(settingsStore);

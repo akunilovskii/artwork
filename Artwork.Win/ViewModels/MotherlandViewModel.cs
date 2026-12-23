@@ -47,7 +47,20 @@ public partial class MotherlandViewModel : ObservableObject
     public const int StudioSize = 15;
     public const int ArchiveSize = 24;
     public int Size { get; private set; } = StudioSize;
-    public int ResumeCount => ((_queue?.Tracks.FindIndex(t => t.Key == _queue.Current) ?? -1) / Size + 1) * Size;
+    internal Artwork.Core.Configuration.AppSettings Preferences => _settings.Current;
+    public int ResumeCount
+    {
+        get
+        {
+            if (Mode != 4) return Math.Max(Size, Total);
+            var key = Preferences.Playback?.VkKey ?? _queue?.Current;
+            int index = _queue?.Tracks.FindIndex(t => t.Key == key) ?? -1;
+            return (index / Size + 1) * Size;
+        }
+    }
+
+    [ObservableProperty] private bool preparing = true;
+    partial void OnPreparingChanged(bool value) => NotifyPage();
 
     public async Task SetLayoutAsync(bool archive)
     {
@@ -70,21 +83,21 @@ public partial class MotherlandViewModel : ObservableObject
     public int Total => _queue?.Total ?? 0;
     private int ResultCount => Mode == 4 && Query.Length == 0 ? Math.Max(Total, Rows.Count) : Rows.Count;
     public int PageCount => Math.Max(1, (ResultCount + Size - 1) / Size);
-    public string Summary => Rows.Count == 0 ? "" :
+    public string Summary => Preparing || Rows.Count == 0 ? "" :
         $"{(Page - 1) * Size + 1}–{Math.Min(Page * Size, Rows.Count)} из {ResultCount}";
     public string PageLabel => $"Страница {Page} из {PageCount}";
     public IEnumerable<PlaylistPage> Navigation => PlaylistPage.Navigation(Page, PageCount);
     public bool HasPrevious => Page > 1;
     public bool HasNext => Page < PageCount;
-    public IEnumerable<PlayerRow> VisibleRows => Rows.Skip((Page - 1) * Size).Take(Size);
+    public IEnumerable<PlayerRow> VisibleRows => Preparing ? [] : Rows.Skip((Page - 1) * Size).Take(Size);
     partial void OnPageChanged(int value) => NotifyPage();
     private CancellationTokenSource? _volumeChange;
 
     partial void OnVolumeChanged(int value)
     {
         if (_queue == null) return;
-        if (_queue.Volume == value) return;
-        _queue.Volume = value;
+        if (Preferences.Volume == value) return;
+        Preferences.Volume = value;
         _ = SaveVolumeAfterDragAsync();
     }
 
@@ -96,18 +109,14 @@ public partial class MotherlandViewModel : ObservableObject
         try
         {
             await Task.Delay(350, change.Token);
-            Save();
+            SavePreferences();
         }
         catch (OperationCanceledException) when (change.IsCancellationRequested) { }
         finally { if (_volumeChange == change) _volumeChange = null; }
     }
 
-    internal void FlushVolume()
-    {
-        if (_volumeChange == null) return;
-        _volumeChange.Cancel();
-        Save();
-    }
+    internal void CancelVolumeDelay() => _volumeChange?.Cancel();
+
     private void NotifyPage()
     {
         OnPropertyChanged(nameof(VisibleRows));
@@ -209,19 +218,33 @@ public partial class MotherlandViewModel : ObservableObject
             var oldFile = Path.Combine(Path.GetDirectoryName(PathName)!, "Motherland.json");
             if (!File.Exists(PathName) && File.Exists(oldFile))
                 _queue.Decisions = MotherlandQueue.Load(oldFile).Decisions;
-            Volume = _queue.Volume;
+            Mode = Preferences.FilterMode is >= 0 and <= 4 ? Preferences.FilterMode : 4;
+            if (Preferences.Volume == null)
+            {
+                Preferences.Volume = _queue.Volume ?? 65;
+                SavePreferences();
+            }
+            Volume = Preferences.Volume.Value;
+            _queue.Volume = null;
             Refresh();
         }
         catch (Exception ex) { Status = ex.Message; }
     }
 
+    private void SavePreferences()
+    {
+        try { _settings.SaveState(); }
+        catch (Exception) { Status = "Не удалось сохранить настройки."; }
+    }
+
     private void Save()
     {
+        if (Environment.GetCommandLineArgs().Contains("--preview")) return;
         try { _queue?.Save(PathName); }
         catch (Exception ex) { _dialogs.ShowMessage("Queue could not be saved", ex.Message); }
     }
 
-    public void Import(MotherlandBatch source)
+    public async Task ImportAsync(MotherlandBatch source)
     {
         if (_queue == null) return;
         var batch = source.Tracks;
@@ -243,7 +266,7 @@ public partial class MotherlandViewModel : ObservableObject
         // A rotating playlist must never retain stale entries from the community library.
         _queue.Tracks = batch;
         _queue.Total = Math.Max(batch.Count, source.Total);
-        _ = MatchFilesAsync();
+        await MatchFilesAsync();
         Refresh();
         Save();
         Status = restored > 0 ? $"Стали доступны ещё {restored}." : "";
@@ -251,7 +274,15 @@ public partial class MotherlandViewModel : ObservableObject
 
     partial void OnNewestFirstChanged(bool value) { OnPropertyChanged(nameof(SortLabel)); Refresh(); }
 
-    partial void OnModeChanged(int value) => Refresh();
+    partial void OnModeChanged(int value)
+    {
+        if (_queue != null && Preferences.FilterMode != value)
+        {
+            Preferences.FilterMode = value;
+            SavePreferences();
+        }
+        Refresh();
+    }
 
     partial void OnSelectedChanged(PlayerRow? value)
     {

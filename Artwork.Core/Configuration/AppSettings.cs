@@ -1,7 +1,15 @@
 namespace Artwork.Core.Configuration;
 
+public record WindowSize(double Width, double Height, bool Maximized);
+public record PlaybackBookmark(string? Filename, string? VkKey, string Artist, string Title, double Seconds, double Duration);
+
 public class AppSettings
 {
+    public string? Appearance { get; set; }
+    public WindowSize? Window { get; set; }
+    public int? Volume { get; set; }
+    public int FilterMode { get; set; } = 4;
+    public PlaybackBookmark? Playback { get; set; }
     public string MusicFolder { get; set; } = string.Empty;
     public int ArtworkSize { get; set; } = 500;
     public int JpegQuality { get; set; } = 75;

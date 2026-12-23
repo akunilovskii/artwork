@@ -1,5 +1,6 @@
 using System.IO;
-using System.Text.Json;
+using Artwork.Core.Configuration;
+using Artwork.Win.Services;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -9,18 +10,17 @@ namespace Artwork.Win;
 
 public partial class MainWindow : Window
 {
-    private sealed record WindowSize(double Width, double Height, bool Maximized);
-    private static readonly string SizePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "WindowSize.json");
+    private readonly ISettingsStore _store;
     private bool _maximized;
 
-    public MainWindow(MainWindowViewModel viewModel)
+    public MainWindow(MainWindowViewModel viewModel, ISettingsStore store)
     {
+        _store = store;
         InitializeComponent();
         SizeChanged += (_, _) => Resources["WideHeader"] = ActualWidth >= 1110 ? Visibility.Visible : Visibility.Collapsed;
         DataContext = viewModel;
         Resources["CompactDisc"] = CreateDisc();
-        SetAppearance(Appearance.Load(), false);
+        SetAppearance(Appearance.Parse(store.Current.Appearance), false);
         RestoreSize();
     }
 
@@ -34,19 +34,11 @@ public partial class MainWindow : Window
 
     private void RestoreSize()
     {
-        try
-        {
-            if (!File.Exists(SizePath)) return;
-            var size = JsonSerializer.Deserialize<WindowSize>(File.ReadAllText(SizePath));
-            if (size == null || size.Width < MinWidth || size.Height < MinHeight) return;
-            Width = Math.Min(size.Width, SystemParameters.WorkArea.Width);
-            Height = Math.Min(size.Height, SystemParameters.WorkArea.Height);
-            if (size.Maximized) WindowState = WindowState.Maximized;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            System.Diagnostics.Trace.TraceWarning("Could not restore window size: {0}", ex.Message);
-        }
+        var size = _store.Current.Window;
+        if (size == null || size.Width < MinWidth || size.Height < MinHeight) return;
+        Width = Math.Min(size.Width, SystemParameters.WorkArea.Width);
+        Height = Math.Min(size.Height, SystemParameters.WorkArea.Height);
+        if (size.Maximized) WindowState = WindowState.Maximized;
     }
 
     protected override void OnStateChanged(EventArgs e)
@@ -59,17 +51,22 @@ public partial class MainWindow : Window
     {
         base.OnClosing(e);
         if (e.Cancel) return;
-        ((MainWindowViewModel)DataContext).Motherland.FlushVolume();
-        if (RestoreBounds.IsEmpty) return;
+        ((MainWindowViewModel)DataContext).Motherland.CancelVolumeDelay();
+        if (!RestoreBounds.IsEmpty)
+            _store.Current.Window = new WindowSize(RestoreBounds.Width, RestoreBounds.Height, _maximized);
+        Views.MotherlandView.FindChild<Views.MotherlandView>(this)?.CapturePlayback(_store.Current);
+        SavePreferences();
+    }
+
+    private void SavePreferences()
+    {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(SizePath)!);
-            var size = new WindowSize(RestoreBounds.Width, RestoreBounds.Height, _maximized);
-            File.WriteAllText(SizePath, JsonSerializer.Serialize(size));
+            _store.SaveState();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Trace.TraceWarning("Could not save window size: {0}", ex.Message);
+            System.Diagnostics.Trace.TraceWarning("Could not save preferences: {0}", ex.Message);
         }
     }
 
@@ -85,7 +82,11 @@ public partial class MainWindow : Window
         StudioItem.FontWeight = look.Archive ? FontWeights.Normal : FontWeights.Bold;
         ThemeButton.Content = look.Dark ? "\uE706" : "\uE708";
         ThemeButton.ToolTip = look.Dark ? "Включить светлую тему" : "Включить тёмную тему";
-        if (save) look.Save();
+        if (save)
+        {
+            _store.Current.Appearance = look.ToString();
+            SavePreferences();
+        }
     }
 
     private void ChooseStudio(object sender, RoutedEventArgs e) => SetAppearance(Look with { Archive = false });

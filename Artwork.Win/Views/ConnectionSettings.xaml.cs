@@ -55,6 +55,7 @@ public partial class ConnectionSettings : UserControl
 
     private async void LoadServers(object sender, RoutedEventArgs e)
     {
+        using var activity = (Window.GetWindow(this)?.DataContext as Artwork.Win.ViewModels.MainWindowViewModel)?.BeginOperation("Загружаем серверы…");
         IsEnabled = false;
         Servers.ItemsSource = null;
         Message.Text = "Загружаем серверы…";

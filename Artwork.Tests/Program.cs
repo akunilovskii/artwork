@@ -46,6 +46,13 @@ var blocked = new MotherlandTrack("", "Три", "Group", false);
 queue.Merge([first, second, blocked, first]);
 Check(queue.Filter(0).SequenceEqual([first, second]), "Preserve order and remove duplicates");
 Check(queue.Filter(2).Single() == blocked, "Keep unavailable tracks");
+var preferences = JsonSerializer.Deserialize<Artwork.Core.Configuration.AppSettings>("{}")!;
+Check(preferences.FilterMode == 4, "Open legacy settings with all tracks");
+preferences.FilterMode = 0;
+preferences.Playback = new("01 - Artist - Song.mp3", null, "Artist", "Song", 36.75, 212);
+var restoredPreferences = JsonSerializer.Deserialize<Artwork.Core.Configuration.AppSettings>(JsonSerializer.Serialize(preferences))!;
+Check(restoredPreferences.FilterMode == 0 && restoredPreferences.Playback == preferences.Playback,
+    "Restore the unrated filter and a fractional local playback position");
 queue.Current = second.Key;
 queue.LocalFiles[first.Key] = "local.mp3";
 queue.Decisions[blocked.Key] = "skip";
@@ -125,7 +132,8 @@ Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "
 Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "Lurmish", "Всё остановится", 200), "Reject conflicting durations");
 if (args.Contains("--music"))
 {
-    var settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Artwork", "settings.json");
+    var settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "settings.json");
+    if (!File.Exists(settingsPath)) settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Artwork", "settings.json");
     using var settings = JsonDocument.Parse(File.ReadAllText(settingsPath));
     var folder = settings.RootElement.GetProperty("MusicFolder").GetString()!;
     var library = LocalMusicIndex.Scan(folder);

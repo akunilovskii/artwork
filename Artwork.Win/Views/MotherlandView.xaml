@@ -449,13 +449,23 @@
                 <TextBlock Grid.Row="2" Text="Нет подходящих треков" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock.Style><Style TargetType="TextBlock">
                         <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers><DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Preparing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers>
                     </Style></TextBlock.Style>
                 </TextBlock>
                 <Grid Grid.Row="3" Margin="0,11,0,7">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
                     </Grid.ColumnDefinitions>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Preparing}" Value="True"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
                     <Grid Grid.Column="1" x:Name="PageStrip" HorizontalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Margin="6,2">
                             <Button Style="{StaticResource PageKey}" Click="ChangePage" Tag="previous" ToolTip="Предыдущая страница"

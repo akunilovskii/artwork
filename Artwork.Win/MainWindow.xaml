@@ -80,7 +80,7 @@
                                         <Setter Property="Text" Value="&#xEA39;"/>
                                         <Setter Property="Foreground" Value="{DynamicResource ErrorInk}"/>
                                     </DataTrigger>
-                                    <DataTrigger Binding="{Binding NotificationBusy}" Value="True">
+                                    <DataTrigger Binding="{Binding HeaderBusy}" Value="True">
                                         <Setter Property="Text" Value="&#xE895;"/>
                                         <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
                                         <DataTrigger.EnterActions>
@@ -95,7 +95,7 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </Grid>
-                <TextBlock Text="{Binding NotificationMessage}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13"
+                <TextBlock Text="{Binding HeaderText}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </DataTemplate>

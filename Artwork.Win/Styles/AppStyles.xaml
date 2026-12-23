@@ -10,7 +10,7 @@
         <Setter Property="DataContext" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"/>
         <Setter Property="Content" Value="{Binding}"/>
         <Setter Property="ContentTemplate" Value="{DynamicResource NotificationContent}"/>
-        <Setter Property="ToolTip" Value="{Binding NotificationMessage}"/>
+        <Setter Property="ToolTip" Value="{Binding HeaderText}"/>
         <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
         <Setter Property="Margin" Value="12,0,0,0"/>
         <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -18,7 +18,7 @@
         <Setter Property="Opacity" Value="0"/>
         <Setter Property="IsHitTestVisible" Value="False"/>
         <Style.Triggers>
-            <DataTrigger Binding="{Binding IsNotificationVisible}" Value="True">
+            <DataTrigger Binding="{Binding HeaderVisible}" Value="True">
                 <Setter Property="IsHitTestVisible" Value="True"/>
                 <DataTrigger.EnterActions>
                     <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14"/></Storyboard></BeginStoryboard>

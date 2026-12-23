@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Controls;
@@ -7,39 +6,15 @@ namespace Artwork.Win;
 
 internal sealed record Appearance(bool Archive = false, bool Dark = false)
 {
-    private static readonly string Folder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork");
-    private static readonly string FileName = Path.Combine(Folder, "Appearance.txt");
-
     public override string ToString() => (Archive ? "archive" : "studio") + (Dark ? "-dark" : "-light");
 
-    internal static Appearance Load()
+    internal static Appearance Parse(string? name) => name switch
     {
-        try
-        {
-            return File.ReadAllText(FileName).Trim() switch
-            {
-                "archive-dark" => new(true, true),
-                "archive-light" => new(true),
-                "studio-dark" => new(false, true),
-                _ => new()
-            };
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(); }
-    }
-
-    internal void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Folder);
-            File.WriteAllText(FileName, ToString());
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            MessageBox.Show("Не удалось сохранить оформление. Выбор действует до закрытия окна.", "Artwork");
-        }
-    }
+        "archive-dark" => new(true, true),
+        "archive-light" => new(true),
+        "studio-dark" => new(false, true),
+        _ => new()
+    };
 
     internal void Apply()
     {

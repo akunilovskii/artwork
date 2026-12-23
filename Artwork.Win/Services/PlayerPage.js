@@ -17,6 +17,7 @@
         if (!count || count === previous) return;
         previous = count;
         const total = Number(document.body?.innerText.match(/(?:Треки|Tracks)\s*(\d+)/i)?.[1]);
+        window.chrome.webview.postMessage({ loadedTracks: count, target: total > 0 ? Math.min(total, wanted) : wanted });
         if (count >= wanted || (total > 0 && count >= total)) {
             observer.disconnect();
             window.chrome.webview.postMessage('ready');
