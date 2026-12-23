@@ -17,6 +17,47 @@
                       UseAeroCaptionButtons="False" CornerRadius="{StaticResource ButtonRadius}"/>
     </WindowChrome.WindowChrome>
     <Window.Resources>
+        <Style x:Key="ServiceIcon" TargetType="Button">
+            <Setter Property="Width" Value="31"/>
+            <Setter Property="Height" Value="31"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+            <Setter Property="ToolTipService.InitialShowDelay" Value="200"/>
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
+            <EventSetter Event="Click" Handler="OpenService"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Face" CornerRadius="7" Background="Transparent">
+                            <Grid Width="20" Height="20">
+                                <Viewbox><ContentPresenter/></Viewbox>
+                                <Grid x:Name="Slash" Visibility="Collapsed">
+                                    <Path Data="M1,1 L19,19" Stroke="{DynamicResource SurfaceBrush}" StrokeThickness="4"/>
+                                    <Path Data="M1,1 L19,19"
+                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False">
+                                <Setter TargetName="Slash" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Highlight}"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".6"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Connected}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource ErrorInk}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <DataTemplate x:Key="NotificationContent">
             <DockPanel>
                 <Grid Width="16" Height="16" Margin="0,0,7,0" VerticalAlignment="Center">
@@ -168,6 +209,64 @@
             </Button>
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button x:Name="Folder" AutomationProperties.Name="Папка музыки" Tag="{Binding YouTube.FolderReady}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ServiceIcon}">
+                        <Setter Property="ToolTip" Value="Папка музыки · проверяем…"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding YouTube.FolderReady}" Value="True"><Setter Property="ToolTip" Value="Папка доступна"/></DataTrigger>
+                            <DataTrigger Binding="{Binding YouTube.FolderReady}" Value="False"><Setter Property="ToolTip" Value="Папка недоступна"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <Grid Width="24" Height="24">
+                    <Path Data="M2,19 V5 Q2,4 3,4 H9 L11,7 H21 Q22,7 22,8 V19 Q22,20 21,20 H3 Q2,20 2,19 Z M2,10 H22" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                </Grid>
+            </Button>
+            <Button x:Name="YouTube" AutomationProperties.Name="YouTube Music" Tag="{Binding YouTube.AccountAvailable}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ServiceIcon}">
+                        <Setter Property="ToolTip" Value="YouTube Music · проверяем…"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding YouTube.AccountAvailable}" Value="True"><Setter Property="ToolTip" Value="YouTube Music подключён"/></DataTrigger>
+                            <DataTrigger Binding="{Binding YouTube.AccountAvailable}" Value="False"><Setter Property="ToolTip" Value="YouTube Music недоступен"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <Grid Width="24" Height="24">
+                    <Ellipse Margin="2" StrokeThickness="1.8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                            <Path Data="M10,7.5 L17,12 10,16.5 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                </Grid>
+            </Button>
+            <Button x:Name="VK" AutomationProperties.Name="ВКонтакте" Tag="{Binding Motherland.VkAvailable}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ServiceIcon}">
+                        <Setter Property="ToolTip" Value="ВКонтакте · проверяем…"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Motherland.VkAvailable}" Value="True"><Setter Property="ToolTip" Value="Подборка VK доступна"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Motherland.VkAvailable}" Value="False"><Setter Property="ToolTip" Value="Подборка VK недоступна"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <Grid Width="24" Height="24">
+                    <Path Data="M1,5 H5 C5,11 7,14 10,15 V5 H14 V11 C17,11 19,7 19,5 H23 Q22,10 18,12 Q22,14 24,19 H20 Q17,14 14,14 V19 C5,19 1,14 1,5 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                </Grid>
+            </Button>
+            <Button x:Name="VPN" AutomationProperties.Name="VPN" Tag="{Binding Motherland.VpnAvailable}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ServiceIcon}">
+                        <Setter Property="ToolTip" Value="VPN · проверяем…"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Motherland.VpnAvailable}" Value="True"><Setter Property="ToolTip" Value="VPN для VK запущен"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Motherland.VpnAvailable}" Value="False"><Setter Property="ToolTip" Value="VPN для VK отключён"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <Grid Width="24" Height="24">
+                    <Path Data="M12,2 L21,5 V11 Q21,18 12,22 Q3,18 3,11 V5 Z M8,12 L11,15 16,9" StrokeThickness="1.8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeLineJoin="Round" StrokeEndLineCap="Round"/>
+                </Grid>
+            </Button>
+            <Rectangle Width="1" Height="18" Fill="{DynamicResource BorderBrush}" Margin="9,0,8,0"/>
             <Menu Background="Transparent" VerticalAlignment="Center" Foreground="{DynamicResource Ink}">
                 <MenuItem ToolTip="Выбрать оформление" Cursor="Hand">
                     <MenuItem.Header>

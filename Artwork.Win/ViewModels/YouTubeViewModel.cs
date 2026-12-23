@@ -20,6 +20,9 @@ public partial class YouTubeViewModel : ObservableObject
     private PlaylistIndex? _index;
     private SongItem[] _rows = [];
     private int _folderRevision;
+    private int _accountRevision;
+    [ObservableProperty] private bool? accountAvailable;
+    [ObservableProperty] private bool? folderReady;
     public SongCollection Songs { get; } = new("Выбери плейлист или войди в YouTube через настройки.");
     public SongCollection DisplaySongs { get; } = new("Загружаем медиатеку…");
     public SongCollection Library => _library.Songs;
@@ -64,7 +67,32 @@ public partial class YouTubeViewModel : ObservableObject
         settingsStore.SettingsChanged += (_, _) =>
         {
             if (MusicFolder != settingsStore.Current.MusicFolder) _ = CheckFolderAsync();
+            if (!IsBusy) _ = CheckAccountAsync();
         };
+        _ = CheckFolderAsync();
+        _ = CheckAccountAsync();
+    }
+
+    private async Task CheckAccountAsync()
+    {
+        var revision = ++_accountRevision;
+        var settings = _settingsStore.Current;
+        if (!settings.YouTubeEnabled || string.IsNullOrWhiteSpace(settings.YouTubeRefreshToken))
+        {
+            AccountAvailable = false;
+            return;
+        }
+        AccountAvailable = null;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        try
+        {
+            await _workflow.GetPlaylistsAsync(settings, timeout.Token);
+            if (revision == _accountRevision) AccountAvailable = true;
+        }
+        catch (Exception)
+        {
+            if (revision == _accountRevision) AccountAvailable = false;
+        }
     }
 
     internal void ClearCandidates()
@@ -240,6 +268,7 @@ public partial class YouTubeViewModel : ObservableObject
         var folder = _settingsStore.Current.MusicFolder;
         if (MusicFolder != folder)
         {
+            FolderReady = null;
             MusicFolder = folder;
             ClearCandidates();
             FolderAvailable = false;
@@ -256,7 +285,7 @@ public partial class YouTubeViewModel : ObservableObject
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
         });
         if (_folderRevision != revision) return;
-        FolderAvailable = available;
+        FolderReady = FolderAvailable = available;
         FolderStatus = string.IsNullOrWhiteSpace(folder) ? "Не выбрана" : available ? "Доступна" : "Недоступна";
     }
 
@@ -312,6 +341,7 @@ public partial class YouTubeViewModel : ObservableObject
         });
         UpdateComparison();
         await loading;
+        if (SelectedPlaylist != null && !Songs.IsLoading) AccountAvailable = Songs.IsLoaded;
         UpdateComparison();
     }
 
@@ -332,12 +362,14 @@ public partial class YouTubeViewModel : ObservableObject
                 Songs.Message = "Включи синхронизацию с YouTube Music в настройках.";
                 return;
             }
+            _accountRevision++;
             ProgressMessage = "Загружаем плейлисты…";
             await Songs.LoadAsync(null);
             Songs.Message = ProgressMessage;
             UpdateComparison();
             IsProgressIndeterminate = true;
             var playlists = await _workflow.GetPlaylistsAsync(_settingsStore.Current);
+            AccountAvailable = true;
             SelectedPlaylist = null;
             Playlists.Clear();
             foreach (var playlist in playlists)
@@ -352,6 +384,7 @@ public partial class YouTubeViewModel : ObservableObject
         }
         catch (Exception exception)
         {
+            AccountAvailable = false;
             ProgressMessage = exception.Message;
             Songs.Message = "Не удалось загрузить плейлисты. Проверь вход в YouTube.";
         }

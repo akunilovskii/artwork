@@ -32,6 +32,15 @@ public partial class MotherlandView
         switch (parts[0])
         {
             case "status": break;
+            case "service" when value is "Folder" or "YouTube" or "VK" or "VPN":
+                if (shell.FindName(value) is not Button button) return new { error = "Icon unavailable" };
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Dispatcher.InvokeAsync(UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                return new { settings = SectionContent.Content is SettingsViewModel,
+                    offset = FindChild<SettingsView>(SectionContent)?.Scroller.VerticalOffset, button.ToolTip };
+            case "remove-check" when Environment.GetCommandLineArgs().Contains("--preview") &&
+                SectionContent.Content is YouTubeViewModel library && number > 0 && number <= library.Library.Items.Length:
+                return await RemoveSongDialog.PreviewChoiceAsync((MainWindowViewModel)shell.DataContext, library.Library.Items[number - 1]);
             case "section" when value is "library" or "settings" or "youtube" or "music":
                 var navigation = (MainWindowViewModel)shell.DataContext;
                 switch (value)
@@ -146,6 +155,12 @@ public partial class MotherlandView
             JsonSerializer.Deserialize<JsonElement?>(await Browser.ExecuteScriptAsync(StateScript));
         return new
         {
+            services = new
+            {
+                folder = ((MainWindowViewModel)shell.DataContext).YouTube.FolderReady,
+                youtube = ((MainWindowViewModel)shell.DataContext).YouTube.AccountAvailable,
+                vk = vm.VkAvailable, vpn = vm.VpnAvailable
+            },
             section = ((MainWindowViewModel)shell.DataContext).PageName,
             mountedViews = SectionContent.Children.OfType<System.Windows.Controls.ContentPresenter>()
                 .Count(p => p.IsVisible && VisualTreeHelper.GetChildrenCount(p) > 0),
@@ -180,7 +195,7 @@ public partial class MotherlandView
         };
     }
 
-    private static T? FindChild<T>(DependencyObject root) where T : FrameworkElement
+    internal static T? FindChild<T>(DependencyObject root) where T : FrameworkElement
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {

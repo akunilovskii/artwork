@@ -17,7 +17,7 @@ public partial class MainWindowViewModel : ObservableObject
     private object currentPage;
     public string PageName => CurrentPage.GetType().Name;
     public MotherlandViewModel Motherland => _motherland;
-    internal YouTubeViewModel YouTube => _youTube;
+    public YouTubeViewModel YouTube => _youTube;
     internal ScanViewModel Library => _scan;
 
     internal async Task RefreshAfterRemovalAsync(bool local, bool remote)
@@ -88,6 +88,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         _motherland.OpenConnection = false;
         CurrentPage = _settings;
+        _ = _youTube.CheckFolderAsync();
     }
 
     private void OnNotificationRequested(object? sender, string message) => ShowNotification(message);

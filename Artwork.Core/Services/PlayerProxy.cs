@@ -12,6 +12,12 @@ public sealed class PlayerProxy : IDisposable
     private readonly Process _process;
     public int Port { get; }
 
+    public event EventHandler Exited
+    {
+        add { _process.Exited += value; _process.EnableRaisingEvents = true; }
+        remove => _process.Exited -= value;
+    }
+
     private PlayerProxy(Process process, int port)
     {
         _process = process;

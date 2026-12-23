@@ -7,15 +7,15 @@
              mc:Ignorable="d"
              d:DesignWidth="1060"
              d:DesignHeight="760">
-    <DockPanel MaxWidth="880" Margin="16,14,16,10">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+    <DockPanel MaxWidth="898" Margin="16,14,4,10">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,18,14">
             <TextBlock Text="Настройки" Style="{StaticResource PageTitleStyle}" Margin="0" VerticalAlignment="Center"/>
             <Button Margin="16,0,0,0" Content="Сохранить" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButtonStyle}"/>
             <ContentControl Style="{StaticResource HeaderNotice}"/>
         </DockPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
-            <StackPanel>
-                <Border Style="{StaticResource ShellCardStyle}" Padding="18">
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+            <StackPanel Margin="0,0,18,0">
+                <Border x:Name="FolderSection" Style="{StaticResource ShellCardStyle}" Padding="18">
                     <StackPanel>
                         <TextBlock Text="Папка музыки" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10"/>
                         <DockPanel>
@@ -51,7 +51,7 @@
                         </Expander>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource ShellCardStyle}" Margin="0,12,0,0" Padding="18">
+                <Border x:Name="YouTubeSection" Style="{StaticResource ShellCardStyle}" Margin="0,12,0,0" Padding="18">
                     <StackPanel>
                         <TextBlock Text="YouTube Music" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8"/>
                         <DockPanel>

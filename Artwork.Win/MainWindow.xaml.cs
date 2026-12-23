@@ -24,6 +24,14 @@ public partial class MainWindow : Window
         RestoreSize();
     }
 
+    private void OpenService(object sender, RoutedEventArgs e)
+    {
+        var section = ((FrameworkElement)sender).Name;
+        ((MainWindowViewModel)DataContext).ShowSettingsCommand.Execute(null);
+        Dispatcher.InvokeAsync(() => Views.MotherlandView.FindChild<Views.SettingsView>(this)?.Reveal(section),
+            System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
     private void RestoreSize()
     {
         try

@@ -237,6 +237,17 @@ public partial class MotherlandView : UserControl
             }
             if (!IsLoaded) { proxy?.Dispose(); return; }
             _proxy = proxy;
+            model.VpnAvailable = proxy != null;
+            model.VkAvailable = null;
+            if (proxy != null)
+                proxy.Exited += (_, _) => Dispatcher.InvokeAsync(() =>
+                {
+                    if (_proxy != proxy || _stopped) return;
+                    model.VpnAvailable = model.VkAvailable = false;
+                    model.Connection = "Нет связи";
+                    ConnectionForm.SetActive(null);
+                    ConnectionForm.Message.Text = "VPN отключён. Подключись заново.";
+                });
             model.Connection = "Открываем VK…";
             Browser = new WebView2();
             Host.Children.Add(Browser);
@@ -259,7 +270,7 @@ public partial class MotherlandView : UserControl
                 if (core is CoreWebView2 current && IsLoaded && model.LocalSong == null)
                     PlayButton.Tag = current.IsDocumentPlayingAudio ? "playing" : null;
             };
-            Browser.CoreWebView2.NavigationStarting += (_, _) => { if (model.LocalSong == null) UpdatePosition(0, 0); };
+            Browser.CoreWebView2.NavigationStarting += (_, _) => { model.VkAvailable = null; if (model.LocalSong == null) UpdatePosition(0, 0); };
             Browser.CoreWebView2.WebMessageReceived += async (source, message) =>
             {
                 if (!IsLoaded || DataContext is not MotherlandViewModel || source != Browser?.CoreWebView2 ||
@@ -298,12 +309,14 @@ public partial class MotherlandView : UserControl
             Browser.CoreWebView2.NavigationCompleted += async (_, result) =>
             {
                 if (!IsLoaded || DataContext is not MotherlandViewModel) return;
+                if (!result.IsSuccess) model.VkAvailable = false;
                 if (!result.IsSuccess) model.Status = $"VK недоступен ({result.WebErrorStatus})";
                 else
                 {
                     await ApplyVolumeAsync();
                     if (Browser.Source.AbsolutePath != new Uri(Url).AbsolutePath)
                     {
+                        model.VkAvailable = false;
                         if (SectionContent.Content == null) ShowLogin();
                         model.Status = "Войди в VK, затем вернись к музыке.";
                     }
@@ -321,6 +334,7 @@ public partial class MotherlandView : UserControl
         catch
         {
             if (model.Connection == "Открываем VK…") { StopPlayer(); ConnectionForm.SetActive(null); model.Connection = "Нет связи"; }
+            if (Browser?.CoreWebView2 == null) model.VpnAvailable = model.VkAvailable = false;
             ConnectionForm.Message.Text = model.Status = "Не удалось запустить плеер. Проверь подключение.";
         }
         finally { ConnectionForm.IsEnabled = true; }
@@ -493,8 +507,10 @@ public partial class MotherlandView : UserControl
         try
         {
             var json = await Browser.ExecuteScriptAsync(Script + "(null)");
-            if (!IsLoaded || json == "null") { model.Status = "Проверяем доступ к музыке VK. Для входа открой меню подключения."; return; }
+            if (!IsLoaded) return;
+            if (json == "null") { model.VkAvailable = false; model.Status = "Для входа открой VK в настройках."; return; }
             var batch = JsonSerializer.Deserialize<MotherlandBatch>(json);
+            model.VkAvailable = batch?.Tracks.Count > 0;
             if (batch == null) model.Status = "Выбери сортировку по дате добавления.";
             else
             {
@@ -503,7 +519,7 @@ public partial class MotherlandView : UserControl
                 await RequestCoverAsync();
             }
         }
-        catch (Exception ex) { model.Status = ex.Message; }
+        catch (Exception ex) { model.VkAvailable = false; model.Status = ex.Message; }
     }
 
     private DateTime _lastClick;

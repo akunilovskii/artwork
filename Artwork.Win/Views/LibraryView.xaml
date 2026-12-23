@@ -135,7 +135,7 @@
                            Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             </Grid>
         </DockPanel>
-        <Grid DockPanel.Dock="Top" Margin="0,12,0,8" SizeChanged="ArrangeCommands" x:Name="Toolbar">
+        <Grid DockPanel.Dock="Top" Margin="0,9,0,6" SizeChanged="ArrangeCommands" x:Name="Toolbar">
             <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="5*" MaxWidth="340"/>
@@ -247,8 +247,8 @@
             <ProgressBar Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsProgressIndeterminate}" Foreground="{DynamicResource Accent}"
                          Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
         </Grid>
-        <Grid DockPanel.Dock="Top" Height="32" Margin="0,0,0,2" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="98"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="208"/></Grid.ColumnDefinitions>
+        <Grid DockPanel.Dock="Top" Height="27" Margin="0,0,0,2" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="94"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="208"/></Grid.ColumnDefinitions>
             <TextBlock Text="№" Margin="14,0,0,0" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="1" Text="На компьютере" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Text="YouTube Music" VerticalAlignment="Center"/>

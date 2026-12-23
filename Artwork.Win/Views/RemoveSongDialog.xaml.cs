@@ -17,6 +17,7 @@ public partial class RemoveSongDialog : Window
     private readonly CancellationTokenSource _lifetime = new();
     private YouTubePlaylistEntry? _entry;
     private bool _busy;
+    private bool _checking = true;
 
     private RemoveSongDialog(MainWindowViewModel shell, string artist, string title, FileInfo file)
     {
@@ -27,9 +28,10 @@ public partial class RemoveSongDialog : Window
         _file = file;
         _playlistId = shell.YouTube.PlaylistId;
         TrackName.Text = $"{artist} · {title}";
-        Filename.Text = file.FullName;
+        Filename.Text = file.Name;
+        Filename.ToolTip = file.FullName;
         PlaylistName.Text = shell.YouTube.PlaylistName;
-        Loaded += FindMatch;
+        Loaded += async (_, _) => await FindMatchAsync();
     }
 
     private static bool IsLocal(FileInfo file, string folder) =>
@@ -55,17 +57,30 @@ public partial class RemoveSongDialog : Window
         }
     }
 
-    private async void FindMatch(object sender, RoutedEventArgs e)
+    internal static async Task<object> PreviewChoiceAsync(MainWindowViewModel shell, SongItem song)
     {
-        if (string.IsNullOrWhiteSpace(_playlistId))
-        {
-            Match.Text = "Выбери плейлист в YouTube Music.";
-            return;
-        }
-        Match.Text = "Проверяем плейлист…";
+        var dialog = new RemoveSongDialog(shell, song.Artist, song.Title, new FileInfo(song.LocalPath!));
         try
         {
-            var tracks = await _shell.YouTube.ReadPlaylistAsync(_lifetime.Token);
+            await dialog.FindMatchAsync();
+            return new { local = dialog.Local.IsChecked, remote = dialog.Remote.IsChecked, confirm = dialog.Confirm.IsEnabled };
+        }
+        finally { dialog.Close(); }
+    }
+
+    private async Task FindMatchAsync()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_playlistId))
+            {
+                Match.Text = "Плейлист не выбран.";
+                return;
+            }
+            Match.Text = "Проверяем плейлист…";
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(12));
+            var tracks = await _shell.YouTube.ReadPlaylistAsync(timeout.Token);
             var matches = tracks.Where(t => t.Matches(_artist, _title)).Take(2).ToList();
             if (matches.Count != 1)
             {
@@ -74,24 +89,32 @@ public partial class RemoveSongDialog : Window
             }
             _entry = matches[0];
             Match.Text = $"{_entry.Channel} · {_entry.Title}";
-            Remote.IsEnabled = !_busy;
+            Remote.IsChecked = Remote.IsEnabled = true;
         }
         catch (Exception) { Match.Text = "Не удалось проверить плейлист."; }
+        finally
+        {
+            _checking = false;
+            UpdateChoice();
+        }
     }
 
-    private void UpdateChoice(object sender, RoutedEventArgs e)
+    private void UpdateChoice(object sender, RoutedEventArgs e) => UpdateChoice();
+
+    private void UpdateChoice()
     {
         bool local = Local.IsChecked == true;
         bool remote = Remote.IsChecked == true;
-        Confirm.IsEnabled = local || remote;
-        Confirm.Content = local && remote ? "Убрать из обоих" : local ? "В корзину" : remote ? "Убрать из плейлиста" : "Убрать";
-        Hint.Text = local ? "Файл можно восстановить из корзины. Отметка «Одобрено» исчезнет."
-            : "Пока файл в папке музыки, трек остаётся одобренным.";
+        Confirm.IsEnabled = !_checking && (local || remote);
+        if (_checking) return;
+        Hint.Text = local && remote ? "Файл попадёт в корзину, трек исчезнет из плейлиста."
+            : local ? "Удалится только локальный файл. Плейлист сохранится."
+            : remote ? "Файл останется в медиатеке." : "Выбери, откуда удалить трек.";
     }
 
     private async void Apply(object sender, RoutedEventArgs e)
     {
-        if (_busy) return;
+        if (_busy || _checking || !Confirm.IsEnabled) return;
         bool local = Local.IsChecked == true;
         bool remote = Remote.IsChecked == true;
         bool removed = false;
@@ -113,7 +136,7 @@ public partial class RemoveSongDialog : Window
                     current.LastWriteTimeUtc != _file.LastWriteTimeUtc) throw new IOException();
                 if (string.Equals(_shell.Motherland.LocalSong?.LocalPath, current.FullName, StringComparison.OrdinalIgnoreCase))
                     _shell.Motherland.LocalTransport?.Invoke("stop");
-                FileSystem.DeleteFile(current.FullName, UIOption.AllDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+                FileSystem.DeleteFile(current.FullName, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
             }
             Hint.Text = local && remote ? "Файл в корзине. Трек убран из плейлиста."
                 : local ? "Файл перемещён в корзину." : "Трек убран из плейлиста.";

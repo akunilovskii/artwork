@@ -31,6 +31,8 @@ public sealed partial class PlayerRow(MotherlandTrack track, int number, string?
 
 public partial class MotherlandViewModel : ObservableObject
 {
+    [ObservableProperty] private bool? vkAvailable;
+    [ObservableProperty] private bool? vpnAvailable;
     [ObservableProperty] private string connection = "";
     [ObservableProperty] private bool openConnection;
 

@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Foreground="{DynamicResource Ink}">
     <StackPanel>
-        <Border Style="{StaticResource ShellCardStyle}" Padding="18">
+        <Border x:Name="VkSection" Style="{StaticResource ShellCardStyle}" Padding="18">
             <DockPanel>
                 <Border Width="44" Height="44" Background="{DynamicResource PrimaryBrush}" CornerRadius="9" Margin="0,0,14,0">
                     <TextBlock Text="VK" FontSize="19" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -31,7 +31,7 @@
                 </StackPanel>
             </DockPanel>
         </Border>
-        <Border Style="{StaticResource ShellCardStyle}" Margin="0,12,0,0" Padding="18">
+        <Border x:Name="VpnSection" Style="{StaticResource ShellCardStyle}" Margin="0,12,0,0" Padding="18">
             <StackPanel>
                 <DockPanel>
                     <Border Width="44" Height="44" CornerRadius="9" Background="{DynamicResource Highlight}" Margin="0,0,14,0">

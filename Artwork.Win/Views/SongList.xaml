@@ -13,7 +13,7 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Row" Background="{DynamicResource SurfaceBrush}" CornerRadius="7" Margin="0,0,0,4" Padding="0,7,20,7">
+                                <Border x:Name="Row" Background="{DynamicResource SurfaceBrush}" CornerRadius="7" Margin="0,0,0,4" Padding="0,5,20,5">
                                     <ContentPresenter/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -32,7 +32,7 @@
                 <DataTemplate>
                     <DockPanel TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
                         <TextBlock Text="{Binding Number, StringFormat=00}" Width="44" FontSize="12" TextAlignment="Center" VerticalAlignment="Center"/>
-                        <Grid Width="42" Height="42" Margin="0,0,12,0">
+                        <Grid Width="38" Height="38" Margin="0,0,12,0">
                             <Border Background="{DynamicResource Highlight}" CornerRadius="5">
                                 <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="19"/>
                             </Border>
@@ -40,12 +40,19 @@
                                 <Rectangle.Fill><ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill"/></Rectangle.Fill>
                             </Rectangle>
                         </Grid>
-                        <Button DockPanel.Dock="Right" Content="&#xE712;" FontFamily="Segoe MDL2 Assets" Padding="0"
-                                Width="32" Height="32" Margin="12,0,0,0" Click="ManageSong" ToolTip="Управление треком"
-                                AutomationProperties.Name="Управление треком">
+                        <Button DockPanel.Dock="Right" Content="&#xE74D;" FontFamily="Segoe MDL2 Assets" Padding="0"
+                                Width="32" Height="32" Margin="12,0,0,0" Click="ManageSong" ToolTip="Удалить трек…"
+                                AutomationProperties.Name="Удалить трек…">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+                                    <Setter Property="Background" Value="Transparent"/>
+                                    <Setter Property="BorderThickness" Value="0"/>
                                     <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource ErrorInk}"/>
+                                            <Setter Property="Background" Value="{DynamicResource SubtleSurfaceBrush}"/>
+                                        </Trigger>
                                         <DataTrigger Binding="{Binding LocalPath}" Value="{x:Null}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
                                         </DataTrigger>
