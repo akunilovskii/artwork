@@ -42,15 +42,13 @@
                 </DockPanel>
                 <views:SongList DataContext="{Binding Songs}"/>
             </DockPanel>
-            <Grid Visibility="{Binding Songs.ToolsOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Grid Visibility="{Binding Songs.ToolsOpen, Converter={StaticResource BooleanToVisibilityConverter}}" IsVisibleChanged="ToolsVisibilityChanged">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-
-
 
                 <Border Grid.Row="1" Style="{StaticResource InnerCardStyle}" Margin="0,0,0,12">
                     <Grid>
@@ -65,8 +63,21 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Папка музыки" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox Grid.Column="1" Text="{Binding YouTubeFolder}" IsReadOnly="True" MinHeight="32" />
-                            <Button Grid.Column="2" Content="Обзор…" Command="{Binding BrowseYouTubeFolderCommand}" Margin="10,0,0,0" Padding="14,7" />
+                            <TextBlock Grid.Column="1" Text="{Binding MusicFolder}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,6,14,6"/>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FolderAvailable}" Value="True">
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource Connected}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <Ellipse Width="7" Height="7" Margin="0,0,7,0" Fill="{Binding Foreground, ElementName=FolderState}"/>
+                                <TextBlock x:Name="FolderState" Text="{Binding FolderStatus}" FontWeight="SemiBold"/>
+                            </StackPanel>
                         </Grid>
                         <Grid Grid.Row="1">
                             <Grid.ColumnDefinitions>
@@ -89,8 +100,8 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <WrapPanel Orientation="Horizontal">
-                            <Button Content="Найти совпадения" Command="{Binding DiscoverCommand}" Style="{StaticResource PrimaryButtonStyle}"  />
-                            <Button Content="Добавить выбранные" Command="{Binding AddSelectedCommand}" Margin="10,0,0,0" Padding="18,9" MinWidth="130" />
+                            <Button Content="Найти совпадения" Command="{Binding DiscoverCommand}" IsEnabled="{Binding FolderAvailable}" Style="{StaticResource PrimaryButtonStyle}"  />
+                            <Button Content="Добавить выбранные" Command="{Binding AddSelectedCommand}" IsEnabled="{Binding FolderAvailable}" Margin="10,0,0,0" Padding="18,9" MinWidth="130" />
                             <CheckBox Content="Выбрать все" IsChecked="{Binding SelectAll}" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </WrapPanel>
                         <TextBlock Grid.Row="1" Text="{Binding ProgressMessage}" Margin="0,12,0,6" TextTrimming="CharacterEllipsis" />

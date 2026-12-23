@@ -70,20 +70,6 @@ public partial class ScanViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void BrowseMusicFolder()
-    {
-        var selected = _dialogs.SelectFolder("Select music folder", MusicFolder);
-        if (selected is null)
-        {
-            return;
-        }
-
-        _settingsStore.Current.MusicFolder = selected;
-        _settingsStore.Current.CurrentFolder = string.Empty;
-        _settingsStore.Save();
-    }
-
-    [RelayCommand]
     private Task ReportOnlyAsync() => RunAsync(false);
 
     [RelayCommand]

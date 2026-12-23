@@ -37,7 +37,6 @@
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                     <Button DockPanel.Dock="Right" Command="{Binding RefreshSongsCommand}" FontFamily="Segoe MDL2 Assets"
                             Content="&#xE72C;" Margin="8,0,0,0" ToolTip="Обновить" AutomationProperties.Name="Обновить"/>
-                    <Button DockPanel.Dock="Right" Command="{Binding BrowseMusicFolderCommand}" Content="Обзор…" Margin="8,0,0,0"/>
                     <TextBlock VerticalAlignment="Center" Text="{Binding MusicFolder}" ToolTip="{Binding MusicFolder}"
                                Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
@@ -69,8 +68,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Папка музыки" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox Grid.Column="1" Text="{Binding MusicFolder, Mode=OneWay}" IsReadOnly="True" MinHeight="32" />
-                            <Button Grid.Column="2" Content="Обзор…" Command="{Binding BrowseMusicFolderCommand}" Margin="10,0,0,0" Padding="14,7" />
+                            <TextBox Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding MusicFolder, Mode=OneWay}" IsReadOnly="True" MinHeight="32" />
                             <TextBlock Grid.Column="3" Text="Подпапка" Style="{StaticResource FieldLabelStyle}" Margin="20,0,16,0" />
                             <ComboBox Grid.Column="4"
                                       ItemsSource="{Binding AvailableFolders}"

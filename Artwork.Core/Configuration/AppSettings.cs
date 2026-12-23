@@ -4,7 +4,6 @@ public class AppSettings
 {
     public string MusicFolder { get; set; } = string.Empty;
     public string CurrentFolder { get; set; } = string.Empty;
-    public string YouTubeFolder { get; set; } = string.Empty;
     public int ArtworkSize { get; set; } = 500;
     public int JpegQuality { get; set; } = 75;
     public string AlbumName { get; set; } = "Russian Indie";

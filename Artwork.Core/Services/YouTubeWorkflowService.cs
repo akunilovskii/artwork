@@ -15,7 +15,6 @@ public interface IYouTubeWorkflowService
 
     Task<IReadOnlyList<YouTubeCandidateItem>> DiscoverAsync(
         AppSettings settings,
-        IReadOnlyList<ScanResultItem> scanResults,
         IProgress<YouTubeProgress>? progress = null,
         CancellationToken cancellationToken = default);
 
@@ -46,7 +45,6 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
 
     public async Task<IReadOnlyList<YouTubeCandidateItem>> DiscoverAsync(
         AppSettings settings,
-        IReadOnlyList<ScanResultItem> scanResults,
         IProgress<YouTubeProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -58,16 +56,7 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
             .Select(track => track.VideoId)
             .ToHashSet(StringComparer.Ordinal);
 
-        var localTracks = scanResults
-            .Where(row => !string.IsNullOrWhiteSpace(row.Artist) && !string.IsNullOrWhiteSpace(row.Title))
-            .Select(row => (row.Filename, row.Artist, row.Title))
-            .ToList();
-
-        if (localTracks.Count == 0)
-        {
-            localTracks = await ReadLocalTracksAsync(settings, cancellationToken);
-        }
-
+        var localTracks = await ReadLocalTracksAsync(settings, cancellationToken);
         var tracksNotRecognizedInPlaylist = localTracks
             .Where(local => !playlistTracks.Any(remote => IsPlaylistMatch(local.Artist, local.Title, remote.Title, remote.Channel)))
             .ToList();
@@ -180,7 +169,7 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
     {
         var metadata = new TrackMetadataService(settings.AlbumName, settings.FilenamePattern);
         var paths = await Task.Run(
-            () => Directory.EnumerateFiles(settings.YouTubeFolder, "*.mp3", SearchOption.AllDirectories).ToList(),
+            () => Directory.EnumerateFiles(settings.MusicFolder, "*.mp3", SearchOption.TopDirectoryOnly).ToList(),
             cancellationToken);
         var tracks = new List<(string Filename, string Artist, string Title)>();
         foreach (var path in paths)
@@ -224,9 +213,9 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
     private static void Validate(AppSettings settings)
     {
         ValidateCredentials(settings);
-        if (string.IsNullOrWhiteSpace(settings.YouTubeFolder) || !Directory.Exists(settings.YouTubeFolder))
+        if (string.IsNullOrWhiteSpace(settings.MusicFolder) || !Directory.Exists(settings.MusicFolder))
         {
-            throw new InvalidOperationException("YouTube Music source folder is invalid or does not exist.");
+            throw new InvalidOperationException("music folder is invalid or does not exist.");
         }
 
         if (string.IsNullOrWhiteSpace(settings.YouTubePlaylistId))

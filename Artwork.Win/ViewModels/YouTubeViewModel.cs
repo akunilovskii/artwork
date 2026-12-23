@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using Artwork.Core.Models;
 using Artwork.Core.Services;
 using Artwork.Win.Services;
@@ -12,12 +13,14 @@ public partial class YouTubeViewModel : ObservableObject
     private readonly IYouTubeWorkflowService _workflow;
     private readonly ISettingsStore _settingsStore;
     private readonly IDialogService _dialogs;
-    private readonly ScanViewModel _scan;
 
     public ObservableCollection<PlaylistOption> Playlists { get; } = [];
     public ObservableCollection<YouTubeCandidateItem> Candidates { get; } = [];
 
-    [ObservableProperty] private string youTubeFolder = string.Empty;
+    [ObservableProperty] private string musicFolder = "";
+    [ObservableProperty] private bool folderAvailable;
+    [ObservableProperty] private string folderStatus = "Проверяем…";
+    private int _folderRevision;
     [ObservableProperty] private PlaylistOption? selectedPlaylist;
     [ObservableProperty] private bool selectAll;
     [ObservableProperty] private int progressValue;
@@ -28,15 +31,40 @@ public partial class YouTubeViewModel : ObservableObject
     public YouTubeViewModel(
         IYouTubeWorkflowService workflow,
         ISettingsStore settingsStore,
-        IDialogService dialogs,
-        ScanViewModel scan)
+        IDialogService dialogs)
     {
         _workflow = workflow;
         _settingsStore = settingsStore;
         _dialogs = dialogs;
-        _scan = scan;
-        YouTubeFolder = settingsStore.Current.YouTubeFolder;
-        settingsStore.SettingsChanged += (_, _) => YouTubeFolder = settingsStore.Current.YouTubeFolder;
+        settingsStore.SettingsChanged += (_, _) =>
+        {
+            if (MusicFolder != settingsStore.Current.MusicFolder) _ = CheckFolderAsync();
+        };
+    }
+
+    public async Task CheckFolderAsync()
+    {
+        var folder = _settingsStore.Current.MusicFolder;
+        if (MusicFolder != folder)
+        {
+            MusicFolder = folder;
+            Candidates.Clear();
+            FolderAvailable = false;
+        }
+        var revision = ++_folderRevision;
+        bool available = await Task.Run(() =>
+        {
+            try
+            {
+                using var entries = Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly).GetEnumerator();
+                entries.MoveNext();
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
+        });
+        if (_folderRevision != revision) return;
+        FolderAvailable = available;
+        FolderStatus = string.IsNullOrWhiteSpace(folder) ? "Не выбрана" : available ? "Доступна" : "Недоступна";
     }
 
     public async Task EnsurePlaylistsLoadedAsync()
@@ -55,20 +83,7 @@ public partial class YouTubeViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void BrowseYouTubeFolder()
-    {
-        var selected = _dialogs.SelectFolder("Select YouTube Music source folder", YouTubeFolder);
-        if (selected is null)
-        {
-            return;
-        }
-
-        _settingsStore.Current.YouTubeFolder = selected;
-        _settingsStore.Save();
-    }
-
-    [RelayCommand]
-    private Task RefreshPlaylistsAsync() => LoadPlaylistsAsync();
+    private Task RefreshPlaylistsAsync() => Task.WhenAll(LoadPlaylistsAsync(), CheckFolderAsync());
 
     [RelayCommand]
     private async Task DiscoverAsync()
@@ -78,14 +93,18 @@ public partial class YouTubeViewModel : ObservableObject
             return;
         }
 
+        await CheckFolderAsync();
+        if (!FolderAvailable) return;
         SavePlaylist();
+        var sourceFolder = MusicFolder;
+        var sourcePlaylist = SelectedPlaylist?.Id;
         IsBusy = true;
         try
         {
             var results = await _workflow.DiscoverAsync(
                 _settingsStore.Current,
-                _scan.Results.ToList(),
                 CreateProgress());
+            if (sourceFolder != MusicFolder || sourcePlaylist != SelectedPlaylist?.Id) return;
             Candidates.Clear();
             foreach (var candidate in results)
             {
@@ -111,6 +130,8 @@ public partial class YouTubeViewModel : ObservableObject
             return;
         }
 
+        await CheckFolderAsync();
+        if (!FolderAvailable) return;
         IsBusy = true;
         try
         {

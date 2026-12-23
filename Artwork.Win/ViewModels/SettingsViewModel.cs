@@ -161,7 +161,6 @@ public partial class SettingsViewModel : ObservableObject
         {
             MusicFolder = MusicFolder,
             CurrentFolder = current.CurrentFolder,
-            YouTubeFolder = current.YouTubeFolder,
             ArtworkSize = ArtworkSize,
             JpegQuality = JpegQuality,
             AlbumName = current.AlbumName,
