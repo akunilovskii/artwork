@@ -5,6 +5,8 @@ public record PlaybackBookmark(string? Filename, string? VkKey, string Artist, s
 
 public record YouTubeSuggestion(string Artist, string Title, string Id, string Channel, string VideoTitle, double Seconds);
 
+public record VerifiedMatch(string Artist, string Title, string VideoId, double Seconds);
+
 public class AppSettings
 {
     public string? Appearance { get; set; }
@@ -29,6 +31,7 @@ public class AppSettings
     public bool HasYouTubeCredentials => !string.IsNullOrWhiteSpace(YouTubeClientId) &&
         !string.IsNullOrWhiteSpace(YouTubeClientSecret) && !string.IsNullOrWhiteSpace(YouTubeRefreshToken);
 
+    public Dictionary<string, VerifiedMatch> VerifiedMatches { get; set; } = [];
     public Dictionary<string, YouTubeSuggestion> YouTubeSuggestions { get; set; } = [];
     public string YouTubeClientId { get; set; } = string.Empty;
     public string YouTubeClientSecret { get; set; } = string.Empty;

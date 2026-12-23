@@ -70,6 +70,10 @@
                 </Style>
             </Border.Resources>
             <Grid ClipToBounds="True">
+                <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ContentControl x:Name="PreviewDock" Grid.Column="{DynamicResource VideoColumn}" Grid.Row="{DynamicResource VideoRow}"
+                                HorizontalAlignment="Right" VerticalContentAlignment="Stretch" Focusable="False"/>
                 <Image x:Name="CoverImage" Source="{DynamicResource CompactDisc}" Visibility="Collapsed"/>
                 <Grid Visibility="{DynamicResource StudioVisibility}" IsHitTestVisible="False" SizeChanged="ClipStudioBackdrop">
                     <Image Source="{Binding Source, ElementName=CoverImage}" Margin="-60" Opacity=".54" Stretch="UniformToFill">

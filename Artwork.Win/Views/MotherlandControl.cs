@@ -117,7 +117,8 @@ public partial class MotherlandView
             case "youtube-close":
                 _preview?.Close();
                 break;
-            case "library-play" or "youtube-play" when SectionContent.Content is YouTubeViewModel scan && number > 0:
+            case "library-play" or "youtube-play" or "verify-test" when
+                (parts[0] != "verify-test" || Environment.GetCommandLineArgs().Contains("--preview")) && SectionContent.Content is YouTubeViewModel scan && number > 0:
                 if (scan.DisplaySongs.Visible.ElementAtOrDefault(number - 1) is not { } local)
                     return new { error = "Unknown library row" };
                 var list = FindChild<LibraryView>(SectionContent);
@@ -128,10 +129,11 @@ public partial class MotherlandView
                 if (rows.ItemContainerGenerator.ContainerFromItem(local) is not ListBoxItem container)
                     return new { error = "Row unavailable" };
                 var songPresenter = FindChild<ContentPresenter>(container);
-                var sourceName = parts[0] == "youtube-play" && local.LocalPath != null ? "Remote" : "PrimaryPlay";
+                var sourceName = parts[0] == "verify-test" ? "Verify" : parts[0] == "youtube-play" && local.LocalPath != null ? "Remote" : "PrimaryPlay";
                 if (songPresenter?.ContentTemplate?.FindName(sourceName, songPresenter) is not Button { IsVisible: true, IsEnabled: true } play)
                     return new { error = "Source unavailable" };
-                play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (sourceName == "Verify") play.Command.Execute(play.CommandParameter);
+                else play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 break;
             case "suggest" when SectionContent.Content is YouTubeViewModel target:
                 var fields = value.Split(' ', 2);

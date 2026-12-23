@@ -42,7 +42,7 @@ public partial class YouTubeViewModel : ObservableObject
     public int MissingCount => _rows.Count(song => song.InPlaylist == false);
     public int ReviewCount => _rows.Count(song => song.Review);
     public int SelectedCount => Selected.Count();
-    public int ExactCount => _rows.Count(row => row.Candidate is { CanSelect: true, NeedsReview: false });
+    public int ExactCount => _rows.Count(row => !row.Review && row.Candidate?.CanSelect == true);
     public int FoundCount => _rows.Count(song => song.Candidate?.CanSelect == true);
     private IEnumerable<YouTubeCandidateItem> Selected => _rows.Select(row => row.Candidate)
         .OfType<YouTubeCandidateItem>().Where(c => c.CanSelect && c.IsSelected);
@@ -51,8 +51,8 @@ public partial class YouTubeViewModel : ObservableObject
     public bool CanFind => CanEdit && _rows.Any(row => row.InPlaylist == false && row.Candidate?.CanSelect != true);
     public bool CanAdd => CanEdit && SelectedCount > 0;
     public bool CanSort => CanEdit && _rows.Count(row => row.InPlaylist == true) > 1;
-    public bool AllExact => _rows.Any(r => r.Candidate is { CanSelect: true, NeedsReview: false }) &&
-        !_rows.Any(r => r.Candidate is { CanSelect: true, NeedsReview: false, IsSelected: false });
+    public bool AllExact => _rows.Any(r => !r.Review && r.Candidate is { CanSelect: true }) &&
+        !_rows.Any(r => !r.Review && r.Candidate is { CanSelect: true, IsSelected: false });
 
     public YouTubeViewModel(IYouTubeWorkflowService workflow, ISettingsStore settingsStore,
         IDialogService dialogs, ScanViewModel library)
@@ -136,6 +136,27 @@ public partial class YouTubeViewModel : ObservableObject
         return true;
     }
 
+    [RelayCommand]
+    private void ToggleVerification(SongItem song)
+    {
+        if (!CanEdit || song.LocalPath is not { } path || !song.CanPreview || !_rows.Contains(song) ||
+            (!song.Review && !song.Verified)) return;
+        var matches = _settingsStore.Current.VerifiedMatches;
+        matches.TryGetValue(path, out var previous);
+        if (song.Verified) matches.Remove(path);
+        else matches[path] = new(song.Artist, song.Title, song.VideoId!, song.Seconds);
+        try { _settingsStore.SaveState(); }
+        catch (Exception)
+        {
+            if (previous == null) matches.Remove(path);
+            else matches[path] = previous;
+            _dialogs.Notify("Не удалось сохранить результат проверки");
+            return;
+        }
+        UpdateComparison();
+        _dialogs.Notify(song.Verified ? "Трек вернулся на проверку" : "Совпадение подтверждено");
+    }
+
     private SongItem Compare(SongItem song)
     {
         _matches.TryGetValue(Path.GetFileName(song.LocalPath!), out var match);
@@ -154,18 +175,23 @@ public partial class YouTubeViewModel : ObservableObject
         var review = false;
         var entry = ready ? _index!.Find(song.Artist, song.Title, match?.RemoteUri, out review) : null;
         var candidate = ready && entry == null ? match : null;
+        var videoId = entry?.VideoId ?? candidate?.RemoteUri;
+        var uncertain = entry != null ? review : candidate?.NeedsReview == true;
+        var verified = uncertain && videoId != null &&
+            _settingsStore.Current.VerifiedMatches.GetValueOrDefault(song.LocalPath!) ==
+            new VerifiedMatch(song.Artist, song.Title, videoId, song.Seconds);
         var status = !ready ? (Songs.IsLoading || IsBusy ? "Проверяем…" : "Не проверено")
-            : entry != null ? (review ? "В списке · проверить" : "В плейлисте")
+            : entry != null ? "В плейлисте"
             : candidate == null ? "Нет в плейлисте"
             : !candidate.CanSelect ? candidate.Status
-            : candidate.NeedsReview ? "Проверить" : "Найдено";
+            : "Найдено";
         return song with
         {
             PlaylistStatus = status, InPlaylist = ready ? entry != null : null,
             RemoteTitle = entry?.Title ?? candidate?.RemoteTitle,
             RemoteArtist = entry?.Channel ?? candidate?.RemoteArtist,
-            VideoId = entry?.VideoId ?? candidate?.RemoteUri,
-            Review = entry != null ? review : candidate?.NeedsReview == true,
+            VideoId = videoId, Verified = verified,
+            Review = uncertain && !verified,
             Candidate = candidate
         };
     }
@@ -226,7 +252,7 @@ public partial class YouTubeViewModel : ObservableObject
     {
         bool select = !AllExact;
         foreach (var row in _rows)
-            if (row.Candidate is { CanSelect: true, NeedsReview: false } match) match.IsSelected = select;
+            if (!row.Review && row.Candidate is { CanSelect: true } match) match.IsSelected = select;
     }
 
     [RelayCommand]

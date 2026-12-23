@@ -17,11 +17,17 @@ public partial class MotherlandView
         _preview?.Close();
         var preview = new YouTubePreview(song, (int)Model.Volume);
         _preview = preview;
+        void LibraryVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args)
+        {
+            if (!library.IsVisible) preview.Close();
+        }
+        library.IsVisibleChanged += LibraryVisibilityChanged;
         preview.Closed += () =>
         {
             if (_preview != preview) return;
             _preview = null;
-            library.PreviewDock.Content = null;
+            library.IsVisibleChanged -= LibraryVisibilityChanged;
+            PreviewDock.Content = null;
             if (_localPlayer == null && Browser?.CoreWebView2 is { } core)
                 core.IsMuted = Environment.GetCommandLineArgs().Contains("--preview");
         };
@@ -39,10 +45,7 @@ public partial class MotherlandView
                 preview.Close();
                 return;
             }
-            library.PreviewDock.Content = preview;
-            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
-            if (_preview == preview && FindChild<SongList>(library)?.Songs is { } rows)
-                rows.ScrollIntoView(song);
+            PreviewDock.Content = preview;
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
@@ -63,13 +66,18 @@ public partial class YouTubePreview : UserControl
         InitializeComponent();
         _videoId = song.VideoId!;
         _volume = Math.Clamp(volume, 0, 100);
-        DataContext = Tuple.Create(song.RemoteTitle ?? song.Title, song.RemoteArtist ?? song.Artist);
         Loaded += LoadPlayer;
         IsVisibleChanged += (_, _) => { if (!IsVisible) Close(); };
         Unloaded += (_, _) => Close();
     }
 
     internal event Action? Closed;
+
+    private void FitVideo(object sender, SizeChangedEventArgs e)
+    {
+        // Keep a 360 x 203 CSS viewport as the WPF panel scales.
+        if (!_closed && e.NewSize.Height > 0) Player.ZoomFactor = Math.Min(e.NewSize.Width / 360, e.NewSize.Height / 203);
+    }
 
     private void Dismiss(object sender, RoutedEventArgs e) => Close();
 
@@ -93,9 +101,12 @@ public partial class YouTubePreview : UserControl
             var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profile,
                 options: new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required"));
             if (_closed) return;
+            Player.Visibility = Visibility.Visible;
+            Player.UpdateLayout();
             await Player.EnsureCoreWebView2Async(environment);
             if (_closed) return;
             var core = Player.CoreWebView2;
+            core.Settings.IsZoomControlEnabled = false;
             core.IsMuted = Environment.GetCommandLineArgs().Contains("--preview");
             const string page = "https://io.github.akunilovskii.artwork/player";
             core.WebMessageReceived += (_, args) =>
@@ -132,7 +143,6 @@ public partial class YouTubePreview : UserControl
                     args.Response = environment.CreateWebResourceResponse(
                         new MemoryStream(System.Text.Encoding.UTF8.GetBytes(html)), 200, "OK", "Content-Type: text/html; charset=utf-8");
             };
-            Player.Visibility = Visibility.Visible;
             core.Navigate(page);
         }
         catch (Exception) { if (!_closed) ShowFallback(); }
@@ -141,7 +151,7 @@ public partial class YouTubePreview : UserControl
     private void ShowFallback()
     {
         Player.Visibility = Visibility.Hidden;
-        Notice.Text = "Плеер недоступен. Открой запись на YouTube.";
+        Fallback.Visibility = Visibility.Visible;
     }
 
     private void OpenBrowser(object sender, RoutedEventArgs e) => OpenVideo();
@@ -165,7 +175,7 @@ public partial class YouTubePreview : UserControl
     internal async Task<object> StateAsync()
     {
         if (Player.CoreWebView2 is not { } core) return new { open = true, ready = false };
-        var state = await core.ExecuteScriptAsync("({time:player?.getCurrentTime?.(),volume:player?.getVolume?.(),playing:player?.getPlayerState?.()===1,error})");
+        var state = await core.ExecuteScriptAsync("({viewport:[innerWidth,innerHeight],time:player?.getCurrentTime?.(),volume:player?.getVolume?.(),playing:player?.getPlayerState?.()===1,error})");
         return new { open = true, embedded = IsVisible, width = Player.ActualWidth, height = Player.ActualHeight, state, muted = core.IsMuted };
     }
 }

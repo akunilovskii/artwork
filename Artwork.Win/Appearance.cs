@@ -68,6 +68,9 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["ActionsColumn"] = Archive ? 2 : 0;
         resources["ActionsRow"] = Archive ? 0 : 5;
         resources["PlayerDock"] = Archive ? Dock.Bottom : Dock.Right;
+        resources["VideoColumn"] = Archive ? 1 : 0;
+        resources["VideoRow"] = Archive ? 0 : 1;
+        resources["VideoHeight"] = Archive ? double.NaN : 108d;
         resources["PlayerWidth"] = Archive ? double.NaN : 286d;
         resources["PlayerInset"] = Archive ? new Thickness() : new Thickness(0, 16, 16, 16);
         resources["PlayerRadius"] = Archive ? new CornerRadius(0) : (CornerRadius)app.FindResource("ControlCornerRadius");

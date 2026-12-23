@@ -2,22 +2,19 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:web="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Margin="0,8,0,0">
-    <Border CornerRadius="{StaticResource ControlCornerRadius}" Background="{DynamicResource SurfaceBrush}" Padding="8">
-        <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition Width="360"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <Grid Height="203">
-                <TextBlock x:Name="Notice" Text="Подключаемся к YouTube…" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                <web:WebView2 x:Name="Player" Visibility="Hidden"/>
-            </Grid>
-            <Button Grid.Column="1" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" Padding="0" Width="32" Height="32"
-                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="Dismiss" ToolTip="Закрыть плеер" AutomationProperties.Name="Закрыть плеер"/>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0,8,0">
-                <TextBlock Text="YouTube" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" FontWeight="SemiBold"/>
-                <TextBlock Text="{Binding Item1}" Margin="0,6,0,2" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text="{Binding Item2}" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
-                <Button Content="На YouTube  ↗" HorizontalAlignment="Left" Margin="0,16,0,0" Click="OpenBrowser" ToolTip="Открыть в браузере"/>
-            </StackPanel>
+        Height="{DynamicResource VideoHeight}">
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Button Width="30" Height="32" Padding="0" Margin="0,0,4,0" Click="Dismiss" ToolTip="Закрыть YouTube"
+                AutomationProperties.Name="Закрыть YouTube">
+            <Path Data="M1,1 L12,12 M12,1 L1,12" Stroke="{DynamicResource PlayerMuted}" StrokeThickness="1.6"/>
+        </Button>
+        <Grid Grid.Column="1" Width="192" Background="Black">
+            <Button x:Name="Fallback" Click="OpenBrowser" Visibility="Collapsed" ToolTip="Открыть на YouTube"
+                    AutomationProperties.Name="Открыть на YouTube" HorizontalAlignment="Center">
+                <Path Data="M8,2 H15 V9 M15,2 L6,11 M5,3 H1 V16 H14 V12" Stroke="White" StrokeThickness="1.5"/>
+            </Button>
+            <web:WebView2 x:Name="Player" Visibility="Hidden" SizeChanged="FitVideo"/>
         </Grid>
-    </Border>
+    </Grid>
 </UserControl>

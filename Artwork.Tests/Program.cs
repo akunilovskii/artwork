@@ -77,7 +77,13 @@ Check(legacyConnection.HasYouTubeCredentials && !JsonSerializer.Serialize(legacy
     "Ignore the legacy switch when Google credentials are present");
 preferences.FilterMode = 0;
 preferences.Playback = new("01 - Artist - Song.mp3", null, "Artist", "Song", 36.75, 212);
+preferences.VerifiedMatches["song.mp3"] = new("Artist", "Song", "abcdefghijk", 212);
 var restoredPreferences = JsonSerializer.Deserialize<Artwork.Core.Configuration.AppSettings>(JsonSerializer.Serialize(preferences))!;
+var verifiedPair = restoredPreferences.VerifiedMatches["song.mp3"];
+Check(verifiedPair == preferences.VerifiedMatches["song.mp3"] &&
+    verifiedPair != (verifiedPair with { VideoId = "other-video" }) &&
+    verifiedPair != (verifiedPair with { Seconds = 201 }) &&
+    verifiedPair != (verifiedPair with { Title = "Other" }), "Restore verification only for the same local track and YouTube video");
 Check(restoredPreferences.FilterMode == 0 && restoredPreferences.Playback == preferences.Playback,
     "Restore the unrated filter and a fractional local playback position");
 queue.Current = second.Key;
