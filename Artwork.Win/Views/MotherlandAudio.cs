@@ -108,12 +108,18 @@ public partial class MotherlandView
             var target = System.Text.RegularExpressions.Regex.Replace(source,
                 @"([?&]bytes=)0(?:-|%2[Dd])\d+", "${1}0-" + (media.Length - 1));
             if (source == target) return new("VK не предоставил полный файл.");
-            using var response = await client.GetAsync(target);
+            using var timeout = new CancellationTokenSource(client.Timeout);
+            using var response = await client.GetAsync(target, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (!response.IsSuccessStatusCode) return new("VK не предоставил файл. Попробуй включить трек снова.");
-            var data = await response.Content.ReadAsByteArrayAsync();
-            if (data.Length != media.Length || AudioExport.Duration(data) != media.Seconds)
+            if (response.Content.Headers.ContentLength is long length && length != media.Length)
+                return new("Размер записи не совпал. Файл не сохранён.");
+            // The manifest already bounded the length. Read once into the final buffer.
+            var data = new byte[media.Length];
+            await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
+            await stream.ReadExactlyAsync(data, timeout.Token);
+            if (await stream.ReadAsync(new byte[1], timeout.Token) != 0 || AudioExport.Duration(data) != media.Seconds)
                 return new("Получена неполная запись. Файл не сохранён.");
-            return await AudioExport.PrepareAsync(data, track, save, folder, cover);
+            return await Task.Run(() => AudioExport.PrepareAsync(data, track, save, folder, cover));
         }
         catch (InvalidDataException ex) { return new(ex.Message); }
         catch (Exception) { return new("Не удалось сохранить запись. Проверь подключение, FFmpeg и папку музыки."); }

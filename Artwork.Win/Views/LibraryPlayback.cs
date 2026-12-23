@@ -12,6 +12,7 @@ public partial class MotherlandView
     private SongItem[] _localQueue = [];
     private int _localIndex;
     private bool _localPlaying;
+    private TimeSpan _nextPositionUpdate;
 
     private void StartLibrary(SongItem song)
     {
@@ -145,6 +146,7 @@ public partial class MotherlandView
         CompositionTarget.Rendering -= RenderLocalTime;
         if (playing)
         {
+            _nextPositionUpdate = TimeSpan.Zero;
             _localPlayer?.Play();
             CompositionTarget.Rendering += RenderLocalTime;
         }
@@ -153,7 +155,13 @@ public partial class MotherlandView
 
     private void RenderLocalTime(object? sender, EventArgs e)
     {
-        if (_localPlayer is not { NaturalDuration.HasTimeSpan: true } player || !IsVisible) return;
+        if (!IsVisible) return;
+        if (e is RenderingEventArgs frame)
+        {
+            if (frame.RenderingTime < _nextPositionUpdate) return;
+            _nextPositionUpdate = frame.RenderingTime + TimeSpan.FromMilliseconds(90);
+        }
+        if (_localPlayer is not { NaturalDuration.HasTimeSpan: true } player) return;
         var position = player.Position.TotalSeconds;
         if (!Timeline.IsEnabled || Math.Abs(position - Timeline.Value) >= .1 || sender == player)
             UpdatePosition(position, player.NaturalDuration.TimeSpan.TotalSeconds);

@@ -106,11 +106,13 @@ public partial class MotherlandView
         finally { if (_pageArtwork == page) _pageArtwork = null; }
     }
 
+    private static readonly string[] CoverHosts = [".vkuserphoto.ru", ".userapi.com", ".vk-cdn.net", ".vk.com", ".vk.ru", ".vkuseraudio.net", ".vkuseraudio.ru"];
+
     private async Task<(BitmapSource Image, int Width, byte[] Bytes)?> FetchImageAsync(string? source, int maxWidth, CancellationToken token)
     {
         if (_artClient == null || !Uri.TryCreate(source, UriKind.Absolute, out var uri) ||
             uri.Scheme != "https" || !uri.IsDefaultPort ||
-            !new[] { ".vkuserphoto.ru", ".userapi.com", ".vk-cdn.net", ".vk.com", ".vk.ru", ".vkuseraudio.net", ".vkuseraudio.ru" }
+            !CoverHosts
                 .Any(suffix => uri.IdnHost.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))) return null;
         try
         {
