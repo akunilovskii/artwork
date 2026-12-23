@@ -156,7 +156,9 @@
                         </Viewbox>
                         <DockPanel Grid.Row="{DynamicResource DetailsRow}" VerticalAlignment="Center" Margin="{DynamicResource DetailsMargin}">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Selected.Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="{DynamicResource PlayerTitleSize}" ToolTip="{Binding Selected.Title}"/>
+                                <views:ScrollingTitle ToolTip="{Binding Selected.Title}">
+                                    <TextBlock Text="{Binding Selected.Title}" FontWeight="SemiBold" FontSize="{DynamicResource PlayerTitleSize}"/>
+                                </views:ScrollingTitle>
                                 <TextBlock Text="{Binding Selected.Artist}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PlayerMuted}"/>
                             </StackPanel>
                         </DockPanel>
@@ -376,7 +378,9 @@
                                                 <Rectangle.Fill><ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/></Rectangle.Fill>
                                             </Rectangle>
                                         </Grid>
-                                        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center"/>
+                                        <views:ScrollingTitle Grid.Column="2" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center">
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Title}"/>
+                                        </views:ScrollingTitle>
                                         <TextBlock Grid.Column="{DynamicResource DetailColumn}" Margin="{DynamicResource ArtistMargin}" FontSize="13" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Artist}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="4" Text="{Binding State}" Margin="6,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                     </Grid>
