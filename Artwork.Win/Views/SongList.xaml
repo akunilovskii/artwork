@@ -3,22 +3,69 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:views="clr-namespace:Artwork.Win.Views">
     <UserControl.Resources>
-        <Style x:Key="TrackCell" TargetType="Border">
-            <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}"/>
+        <Style x:Key="TrackCell" TargetType="ContentControl">
+            <Setter Property="Focusable" Value="False"/>
             <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource Hover}"/>
-                </Trigger>
-            </Style.Triggers>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <!-- Keep the hit area fixed and cast the shadow behind the text. -->
+                        <Grid Background="Transparent">
+                            <Grid x:Name="Face">
+                                <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+                                <Border x:Name="Surface" Background="{TemplateBinding Background}"
+                                        CornerRadius="{StaticResource ControlCornerRadius}"/>
+                                <Border x:Name="Rim" CornerRadius="{StaticResource ControlCornerRadius}" BorderThickness="1" Opacity="0">
+                                    <Border.BorderBrush>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#40FFFFFF" Offset="0"/>
+                                            <GradientStop Color="#10FFFFFF" Offset=".45"/>
+                                            <GradientStop Color="#25000000" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.BorderBrush>
+                                </Border>
+                                <ContentPresenter Margin="{TemplateBinding Padding}"/>
+                            </Grid>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#090A0C" BlurRadius="9" ShadowDepth="3" Direction="270"
+                                                          Opacity=".32" RenderingBias="Performance"/>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="Rim" Property="Opacity" Value="1"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Face" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                             To="-2" Duration="0:0:0.12" DecelerationRatio="1"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Face" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                             To="0" Duration="0:0:0.10" DecelerationRatio="1" FillBehavior="Stop"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style x:Key="Listen" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
             <Setter Property="Margin" Value="0,0,6,0"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Cell" Style="{StaticResource TrackCell}" Padding="0,7,10,7">
+                        <ContentControl x:Name="Cell" Style="{StaticResource TrackCell}" Padding="0,7,10,7">
                             <DockPanel>
                                 <TextBlock x:Name="Number" Text="{Binding Number, StringFormat=00}" Width="34" TextAlignment="Center"
                                            Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" VerticalAlignment="Center"/>
@@ -29,22 +76,26 @@
                                 </Border>
                                 <ContentPresenter VerticalAlignment="Center"/>
                             </DockPanel>
-                        </Border>
+                        </ContentControl>
                         <ControlTemplate.Triggers>
                             <Trigger Property="Tag" Value="YouTube">
+                                <Setter Property="Foreground" Value="{DynamicResource YouTubePlay}"/>
                                 <Setter TargetName="Number" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="Icon" Property="Margin" Value="12,0,10,0"/>
                             </Trigger>
+                            <DataTrigger Binding="{Binding LocalPath}" Value="{x:Null}">
+                                <Setter Property="Foreground" Value="{DynamicResource YouTubePlay}"/>
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Icon" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-                                <Setter TargetName="Triangle" Property="Stroke" Value="{DynamicResource Accent}"/>
-                                <Setter TargetName="Triangle" Property="Fill" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Triangle" Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                <Setter TargetName="Triangle" Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Icon" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Cell" Property="Background" Value="{DynamicResource Highlight}"/>
+                                <Setter TargetName="Cell" Property="Background" Value="{DynamicResource SubtleSurfaceBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Icon" Property="Visibility" Value="Hidden"/>
@@ -64,7 +115,7 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <ContentPresenter Margin="0,0,0,5"/>
+                                <ContentPresenter Margin="0,2,0,4"/>
                             </ControlTemplate>
                         </Setter.Value>
                     </Setter>
@@ -95,9 +146,9 @@
                                 </StackPanel>
                             </DockPanel>
                         </Button>
-                        <Border x:Name="Missing" Grid.Column="1" Style="{StaticResource TrackCell}" Margin="0,0,6,0" Visibility="Collapsed">
+                        <ContentControl x:Name="Missing" Grid.Column="1" Style="{StaticResource TrackCell}" Margin="0,0,6,0" Visibility="Collapsed">
                             <TextBlock Text="Нет записи" VerticalAlignment="Center" Margin="12,0" FontStyle="Italic" FontSize="13"/>
-                        </Border>
+                        </ContentControl>
                         <Button Grid.Column="1" x:Name="Remote" Tag="YouTube" Style="{StaticResource Listen}" Click="PlayRemote" ToolTip="Слушать на YouTube"
                                 AutomationProperties.Name="{Binding RemoteTitle, StringFormat='Слушать на YouTube {0}'}">
                             <DockPanel>
@@ -107,7 +158,7 @@
                                 </StackPanel>
                             </DockPanel>
                         </Button>
-                        <Border Grid.Column="2" Style="{StaticResource TrackCell}" Padding="10,0,8,0">
+                        <ContentControl Grid.Column="2" Style="{StaticResource TrackCell}" Padding="10,0,8,0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
@@ -175,7 +226,7 @@
                                     </Button.Style>
                                 </Button>
                             </Grid>
-                        </Border>
+                        </ContentControl>
                     </Grid>
                     <DataTemplate.Triggers>
                         <DataTrigger Binding="{Binding CanPreview}" Value="False">

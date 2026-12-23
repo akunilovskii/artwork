@@ -41,6 +41,7 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         Brush("SecondaryTextBrush", "#555F73", "#B6BFD1");
         Brush("Hover", "#E7EDFA", "#2B3343");
         Brush("PrimaryBrush", "#3255D9", "#385BD8");
+        Brush("YouTubePlay", "#DC2018", "#FF5148");
         Brush("Accent", "#274EC6", "#95ACFF");
         Brush("Highlight", "#DFE8FF", "#253761");
         Brush("Warning", "#935500", "#FFC367");
