@@ -283,7 +283,6 @@ public partial class SettingsViewModel : ObservableObject
             MusicFolder = MusicFolder,
             ArtworkSize = ArtworkSize,
             JpegQuality = JpegQuality,
-            AlbumName = current.AlbumName,
             FilenamePattern = FilenamePattern,
             KeepExistingAlbum = KeepExistingAlbum,
             AlbumArtistVariousArtists = AlbumArtistVariousArtists,

@@ -99,6 +99,10 @@ dotnet run --project Artwork.Tests -c Release -- --xray --music
 dotnet publish Artwork.Win -c Release -r win-x64 -p:PublishReadyToRun=true --no-self-contained -o build\Player
 ```
 
+For cloud development, use a Windows runner with the .NET 10 SDK for the Release build and the default console tests. A clean checkout needs no Google account, VPN subscription or personal music folder for these checks. The solution builds the desktop app and core library. Run the test project separately. Use an interactive Windows desktop to check both skins, WebView2, media codecs and audio output. Keep live account and folder checks on the configured PC.
+
+Publish into an empty output directory to avoid carrying over assemblies from older builds. The Start menu and desktop shortcuts on the primary PC both target `C:\Users\alexa\source\repos\Artwork\build\Desktop\Artwork.Win.exe`. The separate `C:\Users\alexa\source\repos\Artwork\build\Player` directory is disposable after verification. The blue waveform is the executable icon. The alternate disc is preserved in `C:\Users\alexa\source\repos\Artwork\Artwork.Win\app.ico`.
+
 The optional `--xray` check uses the local Happ installation and a dummy loopback server. The `--music` check requires saved settings and access to the configured music folder. Omit either flag when its prerequisites are unavailable.
 
 The main settings file is `C:\Users\alexa\AppData\Local\Artwork\settings.json`. It includes the music folder, filename pattern, cover options, YouTube settings, appearance, window size, volume, last Motherland filter, playback bookmark, YouTube suggestions and confirmed matches. Windows DPAPI protects the YouTube client secret and refresh token for the current Windows user. On first run, the app imports the old preferences and keeps `C:\Users\alexa\AppData\Roaming\Artwork\settings.json` untouched. Keep that file private because it can contain unencrypted credentials.

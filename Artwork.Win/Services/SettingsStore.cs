@@ -41,8 +41,6 @@ public sealed class SettingsStore(JsonSerializerOptions jsonOptions) : ISettings
                 Current.YouTubeClientSecret = fields[0];
                 Current.YouTubeRefreshToken = fields[1];
             }
-            if (string.IsNullOrWhiteSpace(Current.AlbumName) && document.RootElement.TryGetProperty("DefaultAlbum", out var album))
-                Current.AlbumName = album.GetString() ?? "Russian Indie";
         }
 
         if (migrating)
