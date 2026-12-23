@@ -7,14 +7,31 @@ namespace Artwork.Win.Views;
 
 public partial class SettingsView : UserControl
 {
-    private void ShowSecret(object sender, RoutedEventArgs e)
+    private void ArrangeFields(object sender, SizeChangedEventArgs e)
     {
-        if (DataContext is SettingsViewModel model) ((PasswordBox)sender).Password = model.YouTubeClientSecret;
+        if (e.WidthChanged && sender is System.Windows.Controls.Primitives.UniformGrid grid)
+            grid.Columns = e.NewSize.Width >= 520 ? 2 : 1;
+    }
+
+    private void ArrangeActions(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged || sender is not DockPanel panel) return;
+        var actions = (StackPanel)panel.Children[0];
+        var narrow = e.NewSize.Width < 535;
+        DockPanel.SetDock(actions, narrow ? Dock.Bottom : Dock.Right);
+        actions.Margin = new Thickness(0, narrow ? 10 : 0, 0, 0);
+    }
+
+    private void ShowSecret(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel model)
+            ((PasswordBox)sender).Password = (bool)e.NewValue ? model.YouTubeClientSecret : "";
     }
 
     private void EditSecret(object sender, RoutedEventArgs e)
     {
-        if (DataContext is SettingsViewModel model) model.YouTubeClientSecret = ((PasswordBox)sender).Password;
+        if (sender is PasswordBox { IsVisible: true } input && DataContext is SettingsViewModel model)
+            model.YouTubeClientSecret = input.Password;
     }
 
     private void ScrollPage(object sender, MouseWheelEventArgs e)

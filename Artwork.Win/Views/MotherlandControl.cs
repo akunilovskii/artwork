@@ -35,16 +35,35 @@ public partial class MotherlandView
             case "settings-check" when Environment.GetCommandLineArgs().Contains("--preview") &&
                 SectionContent.Content is SettingsViewModel form && FindChild<SettingsView>(SectionContent) is { } settings:
                 var initial = settings.SaveButton.IsEnabled;
+                bool summary = settings.Mp3Summary.IsVisible && settings.YouTubeSummary.IsVisible &&
+                    !settings.Mp3Editor.IsVisible && !settings.YouTubeEditor.IsVisible;
+                form.ToggleMp3EditorCommand.Execute(null);
+                form.ToggleYouTubeEditorCommand.Execute(null);
+                settings.UpdateLayout();
+                bool editing = settings.Mp3Editor.IsVisible && settings.YouTubeEditor.IsVisible &&
+                    !settings.Mp3Summary.IsVisible && !settings.YouTubeSummary.IsVisible;
+                bool paired = settings.ClientInput.TranslatePoint(new Point(), settings).Y ==
+                    settings.SecretInput.TranslatePoint(new Point(), settings).Y;
                 var original = form.FilenamePattern;
                 form.FilenamePattern += " ";
                 var changed = settings.SaveButton.IsEnabled;
-                form.FilenamePattern = original;
+                var secret = form.YouTubeClientSecret;
+                settings.SecretInput.Password = "preview";
+                form.ToggleYouTubeEditorCommand.Execute(null);
+                form.ToggleYouTubeEditorCommand.Execute(null);
+                bool isolated = form.FilenamePattern != original && form.YouTubeClientSecret == secret &&
+                    settings.SecretInput.Password == secret;
+                form.ToggleYouTubeEditorCommand.Execute(null);
+                settings.SizeInput.Text = "abc";
+                form.ToggleMp3EditorCommand.Execute(null);
+                settings.UpdateLayout();
+                bool canceled = settings.SizeInput.Text == form.ArtworkSize.ToString() && form.FilenamePattern == original;
                 var restored = settings.SaveButton.IsEnabled;
                 var scroll = settings.Scroller;
                 scroll.ScrollToTop();
                 settings.UpdateLayout();
                 var offsets = new List<double>();
-                foreach (var target in new UIElement[] { settings.PatternInput, ConnectionForm.OpenVkButton,
+                foreach (var target in new UIElement[] { settings.Mp3Edit, ConnectionForm.OpenVkButton,
                     ConnectionForm.VpnSection, settings.YouTubeSection })
                 {
                     target.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
@@ -52,7 +71,7 @@ public partial class MotherlandView
                     settings.UpdateLayout();
                     offsets.Add(scroll.VerticalOffset);
                 }
-                return new { initial, changed, restored, scroll.ScrollableHeight, offsets };
+                return new { initial, changed, restored, summary, editing, paired, isolated, canceled, scroll.ScrollableHeight, offsets };
             case "service" when value is "Folder" or "YouTube" or "VK" or "VPN":
                 if (shell.FindName(value) is not Button button) return new { error = "Icon unavailable" };
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

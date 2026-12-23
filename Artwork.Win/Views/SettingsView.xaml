@@ -7,6 +7,9 @@
              mc:Ignorable="d"
              d:DesignWidth="1060"
              d:DesignHeight="760">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="EditorVisibility"/>
+    </UserControl.Resources>
     <DockPanel MaxWidth="898" Margin="16,14,4,10">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,18,14">
             <TextBlock Text="Настройки" Style="{StaticResource PageTitleStyle}" Margin="0" VerticalAlignment="Center"/>
@@ -37,14 +40,101 @@
                 </Border>
                 <Border Style="{StaticResource ShellCardStyle}" Margin="0,10,0,0" Padding="16,12">
                     <StackPanel>
-                        <TextBlock Text="Теги и обложки MP3" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8"/>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Проверить MP3" Command="{Binding CheckFilesCommand}" Margin="10,0,0,0"/>
-                            <TextBlock Text="Шаблон имени" Style="{StaticResource FieldLabelStyle}"/>
-                            <TextBox x:Name="PatternInput" Text="{Binding FilenamePattern, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
+                        <DockPanel SizeChanged="ArrangeActions" LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="Mp3Edit" MinWidth="108" Command="{Binding ToggleMp3EditorCommand}" Margin="0,0,8,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Setter Property="Content" Value="Изменить"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EditingMp3}" Value="True"><Setter Property="Content" Value="Отмена"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="Проверить MP3" Command="{Binding CheckFilesCommand}"/>
+                            </StackPanel>
+                            <DockPanel>
+                                <Border Width="38" Height="38" CornerRadius="9" Background="{DynamicResource Highlight}" Margin="0,0,12,0">
+                                    <Path Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Stroke="{DynamicResource Accent}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeEndLineCap="Round"
+                                          Data="M12,20 H5 Q2,20 2,17 V5 Q2,2 5,2 H17 Q20,2 20,5 V8 M2,16 L8,10 12,14 M16,18 V12 L22,10 V16 M16,18 A2,2 0 1 1 12,18 A2,2 0 1 1 16,18 M22,16 A2,2 0 1 1 18,16 A2,2 0 1 1 22,16"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Теги и обложки MP3" FontSize="17" FontWeight="SemiBold"/>
+                                    <TextBlock Text="При сохранении трека" Margin="0,3,0,0" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                </StackPanel>
+                            </DockPanel>
                         </DockPanel>
-                        <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" FontSize="13"
-                                   Text="Если тегов нет, исполнитель и название берутся из имени файла."/>
+                        <Border x:Name="Mp3Summary" Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="7" Margin="0,10,0,0" Padding="6,6">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding EditingMp3}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <UniformGrid Columns="2" SizeChanged="ArrangeFields">
+                                <DockPanel Margin="6,3">
+                                    <TextBlock Width="125" Text="Шаблон имени" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Text="{Binding FilenamePattern}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FilenamePattern}"/>
+                                </DockPanel>
+                                <DockPanel Margin="6,3">
+                                    <TextBlock Width="125" Text="Обложка" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock><Run Text="{Binding ArtworkSize, Mode=OneWay}"/> px · JPEG <Run Text="{Binding JpegQuality, Mode=OneWay}"/>%</TextBlock>
+                                </DockPanel>
+                                <DockPanel Margin="6,3">
+                                    <TextBlock Width="125" Text="Исходный альбом" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="Сохранять"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding KeepExistingAlbum}" Value="False"><Setter Property="Text" Value="Заменять"/></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DockPanel>
+                                <DockPanel Margin="6,3">
+                                    <TextBlock Width="125" Text="Various Artists" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="Да"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding AlbumArtistVariousArtists}" Value="False"><Setter Property="Text" Value="Нет"/></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DockPanel>
+                            </UniformGrid>
+                        </Border>
+                        <StackPanel x:Name="Mp3Editor" Margin="0,8,0,0" Visibility="{Binding EditingMp3, Converter={StaticResource EditorVisibility}}">
+                            <UniformGrid Columns="2" SizeChanged="ArrangeFields">
+                                <StackPanel Margin="0,4,10,4">
+                                    <TextBlock Text="Шаблон имени файла" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBox x:Name="PatternInput" Text="{Binding FilenamePattern, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Шаблон имени файла" VerticalContentAlignment="Center" MinHeight="32"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,4,10,4">
+                                    <TextBlock Text="Размер обложки, px" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBox x:Name="SizeInput" Text="{Binding ArtworkSize, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Размер обложки, px" VerticalContentAlignment="Center" MinHeight="32"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,4,10,4">
+                                    <TextBlock Text="Качество JPEG, %" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBox x:Name="QualityInput" Text="{Binding JpegQuality, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Качество JPEG, %" VerticalContentAlignment="Center" MinHeight="32"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,4,10,4">
+                                    <TextBlock Text="Альбом" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <StackPanel>
+                                        <CheckBox Content="Сохранять исходный альбом" IsChecked="{Binding KeepExistingAlbum}"/>
+                                        <CheckBox Content="Исполнитель: Various Artists" IsChecked="{Binding AlbumArtistVariousArtists}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock Text="Если тегов нет, исполнитель и название берутся из имени файла." TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        </StackPanel>
                         <TextBlock Text="{Binding ScanStatus}" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" Margin="0,6,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -54,56 +144,127 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <Expander Header="Параметры обработки" Margin="0,6,0,0">
-                            <StackPanel Margin="10,6">
-                                <WrapPanel>
-                                    <TextBlock Text="Размер обложки, px" Style="{StaticResource FieldLabelStyle}"/>
-                                    <TextBox x:Name="SizeInput" Width="76" Text="{Binding ArtworkSize, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0"/>
-                                    <TextBlock Text="Качество JPEG, %" Style="{StaticResource FieldLabelStyle}"/>
-                                    <TextBox x:Name="QualityInput" Width="68" Text="{Binding JpegQuality, UpdateSourceTrigger=PropertyChanged}"/>
-                                </WrapPanel>
-                                <CheckBox Content="Сохранять исходный альбом" IsChecked="{Binding KeepExistingAlbum}" Margin="0,6,0,0"/>
-                                <CheckBox Content="Исполнитель альбома: Various Artists" IsChecked="{Binding AlbumArtistVariousArtists}"/>
-                            </StackPanel>
-                        </Expander>
                     </StackPanel>
                 </Border>
                 <Border x:Name="YouTubeSection" Style="{StaticResource ShellCardStyle}" Margin="0,10,0,0" Padding="16,12">
                     <StackPanel>
-                        <DockPanel>
-                            <TextBlock Text="YouTube Music" Style="{StaticResource SectionTitleStyle}" Margin="0,0,18,0" VerticalAlignment="Center"/>
-                            <Button DockPanel.Dock="Right" Content="Войти в YouTube" Command="{Binding AuthorizeYouTubeCommand}" IsEnabled="{Binding YouTubeEnabled}"/>
-                            <CheckBox Content="Синхронизация" IsChecked="{Binding YouTubeEnabled}" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <Expander Header="Параметры подключения" Margin="0,10,0,0">
-                            <Grid Margin="10,6">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="158"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="ID клиента" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding YouTubeClientId, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding YouTubeEnabled}" MinHeight="32" Margin="0,4" />
-
-                                <TextBlock Grid.Row="1" Text="Секрет клиента" Style="{StaticResource FieldLabelStyle}" />
-                                <PasswordBox Grid.Row="1" Grid.Column="1" Loaded="ShowSecret" PasswordChanged="EditSecret" IsEnabled="{Binding YouTubeEnabled}" MinHeight="32" Margin="0,4"/>
-
-                                <TextBlock Grid.Row="2" Text="Токен обновления" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBlock Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="Сохранён"/>
+                        <DockPanel SizeChanged="ArrangeActions" LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="YouTubeEdit" MinWidth="108" Command="{Binding ToggleYouTubeEditorCommand}" Margin="0,0,8,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Setter Property="Content" Value="Изменить"/>
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding YouTubeRefreshToken}" Value=""><Setter Property="Text" Value="Нужно войти"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding EditingYouTube}" Value="True"><Setter Property="Content" Value="Отмена"/></DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="Войти в YouTube" Command="{Binding AuthorizeYouTubeCommand}" IsEnabled="{Binding YouTubeEnabled}"/>
+                            </StackPanel>
+                            <DockPanel>
+                                <Border Width="38" Height="38" CornerRadius="9" Background="#E71938" Margin="0,0,12,0">
+                                    <Grid Width="26" Height="26">
+                                        <Ellipse Stroke="White" StrokeThickness="1.6"/>
+                                        <Path Data="M10,6.8 L19.5,13 10,19.2 Z" Fill="White"/>
+                                    </Grid>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="YouTube Music" FontSize="17" FontWeight="SemiBold"/>
+                                    <TextBlock Margin="0,3,0,0" FontSize="13">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="Проверяем доступ…"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding DataContext.YouTube.AccountAvailable, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                        <Setter Property="Text" Value="Подключено"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource Connected}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding DataContext.YouTube.AccountAvailable, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                                                        <Setter Property="Text" Value="Нет доступа к плейлистам"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding YouTubeRefreshToken}" Value="">
+                                                        <Setter Property="Text" Value="Требуется вход"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding YouTubeEnabled}" Value="False">
+                                                        <Setter Property="Text" Value="Синхронизация выключена"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </DockPanel>
+                        <Border x:Name="YouTubeSummary" Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="7" Margin="0,10,0,0" Padding="6,6">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding EditingYouTube}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <UniformGrid Columns="2" SizeChanged="ArrangeFields">
+                                <DockPanel Margin="6,3">
+                                    <TextBlock Width="125" Text="ID клиента" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Text="{Binding YouTubeClientId}" TextTrimming="CharacterEllipsis" ToolTip="{Binding YouTubeClientId}"/>
+                                </DockPanel>
+                                <DockPanel Margin="6,3">
+                                    <TextBlock Width="125" Text="Секрет клиента" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="Сохранён"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding YouTubeClientSecret}" Value=""><Setter Property="Text" Value="Не указан"/></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DockPanel>
+                                <DockPanel Margin="6,3">
+                                    <TextBlock Width="125" Text="Адрес возврата" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Text="{Binding YouTubeRedirectUri}" TextTrimming="CharacterEllipsis" ToolTip="{Binding YouTubeRedirectUri}"/>
+                                </DockPanel>
+                                <DockPanel Margin="6,3">
+                                    <TextBlock Width="125" Text="Токен обновления" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="Сохранён"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding YouTubeRefreshToken}" Value=""><Setter Property="Text" Value="Нужно войти"/></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DockPanel>
+                            </UniformGrid>
+                        </Border>
+                        <StackPanel x:Name="YouTubeEditor" Margin="0,8,0,0" Visibility="{Binding EditingYouTube, Converter={StaticResource EditorVisibility}}">
+                            <UniformGrid Columns="2" SizeChanged="ArrangeFields">
+                                <StackPanel Margin="0,4,10,4">
+                                    <TextBlock Text="ID клиента" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBox x:Name="ClientInput" Text="{Binding YouTubeClientId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="ID клиента" VerticalContentAlignment="Center" MinHeight="32"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,4,10,4">
+                                    <TextBlock Text="Секрет клиента" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <PasswordBox x:Name="SecretInput" IsVisibleChanged="ShowSecret" PasswordChanged="EditSecret" VerticalContentAlignment="Center" MinHeight="32" AutomationProperties.Name="Секрет клиента"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,4,10,4">
+                                    <TextBlock Text="Адрес возврата" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBox x:Name="RedirectInput" Text="{Binding YouTubeRedirectUri, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Адрес возврата" VerticalContentAlignment="Center" MinHeight="32"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,4,10,4">
+                                    <TextBlock Text="Синхронизация" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <CheckBox Content="Включить синхронизацию" IsChecked="{Binding YouTubeEnabled}" MinHeight="32"/>
+                                </StackPanel>
+                            </UniformGrid>
 
-                                <TextBlock Grid.Row="3" Text="Адрес возврата" ToolTip="Если порт занят, Artwork выберет свободный автоматически." Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding YouTubeRedirectUri, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding YouTubeEnabled}" MinHeight="32" Margin="0,4" />
-                            </Grid>
-                        </Expander>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
                 <ContentControl x:Name="Connections" Margin="0,10,0,4" HorizontalContentAlignment="Stretch"

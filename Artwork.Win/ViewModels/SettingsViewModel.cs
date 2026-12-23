@@ -22,6 +22,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string musicFolder = string.Empty;
     [ObservableProperty] private int artworkSize;
     [ObservableProperty] private int jpegQuality;
+    [ObservableProperty] private bool editingMp3;
+    [ObservableProperty] private bool editingYouTube;
     [ObservableProperty] private bool youTubeEnabled;
     [ObservableProperty] private string youTubeClientId = string.Empty;
     [ObservableProperty] private string youTubeClientSecret = string.Empty;
@@ -73,6 +75,7 @@ public partial class SettingsViewModel : ObservableObject
 
         CopyToSettings();
         _settingsStore.Save();
+        EditingYouTube = EditingMp3 = false;
         SaveCommand.NotifyCanExecuteChanged();
         _dialogs.Notify(SavedMessage);
     }
@@ -195,11 +198,43 @@ public partial class SettingsViewModel : ObservableObject
     {
         var settings = _settingsStore.Current;
         MusicFolder = settings.MusicFolder;
+        LoadMp3Settings();
+        LoadYouTubeSettings();
+    }
+
+    [RelayCommand]
+    private void ToggleMp3Editor()
+    {
+        if (EditingMp3)
+        {
+            LoadMp3Settings();
+            // Reset invalid text even if the numeric source never changed.
+            OnPropertyChanged(nameof(ArtworkSize));
+            OnPropertyChanged(nameof(JpegQuality));
+        }
+        EditingMp3 = !EditingMp3;
+    }
+
+    private void LoadMp3Settings()
+    {
+        var settings = _settingsStore.Current;
         FilenamePattern = settings.FilenamePattern;
         KeepExistingAlbum = settings.KeepExistingAlbum;
         AlbumArtistVariousArtists = settings.AlbumArtistVariousArtists;
         ArtworkSize = settings.ArtworkSize;
         JpegQuality = settings.JpegQuality;
+    }
+
+    [RelayCommand]
+    private void ToggleYouTubeEditor()
+    {
+        if (EditingYouTube) LoadYouTubeSettings();
+        EditingYouTube = !EditingYouTube;
+    }
+
+    private void LoadYouTubeSettings()
+    {
+        var settings = _settingsStore.Current;
         YouTubeEnabled = settings.YouTubeEnabled;
         YouTubeClientId = settings.YouTubeClientId;
         YouTubeClientSecret = settings.YouTubeClientSecret;
