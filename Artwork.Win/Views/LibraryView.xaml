@@ -334,8 +334,60 @@
             <ProgressBar Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsProgressIndeterminate}" Foreground="{DynamicResource Accent}"
                          Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
         </Grid>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource LibraryBar}" BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" Padding="10" Margin="0,4">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding VersionTarget}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Command="{Binding CloseVersionsCommand}" ToolTip="Закрыть поиск версий"
+                            AutomationProperties.Name="Закрыть поиск версий" Width="32" Padding="0" Content="&#xE711;" FontFamily="Segoe MDL2 Assets"/>
+                    <Button DockPanel.Dock="Right" Command="{Binding SearchVersionsCommand}" IsEnabled="{Binding CanEdit}" Content="Искать" Margin="6,0,10,0"/>
+                    <StackPanel VerticalAlignment="Center" Margin="2,0,12,0">
+                        <TextBlock Text="Другие версии" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding VersionTarget.Detail, StringFormat='Файл · {0}'}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    </StackPanel>
+                    <TextBox Text="{Binding VersionQuery, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" AutomationProperties.Name="Запрос для YouTube">
+                        <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding SearchVersionsCommand}"/></TextBox.InputBindings>
+                    </TextBox>
+                </DockPanel>
+                <TextBlock Text="{Binding VersionMessage}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="2,5,0,0">
+                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                        <DataTrigger Binding="{Binding VersionMessage}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers></Style></TextBlock.Style>
+                </TextBlock>
+                <ScrollViewer MaxHeight="174" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Versions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,6,8,0">
+                                    <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Выбрать" VerticalAlignment="Center"
+                                            Command="{Binding DataContext.ChooseVersionCommand, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
+                                            CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"/>
+                                    <Button Click="ListenVersion" AutomationProperties.Name="Прослушать версию" HorizontalContentAlignment="Stretch" ToolTip="Прослушать эту версию на YouTube" Padding="10,5">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                            <Path Data="M0,0 L10,6 0,12 Z" Fill="{DynamicResource YouTubePlay}" Margin="2,0,12,0" VerticalAlignment="Center"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Artist}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
         <Grid DockPanel.Dock="Top" Height="27" Margin="0,0,0,2" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="226"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="258"/></Grid.ColumnDefinitions>
             <TextBlock Text="№" Margin="14,0,0,0" VerticalAlignment="Center"/>
             <TextBlock Margin="36,0,0,0" Text="На компьютере" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="YouTube Music" VerticalAlignment="Center"/>

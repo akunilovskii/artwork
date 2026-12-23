@@ -3,8 +3,13 @@ using Artwork.Core.Models;
 
 namespace Artwork.Core.Services;
 
+public sealed record VideoOption(string Id, string Title, string Channel, TimeSpan Duration);
+
 public interface IYouTubeWorkflowService
 {
+    Task<IReadOnlyList<VideoOption>> SearchVersionsAsync(AppSettings settings, string query, string? excludedId, CancellationToken token);
+    Task ReplaceVersionAsync(AppSettings settings, YouTubePlaylistEntry original, string newId, CancellationToken token);
+
     Task RemoveEntryAsync(AppSettings settings, YouTubePlaylistEntry entry, CancellationToken token);
 
     Task<IReadOnlyList<YouTubePlaylistEntry>> GetTracksAsync(
@@ -31,6 +36,18 @@ public interface IYouTubeWorkflowService
 
 public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWorkflowService
 {
+    public Task<IReadOnlyList<VideoOption>> SearchVersionsAsync(AppSettings settings, string query, string? excludedId, CancellationToken token)
+    {
+        ValidateCredentials(settings);
+        return CreateService(settings).SearchVersionsAsync(query, excludedId, token);
+    }
+
+    public Task ReplaceVersionAsync(AppSettings settings, YouTubePlaylistEntry original, string newId, CancellationToken token)
+    {
+        ValidateCredentials(settings);
+        return CreateService(settings).ReplaceVersionAsync(original, newId, token);
+    }
+
     public Task RemoveEntryAsync(AppSettings settings, YouTubePlaylistEntry entry, CancellationToken token)
     {
         ValidateCredentials(settings);

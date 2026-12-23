@@ -1,11 +1,18 @@
 using System.Windows;
 using System.Windows.Controls;
+using Artwork.Win.ViewModels;
 
 namespace Artwork.Win.Views;
 
 public partial class LibraryView : UserControl
 {
     public LibraryView() => InitializeComponent();
+
+    private void ListenVersion(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: SongItem song } && Window.GetWindow(this)?.DataContext is MainWindowViewModel shell)
+            shell.Motherland.PreviewYouTube?.Invoke(song);
+    }
 
     private void ArrangeHeader(object sender, SizeChangedEventArgs e)
     {

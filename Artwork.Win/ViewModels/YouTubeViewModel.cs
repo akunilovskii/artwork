@@ -179,6 +179,94 @@ public partial class YouTubeViewModel : ObservableObject
         UpdateComparison();
     }
 
+    [ObservableProperty] private SongItem? versionTarget;
+    [ObservableProperty] private string versionQuery = "";
+    [ObservableProperty] private string versionMessage = "";
+    [ObservableProperty] private SongItem[] versions = [];
+    private CancellationTokenSource? _versionSearch;
+
+    [RelayCommand]
+    private void CloseVersions()
+    {
+        _versionSearch?.Cancel();
+        VersionTarget = null;
+        Versions = [];
+    }
+
+    [RelayCommand]
+    private async Task OtherVersionsAsync(SongItem song)
+    {
+        if (!CanEdit || song.LocalPath == null || !_rows.Contains(song)) return;
+        VersionTarget = song;
+        VersionQuery = $"{song.Artist} {song.Title}";
+        await SearchVersionsAsync();
+    }
+
+    [RelayCommand]
+    private async Task SearchVersionsAsync()
+    {
+        if (!CanEdit || VersionTarget is not { } target || string.IsNullOrWhiteSpace(VersionQuery)) return;
+        Versions = [];
+        VersionMessage = "Ищем другие версии…";
+        using var search = new CancellationTokenSource();
+        _versionSearch = search;
+        await RunAsync(VersionMessage, async () =>
+        {
+            try
+            {
+                var results = await _workflow.SearchVersionsAsync(_settingsStore.Current, VersionQuery.Trim(), target.VideoId, search.Token);
+                if (search.IsCancellationRequested) return;
+                Versions = results.Where(v => _index?.ByVideo(v.Id) == null)
+                    .OrderByDescending(v => YouTubeService.ContainsEquivalentPhrase(v.Title, target.Title))
+                    .ThenBy(v => target.Seconds > 0 ? Math.Abs(v.Duration.TotalSeconds - target.Seconds) : 0)
+                    .Select((v, i) => SongItem.FromVideo(i + 1, v.Id, v.Title, v.Channel) with
+                    {
+                        Detail = $"{(int)v.Duration.TotalMinutes}:{v.Duration.Seconds:00}", Seconds = v.Duration.TotalSeconds
+                    }).Where(song => song.CanPreview).ToArray();
+                VersionMessage = Versions.Length == 0 ? "Других версий вне плейлиста нет среди результатов. Измени запрос." : "";
+            }
+            catch (OperationCanceledException) when (search.IsCancellationRequested) { }
+            catch (Exception) { VersionMessage = "Поиск не удался. Проверь подключение к YouTube и повтори."; }
+            finally { _versionSearch = null; }
+        });
+    }
+
+    [RelayCommand]
+    private async Task ChooseVersionAsync(SongItem option)
+    {
+        if (!CanEdit || VersionTarget is not { LocalPath: { } path } target || !_rows.Contains(target) ||
+            !Versions.Contains(option) || !option.CanPreview) return;
+        var original = _index?.ByVideo(target.VideoId);
+        if (target.InPlaylist == true && original == null) return;
+        if (original != null && (_rows.Count(row => row.VideoId == target.VideoId) > 1 ||
+            Songs.Items.Count(row => row.VideoId == target.VideoId) > 1))
+        {
+            _dialogs.Notify("Эта запись встречается несколько раз. Проверь дубликаты перед заменой.");
+            return;
+        }
+        if (original != null && !_dialogs.ShowMessage("Заменить версию в YouTube Music?",
+            $"В плейлисте «{PlaylistName}» заменить «{original.Title}» ({original.Channel}) на «{option.Title}» ({option.Artist})? Локальный MP3 останется без изменений.", true)) return;
+        var settings = _settingsStore.Current;
+        await RunAsync("Сохраняем выбранную версию…", async () =>
+        {
+            try
+            {
+                if (original != null) await _workflow.ReplaceVersionAsync(settings, original, option.VideoId!, CancellationToken.None);
+                settings.YouTubeSuggestions[path] = new(target.Artist, target.Title, option.VideoId!, option.Artist, option.Title, target.Seconds);
+                settings.VerifiedMatches[path] = new(target.Artist, target.Title, option.VideoId!, target.Seconds);
+                _matches.Remove(Path.GetFileName(path));
+                _settingsStore.SaveState();
+                CloseVersions();
+                _dialogs.Notify(original != null ? "Версия заменена в плейлисте" : "Версия выбрана. Отметь её для добавления в плейлист.");
+            }
+            finally
+            {
+                if (original != null) await LoadSongsAsync();
+                else UpdateComparison();
+            }
+        });
+    }
+
     private SongItem Compare(SongItem song)
     {
         _matches.TryGetValue(Path.GetFileName(song.LocalPath!), out var match);
@@ -195,7 +283,10 @@ public partial class YouTubeViewModel : ObservableObject
         }
         var ready = Songs.IsLoaded && _index != null;
         var review = false;
-        var entry = ready ? _index!.Find(song.Artist, song.Title, match?.RemoteUri, out review) : null;
+        var approved = _settingsStore.Current.VerifiedMatches.GetValueOrDefault(song.LocalPath!);
+        var manual = approved?.Artist == song.Artist && approved.Title == song.Title && approved.Seconds == song.Seconds;
+        var entry = ready ? (manual ? _index!.ByVideo(approved!.VideoId) : null) ??
+            _index!.Find(song.Artist, song.Title, match?.RemoteUri, out review) : null;
         var candidate = ready && entry == null ? match : null;
         var videoId = entry?.VideoId ?? candidate?.RemoteUri;
         var uncertain = entry != null ? review : candidate?.NeedsReview == true;
@@ -222,6 +313,7 @@ public partial class YouTubeViewModel : ObservableObject
     {
         PlaylistNotice = Songs.IsLoaded ? null : Songs.IsLoading || IsBusy ? "Проверяем плейлист…" : Songs.Message;
         _rows = Library.Items.Select(Compare).ToArray();
+        if (VersionTarget != null && !_rows.Contains(VersionTarget)) CloseVersions();
         OnPropertyChanged(nameof(MissingCount));
         OnPropertyChanged(nameof(ReviewCount));
         OnPropertyChanged(nameof(ExactCount));
@@ -418,6 +510,7 @@ public partial class YouTubeViewModel : ObservableObject
 
     internal async Task LoadSongsAsync()
     {
+        CloseVersions();
         _index = null;
         var loading = Songs.LoadAsync(SelectedPlaylist == null ? null : async token =>
         {

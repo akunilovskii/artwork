@@ -217,6 +217,16 @@ try { await testService.RemoveEntryAsync(entry with { VideoId = "different" }, C
 catch (InvalidOperationException) { }
 Check(fake.Deletes == 1, "Refuse a changed playlist entry before deletion");
 
+await testService.ReplaceVersionAsync(entry, "other", CancellationToken.None);
+Check(fake.Deletes == 2 && fake.Inserts == 1, "Replace at the original position after verified insertion");
+try { await testService.ReplaceVersionAsync(entry, "video-1", CancellationToken.None); }
+catch (InvalidOperationException) { }
+Check(fake.Deletes == 2 && fake.Inserts == 1, "Reject a version already in the playlist");
+fake.WrongPosition = true;
+try { await testService.ReplaceVersionAsync(entry, "other", CancellationToken.None); }
+catch (InvalidOperationException) { }
+Check(fake.Deletes == 2 && fake.Inserts == 2, "Keep original on unexpected insert position");
+
 using var searchClient = new HttpClient(new SearchTestHandler());
 var search = new YouTubeService(searchClient, new());
 Check(await search.FindTrackAsync("xypervoid", "starmilk", 289) is { NeedsReview: true, VideoId: "release" },
@@ -227,6 +237,9 @@ Check(await search.FindTrackAsync("kё", "Где ты", 275.2) is { NeedsReview:
     "Match punctuation differences on an artist channel");
 Check(await search.FindTrackAsync("Интурист", "Нефть", 419.71) is { NeedsReview: true, VideoId: "oil" },
     "Only suggest a translated title with matching artist and duration");
+var versions = await search.SearchVersionsAsync("метро", "wrong", CancellationToken.None);
+Check(versions.Count == 4 && versions.All(v => v.Id != "wrong") &&
+    versions.Single(v => v.Id == "single").Duration.TotalSeconds == 219, "Exclude the rejected video and show alternative durations");
 using var credits = JsonDocument.Parse("""{"description":"unrelated · xypervoid"}""");
 Check(!YouTubeService.HasReleaseCredit(credits.RootElement, "xypervoid", "starmilk"), "Reject credits for other titles");
 
@@ -264,11 +277,28 @@ sealed class SearchTestHandler : HttpMessageHandler
 sealed class PlaylistTestHandler : HttpMessageHandler
 {
     public int Deletes { get; private set; }
+    public int Inserts { get; private set; }
+    public bool WrongPosition { get; set; }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         if (request.RequestUri!.Host == "oauth2.googleapis.com")
             return Task.FromResult(new HttpResponseMessage { Content = new StringContent("""{"access_token":"test","expires_in":3600}""") });
+        if (request.Method == HttpMethod.Post)
+        {
+            using var payload = JsonDocument.Parse(request.Content!.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult());
+            var snippet = payload.RootElement.GetProperty("snippet");
+            if (snippet.GetProperty("position").GetInt32() != 0 || snippet.GetProperty("resourceId").GetProperty("videoId").GetString() != "other")
+                throw new InvalidOperationException("Unexpected insert");
+            Inserts++;
+            return Task.FromResult(new HttpResponseMessage { Content = new StringContent(JsonSerializer.Serialize(new
+            {
+                snippet = new { playlistId = "test-list", position = WrongPosition ? 1 : 0, resourceId = new { videoId = "other" } }
+            })) });
+        }
+        if (request.RequestUri.Query.Contains("playlistId=test-list"))
+            return Task.FromResult(new HttpResponseMessage { Content = new StringContent(
+                """{"items":[{"id":"entry-1","snippet":{},"contentDetails":{"videoId":"video-1"}}]}""") });
         if (request.RequestUri.AbsolutePath != "/youtube/v3/playlistItems" || !request.RequestUri.Query.StartsWith("?id=entry-1"))
             throw new InvalidOperationException("Unexpected request");
         if (request.Method == HttpMethod.Delete)

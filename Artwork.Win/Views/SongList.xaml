@@ -196,8 +196,15 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="External" Grid.Column="1" HorizontalAlignment="Right" Width="32" Height="32"
+                                <Button x:Name="OtherVersions" Grid.Column="1" Width="32" Height="32" Padding="0"
+                                        Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                        Foreground="{DynamicResource SecondaryTextBrush}" FontFamily="Segoe MDL2 Assets" Content="&#xE721;"
+                                        Command="{Binding DataContext.OtherVersionsCommand, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
+                                        IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
+                                        CommandParameter="{Binding}" ToolTip="Не та версия? Найти другую на YouTube" AutomationProperties.Name="Найти другую версию"/>
+                                <Button x:Name="External" Grid.Column="2" HorizontalAlignment="Right" Width="32" Height="32"
                                         Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="0" Click="OpenYouTube"
                                         ToolTip="Открыть на YouTube в браузере" AutomationProperties.Name="Открыть на YouTube"
                                         Foreground="{DynamicResource SecondaryTextBrush}">
@@ -210,7 +217,7 @@
                                             Style="{StaticResource ReviewAction}" Content="Подтвердить"
                                             Command="{Binding DataContext.ConfirmMatchCommand, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
                                             IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
-                                            CommandParameter="{Binding}" ToolTip="Подтвердить совпадение" AutomationProperties.Name="Подтвердить совпадение"/>
+                                            CommandParameter="{Binding}" ToolTip="Подтвердить, что это та же версия песни" AutomationProperties.Name="Подтвердить совпадение"/>
                                     <CheckBox HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand" Visibility="Collapsed" x:Name="SelectTrack"
                                               AutomationProperties.Name="{Binding Title}" IsChecked="{Binding Candidate.IsSelected, Mode=TwoWay}" Padding="0">
                                         <CheckBox.Template>
@@ -234,7 +241,7 @@
                                         </CheckBox.Template>
                                     </CheckBox>
                                 </Grid>
-                                <Button Grid.Column="2" Content="&#xE74D;" FontFamily="Segoe MDL2 Assets" Padding="0"
+                                <Button Grid.Column="3" Content="&#xE74D;" FontFamily="Segoe MDL2 Assets" Padding="0"
                                         Width="32" Height="32" Margin="4,0,0,0" Click="ManageSong" ToolTip="Удалить трек…"
                                         AutomationProperties.Name="Удалить трек…">
                                     <Button.Style>
@@ -272,6 +279,7 @@
                             <Setter TargetName="Missing" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="RemoteColumn" Property="Width" Value="0"/>
                             <Setter TargetName="Remote" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="OtherVersions" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Status" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Candidate.CanSelect}" Value="True">
@@ -284,7 +292,7 @@
                         <DataTrigger Binding="{Binding Review}" Value="True">
                             <Setter TargetName="StateText" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Verify" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="Verify" Property="ToolTip" Value="{Binding PlaylistStatus, StringFormat='{}{0} · Подтвердить совпадение'}"/>
+
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>

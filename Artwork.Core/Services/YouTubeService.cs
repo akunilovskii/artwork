@@ -131,6 +131,51 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
         return tracks;
     }
 
+    internal async Task<IReadOnlyList<VideoOption>> SearchVersionsAsync(string query, string? excludedId, CancellationToken token)
+    {
+        var url = $"{ApiBaseUrl}/search?part=snippet&type=video&maxResults=15&q={Uri.EscapeDataString(query)}";
+        using var results = await SearchAsync(url, null, token);
+        var videos = results.RootElement.GetProperty("items").EnumerateArray()
+            .Select(item => (Id: item.GetProperty("id").GetProperty("videoId").GetString()!, Info: item.GetProperty("snippet")))
+            .Where(item => item.Id != excludedId).DistinctBy(item => item.Id).ToArray();
+        if (videos.Length == 0) return [];
+        var ids = string.Join(",", videos.Select(v => v.Id));
+        using var details = await GetAsync($"{ApiBaseUrl}/videos?part=contentDetails&fields=items(id,contentDetails/duration)&id={ids}", token);
+        var lengths = details.RootElement.GetProperty("items").EnumerateArray()
+            .Where(v => v.TryGetProperty("contentDetails", out var info) && info.TryGetProperty("duration", out _))
+            .ToDictionary(v => v.GetProperty("id").GetString()!,
+                v => System.Xml.XmlConvert.ToTimeSpan(v.GetProperty("contentDetails").GetProperty("duration").GetString()!));
+        return videos.Where(v => lengths.GetValueOrDefault(v.Id) > TimeSpan.Zero)
+            .Select(v => new VideoOption(v.Id, WebUtility.HtmlDecode(v.Info.GetProperty("title").GetString()) ?? "",
+                WebUtility.HtmlDecode(v.Info.GetProperty("channelTitle").GetString()) ?? "", lengths[v.Id])).ToArray();
+    }
+
+    internal async Task ReplaceVersionAsync(YouTubePlaylistEntry original, string newId, CancellationToken token)
+    {
+        var playlistId = settings.YouTubePlaylistId;
+        var tracks = await GetPlaylistTracksAsync(token);
+        var position = Array.FindIndex(tracks.ToArray(), t => t.ItemId == original.ItemId && t.VideoId == original.VideoId);
+        if (position < 0 || tracks.Any(t => t.VideoId == newId) || settings.YouTubePlaylistId != playlistId)
+            throw new InvalidOperationException("Состав плейлиста изменился или эта версия уже добавлена. Обнови список.");
+
+        // YouTube has no atomic swap. Insert first so a failed write never loses the original.
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{ApiBaseUrl}/playlistItems?part=snippet")
+        {
+            Content = JsonContent.Create(new { snippet = new { playlistId, position, resourceId = new { kind = "youtube#video", videoId = newId } } })
+        };
+        using var response = await SendAsync(request, token);
+        var snippet = response.RootElement.GetProperty("snippet");
+        if (snippet.GetProperty("playlistId").GetString() != playlistId ||
+            snippet.GetProperty("resourceId").GetProperty("videoId").GetString() != newId ||
+            snippet.GetProperty("position").GetInt32() != position || settings.YouTubePlaylistId != playlistId)
+            throw new InvalidOperationException("Проверь плейлист. Новую позицию подтвердить не удалось, исходную запись оставили.");
+        try { await RemoveEntryAsync(original, token); }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException("Новая версия добавлена. Проверь, осталась ли в плейлисте старая запись.", ex);
+        }
+    }
+
     internal async Task RemoveEntryAsync(YouTubePlaylistEntry entry, CancellationToken token)
     {
         var url = $"{ApiBaseUrl}/playlistItems?id={Uri.EscapeDataString(entry.ItemId)}";
@@ -623,7 +668,7 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
     private static string Normalize(string value) =>
         new(value.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
 
-    private static bool ContainsEquivalentPhrase(string candidate, string expected)
+    public static bool ContainsEquivalentPhrase(string candidate, string expected)
     {
         if (ContainsTokenSequence(Tokenize(candidate), Tokenize(expected)))
         {

@@ -35,6 +35,8 @@ public sealed class PlaylistIndex
                 _exact.TryAdd(key, track);
     }
 
+    public YouTubePlaylistEntry? ByVideo(string? id) => _entries.FirstOrDefault(entry => entry.VideoId == id);
+
     public bool Contains(string artist, string title) => Exact(artist, title) != null;
 
     private YouTubePlaylistEntry? Exact(string artist, string title)
