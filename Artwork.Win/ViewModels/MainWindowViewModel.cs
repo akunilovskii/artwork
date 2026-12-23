@@ -17,6 +17,17 @@ public partial class MainWindowViewModel : ObservableObject
     private object currentPage;
     public string PageName => CurrentPage.GetType().Name;
     public MotherlandViewModel Motherland => _motherland;
+    internal YouTubeViewModel YouTube => _youTube;
+
+    internal async Task RefreshAfterRemovalAsync(bool local, bool remote)
+    {
+        if (local)
+        {
+            _youTube.Candidates.Clear();
+            await Task.WhenAll(_motherland.MatchFilesAsync(true), _scan.RefreshSongsCommand.ExecuteAsync(null));
+        }
+        if (remote) await _youTube.LoadSongsAsync();
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayerMounted))]
@@ -33,6 +44,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private string notificationMessage = string.Empty;
+    [ObservableProperty] private bool notificationBusy;
+    [ObservableProperty] private bool notificationInfo;
 
     [ObservableProperty]
     private bool isNotificationVisible;
@@ -45,6 +58,13 @@ public partial class MainWindowViewModel : ObservableObject
         ISettingsStore store)
     {
         _motherland = new MotherlandViewModel(dialogs, store);
+        _motherland.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(MotherlandViewModel.Status) || !PlayerMounted || NotificationBusy) return;
+            var status = _motherland.Status;
+            if (!string.IsNullOrWhiteSpace(status)) ShowNotification(status, info: true);
+            else if (NotificationInfo) IsNotificationVisible = false;
+        };
         _scan = scan;
         _youTube = youTube;
         _settings = settings;
@@ -85,12 +105,16 @@ public partial class MainWindowViewModel : ObservableObject
 
     private void OnNotificationRequested(object? sender, string message) => ShowNotification(message);
 
-    internal async void ShowNotification(string message)
+    internal async void ShowNotification(string message, bool busy = false, bool info = false)
     {
         _notificationCancellation?.Cancel();
+        _notificationCancellation?.Dispose();
         _notificationCancellation = new CancellationTokenSource();
+        NotificationBusy = busy;
+        NotificationInfo = info;
         NotificationMessage = message;
         IsNotificationVisible = true;
+        if (busy) return;
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(3), _notificationCancellation.Token);

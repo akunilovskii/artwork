@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Artwork.Win.ViewModels;
 
-public sealed record SongItem(int Number, string Title, string Artist, string Detail, object? Cover)
+public sealed record SongItem(int Number, string Title, string Artist, string Detail, object? Cover, string? LocalPath = null)
 {
     public static SongItem FromVideo(int number, string id, string title, string channel)
     {
@@ -79,7 +79,7 @@ internal sealed class FolderSongs
             {
                 // Keep the filename fallback when tags or embedded artwork are unreadable.
             }
-            var song = new SongItem(number, title, artist, detail, cover);
+            var song = new SongItem(number, title, artist, detail, cover, path);
             songs.Add(song);
             updated[path] = (fileInfo.Length, fileInfo.LastWriteTimeUtc, song);
         }

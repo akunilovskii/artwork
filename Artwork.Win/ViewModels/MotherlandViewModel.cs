@@ -20,7 +20,7 @@ public sealed partial class PlayerRow(MotherlandTrack track, int number, string?
     public string Artist => Track.Artist;
     public string Title => Track.Title;
     public bool Available => Track.Available;
-    public string SaveHint => LocalPath ?? "Одобрить и сохранить MP3 · 320 кбит/с";
+    public string SaveHint => LocalPath != null ? "Управление треком в медиатеке и YouTube Music" : "Одобрить и сохранить MP3 · 320 кбит/с";
     public bool CanReject => LocalPath == null;
     public string SkipAction => Choice == "skip" ? "reset" : "skip";
     public string SkipLabel => Choice == "skip" ? "Вернуть" : "Отклонить";

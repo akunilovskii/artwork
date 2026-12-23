@@ -59,6 +59,19 @@
                                     <Rectangle.Fill><ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill"/></Rectangle.Fill>
                                 </Rectangle>
                             </Grid>
+                            <Button DockPanel.Dock="Right" Content="&#xE712;" FontFamily="Segoe MDL2 Assets" Padding="0"
+                                    Width="32" Height="32" Margin="12,0,0,0" Click="ManageSong" ToolTip="Управление треком"
+                                    AutomationProperties.Name="Управление треком">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LocalPath}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" VerticalAlignment="Center" Margin="12,0,0,0"
                                        FontSize="13" Typography.NumeralAlignment="Tabular"/>
                             <StackPanel VerticalAlignment="Center">

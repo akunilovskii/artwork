@@ -1,4 +1,5 @@
 using Artwork.Core.Configuration;
+using Artwork.Core.Models;
 using Artwork.Core.Services;
 using Artwork.Win.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,6 +12,11 @@ public partial class SettingsViewModel : ObservableObject
 {
     private readonly ISettingsStore _settingsStore;
     private readonly IDialogService _dialogs;
+    private readonly IScanWorkflowService _scan;
+    [ObservableProperty] private string filenamePattern = "";
+    [ObservableProperty] private bool keepExistingAlbum;
+    [ObservableProperty] private bool albumArtistVariousArtists;
+    [ObservableProperty] private string scanStatus = "";
     private readonly IHttpClientFactory _httpClientFactory;
 
     [ObservableProperty] private string musicFolder = string.Empty;
@@ -23,8 +29,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string youTubeRedirectUri = string.Empty;
     [ObservableProperty] private bool isBusy;
 
-    public SettingsViewModel(ISettingsStore settingsStore, IDialogService dialogs, IHttpClientFactory httpClientFactory)
+    public SettingsViewModel(ISettingsStore settingsStore, IDialogService dialogs, IHttpClientFactory httpClientFactory, IScanWorkflowService scan)
     {
+        _scan = scan;
         _settingsStore = settingsStore;
         _dialogs = dialogs;
         _httpClientFactory = httpClientFactory;
@@ -88,7 +95,48 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
-    private bool Validate()
+    [RelayCommand]
+    private async Task CheckFilesAsync()
+    {
+        if (IsBusy || !ValidateFileOptions()) return;
+        var options = CreateTemporarySettings();
+        if (!System.IO.Directory.Exists(options.MusicFolder))
+        {
+            ScanStatus = "Папка недоступна.";
+            return;
+        }
+        IsBusy = true;
+        ScanStatus = "Проверяем MP3…";
+        try
+        {
+            var rows = await _scan.RunAsync(new ScanRequest(options, false));
+            if (rows.Count == 0)
+            {
+                ScanStatus = "Пропусков в тегах и обложках не найдено.";
+                return;
+            }
+            var files = rows.Where(row => !row.Artwork.StartsWith("Error:", StringComparison.Ordinal) &&
+                !string.IsNullOrWhiteSpace(row.Title) && !string.IsNullOrWhiteSpace(row.Artist)).ToArray();
+            ScanStatus = $"Требуют проверки: {rows.Count}. Можно обработать: {files.Length}.";
+            var details = string.Join(Environment.NewLine, rows.Select(row => row.Filename +
+                (files.Contains(row) ? "" : " (пропуск)")));
+            if (!_dialogs.ShowMessage("Проверка MP3", options.MusicFolder + "\n\n" + details +
+                (files.Length > 0 ? "\n\nЗаполнить теги и найти недостающие обложки для этих файлов?" : ""), files.Length > 0)
+                || files.Length == 0) return;
+            ScanStatus = "Обновляем теги и обложки…";
+            var approved = files.Select(file => file.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var result = await _scan.RunAsync(new ScanRequest(options, true, approved));
+            int errors = result.Count(row => row.Artwork.StartsWith("Error:", StringComparison.Ordinal));
+            int missing = result.Count(row => row.Artwork == "Not found");
+            ScanStatus = $"Обработано: {result.Count - errors}. Без обложки: {missing}. Ошибок: {errors}.";
+        }
+        catch (Exception) { ScanStatus = "Не удалось обработать MP3. Проверь доступ к папке."; }
+        finally { IsBusy = false; }
+    }
+
+    private bool Validate() => ValidateFileOptions() && (!YouTubeEnabled || ValidateYouTube());
+
+    private bool ValidateFileOptions()
     {
         if (ArtworkSize is < 64 or > 4096)
         {
@@ -102,7 +150,13 @@ public partial class SettingsViewModel : ObservableObject
             return false;
         }
 
-        return !YouTubeEnabled || ValidateYouTube();
+        if (!FilenamePattern.Contains("%artist%", StringComparison.OrdinalIgnoreCase) ||
+            !FilenamePattern.Contains("%title%", StringComparison.OrdinalIgnoreCase))
+        {
+            _dialogs.ShowMessage("Шаблон имени", "Добавь в шаблон %artist% и %title%.");
+            return false;
+        }
+        return true;
     }
 
     private bool ValidateYouTube()
@@ -128,6 +182,9 @@ public partial class SettingsViewModel : ObservableObject
     {
         var settings = _settingsStore.Current;
         MusicFolder = settings.MusicFolder;
+        FilenamePattern = settings.FilenamePattern;
+        KeepExistingAlbum = settings.KeepExistingAlbum;
+        AlbumArtistVariousArtists = settings.AlbumArtistVariousArtists;
         ArtworkSize = settings.ArtworkSize;
         JpegQuality = settings.JpegQuality;
         YouTubeEnabled = settings.YouTubeEnabled;
@@ -140,11 +197,10 @@ public partial class SettingsViewModel : ObservableObject
     private void CopyToSettings()
     {
         var settings = _settingsStore.Current;
-        if (!string.Equals(settings.MusicFolder, MusicFolder, StringComparison.OrdinalIgnoreCase))
-        {
-            settings.CurrentFolder = string.Empty;
-        }
         settings.MusicFolder = MusicFolder;
+        settings.FilenamePattern = FilenamePattern;
+        settings.KeepExistingAlbum = KeepExistingAlbum;
+        settings.AlbumArtistVariousArtists = AlbumArtistVariousArtists;
         settings.ArtworkSize = ArtworkSize;
         settings.JpegQuality = JpegQuality;
         settings.YouTubeEnabled = YouTubeEnabled;
@@ -160,14 +216,12 @@ public partial class SettingsViewModel : ObservableObject
         return new AppSettings
         {
             MusicFolder = MusicFolder,
-            CurrentFolder = current.CurrentFolder,
             ArtworkSize = ArtworkSize,
             JpegQuality = JpegQuality,
             AlbumName = current.AlbumName,
-            FilenamePattern = current.FilenamePattern,
-            KeepExistingFilename = current.KeepExistingFilename,
-            KeepExistingAlbum = current.KeepExistingAlbum,
-            AlbumArtistVariousArtists = current.AlbumArtistVariousArtists,
+            FilenamePattern = FilenamePattern,
+            KeepExistingAlbum = KeepExistingAlbum,
+            AlbumArtistVariousArtists = AlbumArtistVariousArtists,
             YouTubeEnabled = YouTubeEnabled,
             YouTubeClientId = YouTubeClientId,
             YouTubeClientSecret = YouTubeClientSecret,

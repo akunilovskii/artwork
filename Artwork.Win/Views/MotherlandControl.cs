@@ -53,7 +53,12 @@ public partial class MotherlandView
                 Timeline.Value = seconds;
                 break;
             case "toast" when Environment.GetCommandLineArgs().Contains("--preview"):
-                ((MainWindowViewModel)shell.DataContext).ShowNotification(SettingsViewModel.SavedMessage);
+                ((MainWindowViewModel)shell.DataContext).ShowNotification(value switch
+                {
+                    "busy" => "Сохраняем MP3…",
+                    "saved" => "MP3 сохранён",
+                    _ => SettingsViewModel.SavedMessage
+                }, busy: value == "busy");
                 break;
             case "skin" when value is "archive" or "studio":
                 shell.SetAppearance(shell.Look with { Archive = value == "archive" });
@@ -97,7 +102,7 @@ public partial class MotherlandView
             case "import": await ImportAsync(); break;
             case "refresh": Browser.CoreWebView2?.Navigate(Url); break;
             case "snapshot": return Snapshot();
-            case "layout" when value is "library" or "settings" or "youtube" or "dialog" or "connection":
+            case "layout" when value is "library" or "settings" or "youtube" or "dialog" or "connection" or "sync":
                 return LayoutPreview(value);
             case "size" when value is "compact" or "normal":
                 var window = Window.GetWindow(this);
@@ -158,14 +163,20 @@ public partial class MotherlandView
         return view;
     }
 
-    private static object PreviewSongs()
+    private static object PreviewSongs(bool sync = false)
     {
         var songs = new SongCollection("")
         {
             Items = Enumerable.Range(1, 14).Select(i => new SongItem(i, $"Композиция {i}",
                 $"Исполнитель {i}", "3:15", null)).ToArray()
         };
-        return new { Songs = songs, MusicFolder = "Музыка", Playlists = new[] { new { Name = "Подборка" } } };
+        songs.ToolsOpen = sync;
+        return new
+        {
+            Songs = songs, MusicFolder = "Музыка", FolderStatus = "Доступна", FolderAvailable = true,
+            MatchHint = "Найди треки из медиатеки, которых ещё нет в плейлисте.",
+            Playlists = new[] { new { Name = "Подборка" } }
+        };
     }
 
     private object LayoutPreview(string page)
@@ -175,6 +186,7 @@ public partial class MotherlandView
             "connection" => PreviewConnection(),
             "library" => new ScanView { DataContext = PreviewSongs() },
             "settings" => new SettingsView(),
+            "sync" => new YouTubeView { DataContext = PreviewSongs(true) },
             "youtube" => new YouTubeView { DataContext = PreviewSongs() },
             _ => PreviewDialog()
         };

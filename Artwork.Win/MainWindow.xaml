@@ -17,6 +17,39 @@
                       UseAeroCaptionButtons="False" CornerRadius="{StaticResource ButtonRadius}"/>
     </WindowChrome.WindowChrome>
     <Window.Resources>
+        <DataTemplate x:Key="NotificationContent">
+            <DockPanel>
+                <Grid Width="18" Height="18" Margin="0,0,6,0" VerticalAlignment="Center">
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" FontFamily="Segoe MDL2 Assets" RenderTransformOrigin=".5,.5">
+                        <TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform>
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="&#xE73E;"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Connected}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NotificationInfo}" Value="True">
+                                        <Setter Property="Text" Value="&#xE946;"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding NotificationBusy}" Value="True">
+                                        <Setter Property="Text" Value="&#xE895;"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard Name="Spin"><Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1" RepeatBehavior="Forever"/>
+                                            </Storyboard></BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                        <DataTrigger.ExitActions><RemoveStoryboard BeginStoryboardName="Spin"/></DataTrigger.ExitActions>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+                <TextBlock Text="{Binding NotificationMessage}" Foreground="{DynamicResource Ink}"
+                           VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </DataTemplate>
         <Style x:Key="WindowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Width" Value="40"/>
             <Setter Property="Height" Value="30"/>
@@ -125,7 +158,7 @@
                 </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE768;" FontSize="17" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBlock Text="YouTube Music" Visibility="{DynamicResource WideHeader}"/>
+                    <TextBlock Text="YouTube Music"/>
                 </StackPanel>
             </Button>
             <Button Command="{Binding ShowSettingsCommand}">
@@ -224,7 +257,7 @@
             <ContentPresenter Content="{Binding Workspace}"/>
 
             <Border HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                    Padding="17,13" MaxWidth="460" CornerRadius="14" BorderThickness="1"
+                    Padding="17,13" MinWidth="300" MaxWidth="460" CornerRadius="9" BorderThickness="1"
                     BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource SurfaceBrush}"
                     IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite">
                 <Border.Effect>
@@ -236,6 +269,13 @@
                         <Setter Property="Opacity" Value="0"/>
                         <Setter Property="Margin" Value="0,0,0,32"/>
                         <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding PageName}" Value="MotherlandViewModel"/>
+                                    <Condition Binding="{Binding Motherland.OpenConnection}" Value="False"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </MultiDataTrigger>
                             <DataTrigger Binding="{Binding PlayerMounted}" Value="True">
                                 <Setter Property="Margin" Value="{DynamicResource PlayerNoticeMargin}"/>
                             </DataTrigger>
@@ -260,15 +300,7 @@
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <DockPanel>
-                    <Grid Width="21" Height="21" Margin="0,0,11,0" VerticalAlignment="Center">
-                        <Ellipse Fill="#128451"/>
-                        <Path Data="M5.5,10.5 L9,14 L15.5,7" Stroke="White" StrokeThickness="2"
-                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                    </Grid>
-                    <TextBlock Text="{Binding NotificationMessage}" Foreground="{DynamicResource Ink}"
-                               VerticalAlignment="Center" TextAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                </DockPanel>
+                <ContentPresenter Content="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" ContentTemplate="{StaticResource NotificationContent}"/>
             </Border>
         </Grid>
         <Border Grid.RowSpan="2" BorderBrush="{DynamicResource WindowEdge}" BorderThickness="{DynamicResource WindowStroke}"

@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Windows;
 using Artwork.Core.Models;
+using Artwork.Win.ViewModels;
 using Artwork.Core.Services;
 using Microsoft.Web.WebView2.Core;
 
@@ -45,34 +46,32 @@ public partial class MotherlandView
 
     private async void SaveAudio(object sender, RoutedEventArgs e)
     {
-        if (!SaveButton.IsEnabled) return;
+        if (!SaveButton.IsEnabled || Window.GetWindow(this)?.DataContext is not MainWindowViewModel shell) return;
         SaveButton.IsEnabled = false;
         var model = Model;
-        model.Status = "Проверяем аудиофайл…";
+        shell.ShowNotification("Сохраняем MP3…", busy: true);
         try
         {
             var key = model.Selected?.Key;
             await model.MatchFilesAsync(true);
-            if (!IsLoaded || DataContext != model || model.Selected?.Key != key) return;
+            if (!IsLoaded || DataContext != model || model.Selected?.Key != key)
+            {
+                shell.ShowNotification("Трек изменился. Файл не сохранён.", info: true);
+                return;
+            }
             if (model.Selected?.LocalPath is { } path && File.Exists(path))
             {
-                model.Notify("Уже в медиатеке: " + Path.GetFileName(path));
-                model.Status = "";
+                shell.ShowNotification("Уже в медиатеке: " + Path.GetFileName(path), info: true);
                 return;
             }
             var result = await ExportAsync(true);
             if (result.StartsWith("Сохранено:", StringComparison.Ordinal))
-            {
-                model.Status = "";
-                model.Notify("MP3 сохранён в медиатеке");
-            }
+                shell.ShowNotification("MP3 сохранён");
             else if (result.StartsWith("Сохранено без обложки:", StringComparison.Ordinal))
-            {
-                model.Status = "";
-                model.Notify("MP3 сохранён без обложки. Картинка VK недоступна.");
-            }
-            else model.Status = result;
+                shell.ShowNotification("MP3 без обложки", info: true);
+            else shell.ShowNotification(result, info: true);
         }
+        catch (Exception) { shell.ShowNotification("Не удалось сохранить MP3.", info: true); }
         finally { SaveButton.IsEnabled = true; }
     }
 

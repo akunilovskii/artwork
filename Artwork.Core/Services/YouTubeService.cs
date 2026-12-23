@@ -11,7 +11,7 @@ namespace Artwork.Core.Services;
 public interface IYouTubeService
 {
     Task<IReadOnlyList<(string Id, string Name)>> GetUserPlaylistsAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<(string VideoId, string Title, string Channel)>> GetPlaylistTracksAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<YouTubePlaylistEntry>> GetPlaylistTracksAsync(CancellationToken cancellationToken = default);
     Task<YouTubeTrackMatch?> FindTrackAsync(
         string artist,
         string title,
@@ -83,11 +83,11 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
         return playlists.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    public async Task<IReadOnlyList<(string VideoId, string Title, string Channel)>> GetPlaylistTracksAsync(
+    public async Task<IReadOnlyList<YouTubePlaylistEntry>> GetPlaylistTracksAsync(
         CancellationToken cancellationToken = default)
     {
         var playlistId = Uri.EscapeDataString(settings.YouTubePlaylistId);
-        var tracks = new List<(string VideoId, string Title, string Channel)>();
+        var tracks = new List<YouTubePlaylistEntry>();
         string? pageToken = null;
         do
         {
@@ -120,7 +120,7 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
                         : snippet.TryGetProperty("channelTitle", out var channelElement)
                             ? WebUtility.HtmlDecode(channelElement.GetString()) ?? string.Empty
                             : string.Empty;
-                    tracks.Add((videoId, title, channel));
+                    tracks.Add(new YouTubePlaylistEntry(item.GetProperty("id").GetString()!, videoId, title, channel));
                 }
             }
 
@@ -128,6 +128,20 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
         } while (!string.IsNullOrWhiteSpace(pageToken));
 
         return tracks;
+    }
+
+    internal async Task RemoveEntryAsync(YouTubePlaylistEntry entry, CancellationToken token)
+    {
+        var url = $"{ApiBaseUrl}/playlistItems?id={Uri.EscapeDataString(entry.ItemId)}";
+        using var check = await GetAsync(url + "&part=snippet", token);
+        var items = check.RootElement.GetProperty("items");
+        if (items.GetArrayLength() != 1) throw new InvalidOperationException("Playlist entry unavailable.");
+        var snippet = items[0].GetProperty("snippet");
+        if (snippet.GetProperty("playlistId").GetString() != settings.YouTubePlaylistId ||
+            snippet.GetProperty("resourceId").GetProperty("videoId").GetString() != entry.VideoId)
+            throw new InvalidOperationException("Playlist entry changed.");
+        using var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        using var result = await SendAsync(request, token);
     }
 
     public async Task<YouTubeTrackMatch?> FindTrackAsync(

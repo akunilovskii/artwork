@@ -141,3 +141,35 @@ if (args.Contains("--music"))
             Check(library.Find(new MotherlandTrack("local", title, artist, true)) != null, "Match a tagged file in the configured folder");
     }
 }
+
+var entry = new YouTubePlaylistEntry("entry-1", "video-1", "Всё остановится", "Lurmish - Topic");
+Check(entry.Matches("Lurmish", "Все остановится") && !entry.Matches("Lurmish", "Всё")
+    && !entry.Matches("Other", "Всё остановится"), "Only match exact artist and song for removal");
+using var fake = new PlaylistTestHandler();
+using var testClient = new HttpClient(fake);
+var testService = new YouTubeService(testClient, new Artwork.Core.Configuration.AppSettings { YouTubePlaylistId = "test-list" });
+await testService.RemoveEntryAsync(entry, CancellationToken.None);
+Check(fake.Deletes == 1, "Delete only the verified playlist entry, not the video");
+try { await testService.RemoveEntryAsync(entry with { VideoId = "different" }, CancellationToken.None); }
+catch (InvalidOperationException) { }
+Check(fake.Deletes == 1, "Refuse a changed playlist entry before deletion");
+
+sealed class PlaylistTestHandler : HttpMessageHandler
+{
+    public int Deletes { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.RequestUri!.Host == "oauth2.googleapis.com")
+            return Task.FromResult(new HttpResponseMessage { Content = new StringContent("""{"access_token":"test","expires_in":3600}""") });
+        if (request.RequestUri.AbsolutePath != "/youtube/v3/playlistItems" || !request.RequestUri.Query.StartsWith("?id=entry-1"))
+            throw new InvalidOperationException("Unexpected request");
+        if (request.Method == HttpMethod.Delete)
+        {
+            Deletes++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+        }
+        return Task.FromResult(new HttpResponseMessage { Content = new StringContent(
+            """{"items":[{"snippet":{"playlistId":"test-list","resourceId":{"videoId":"video-1"}}}]}""") });
+    }
+}

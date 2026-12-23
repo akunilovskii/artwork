@@ -200,7 +200,7 @@
                                 HorizontalAlignment="{DynamicResource ToolsAlignment}" Margin="{DynamicResource ActionMargin}"
                                 Orientation="Horizontal" DataContext="{Binding Selected}">
                         <Button x:Name="SaveButton" Width="48" Height="46" Padding="0" Click="Heart"
-                                ToolTip="{Binding SaveHint}" AutomationProperties.Name="Одобрить и сохранить MP3">
+                                ToolTip="{Binding SaveHint}" AutomationProperties.Name="{Binding SaveHint}">
                             <Path Style="{StaticResource ApproveIcon}"/>
                         </Button>
                         <Button Width="48" Height="46" Margin="8,0,0,0" Padding="0"
@@ -420,7 +420,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </StackPanel.Resources>
-                                    <Button Click="Heart" ToolTip="{Binding SaveHint}" AutomationProperties.Name="Одобрить и сохранить MP3">
+                                    <Button Click="Heart" ToolTip="{Binding SaveHint}" AutomationProperties.Name="{Binding SaveHint}">
                                         <Viewbox Width="22" StretchDirection="DownOnly"><Path Style="{StaticResource ApproveIcon}"/></Viewbox>
                                     </Button>
                                     <Button Command="{Binding DataContext.RejectRowCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
@@ -439,8 +439,17 @@
                         <Style.Triggers><DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                     </Style></TextBlock.Style>
                 </TextBlock>
-                <StackPanel Grid.Row="3" Margin="0,11,0,7">
-                    <Grid x:Name="PageStrip" HorizontalAlignment="Center">
+                <Grid Grid.Row="3" Margin="0,11,0,7">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <Grid VerticalAlignment="Center" Margin="0,0,6,0" TextElement.FontSize="12"
+                          DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                          ToolTip="{Binding NotificationMessage}" AutomationProperties.LiveSetting="Polite"
+                          Visibility="{Binding IsNotificationVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ContentControl Content="{Binding}" ContentTemplate="{DynamicResource NotificationContent}" HorizontalContentAlignment="Stretch"/>
+                    </Grid>
+                    <Grid Grid.Column="1" x:Name="PageStrip" HorizontalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Margin="6,2">
                             <Button Style="{StaticResource PageKey}" Click="ChangePage" Tag="previous" ToolTip="Предыдущая страница"
                                     AutomationProperties.Name="Предыдущая страница" IsEnabled="{Binding HasPrevious}">
@@ -477,19 +486,7 @@
                             </Button>
                         </StackPanel>
                     </Grid>
-                    <TextBlock Text="{Binding Status}" ToolTip="{Binding Status}" TextAlignment="Center"
-                               TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Status}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </StackPanel>
+                </Grid>
             </Grid>
             <views:SectionHost x:Name="SectionContent" Content="{Binding DataContext.Section, RelativeSource={RelativeSource AncestorType=Window}}"/>
             <Grid x:Name="Private" Background="{DynamicResource AppCanvasBrush}" IsVisibleChanged="ConnectionVisibilityChanged"

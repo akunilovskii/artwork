@@ -33,6 +33,7 @@ public sealed class ScanWorkflowService(
 
         if (request.EmbedArtwork)
         {
+            if (request.ApprovedFiles != null) rows.RemoveAll(row => !request.ApprovedFiles.Contains(row.FilePath));
             await ApplyAsync(rows, settings, metadata, progress, cancellationToken);
         }
 
@@ -50,9 +51,9 @@ public sealed class ScanWorkflowService(
         IProgress<ScanProgress>? progress,
         CancellationToken cancellationToken)
     {
-        var scanRoot = ResolveScanRoot(settings);
+        var scanRoot = settings.MusicFolder;
         var files = await Task.Run(
-            () => Directory.EnumerateFiles(scanRoot, "*.mp3", SearchOption.AllDirectories).ToList(),
+            () => Directory.EnumerateFiles(scanRoot, "*.mp3", SearchOption.TopDirectoryOnly).ToList(),
             cancellationToken);
         var results = new List<ScanResultItem>();
 
@@ -72,7 +73,6 @@ public sealed class ScanWorkflowService(
                 }
 
                 // Always resolve missing Artist/Title values from the configured filename pattern.
-                // KeepExistingFilename controls physical renaming only; this workflow never renames files.
                 var track = await metadata.ExtractTrackInfoAsync(filePath);
 
                 results.Add(new ScanResultItem
@@ -245,12 +245,6 @@ public sealed class ScanWorkflowService(
             throw new InvalidOperationException("Music folder is invalid or does not exist.");
         }
 
-        var scanRoot = ResolveScanRoot(settings);
-        if (!Directory.Exists(scanRoot))
-        {
-            throw new InvalidOperationException("The selected current folder does not exist.");
-        }
-
         if (settings.ArtworkSize is < 64 or > 4096)
         {
             throw new InvalidOperationException("Artwork size must be between 64 and 4096.");
@@ -262,38 +256,7 @@ public sealed class ScanWorkflowService(
         }
     }
 
-    private static string ResolveScanRoot(AppSettings settings)
-    {
-        var musicRoot = Path.GetFullPath(settings.MusicFolder);
-        if (string.IsNullOrWhiteSpace(settings.CurrentFolder))
-        {
-            return musicRoot;
-        }
-
-        var selected = Path.GetFullPath(Path.Combine(musicRoot, settings.CurrentFolder));
-        var rootWithSeparator = musicRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        if (!selected.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException("The selected current folder must be inside the Music folder.");
-        }
-
-        return selected;
-    }
-
-    private static string ResolveAlbumName(AppSettings settings)
-    {
-        if (!string.IsNullOrWhiteSpace(settings.CurrentFolder))
-        {
-            var normalized = settings.CurrentFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var folderName = Path.GetFileName(normalized);
-            if (!string.IsNullOrWhiteSpace(folderName))
-            {
-                return folderName;
-            }
-        }
-
-        return string.IsNullOrWhiteSpace(settings.AlbumName) ? "Russian Indie" : settings.AlbumName;
-    }
+    private static string ResolveAlbumName(AppSettings settings) => new DirectoryInfo(settings.MusicFolder).Name;
 
     private sealed record TagSnapshot(bool HasArtwork, string Artist, string Title, string Album, string AlbumArtist)
     {

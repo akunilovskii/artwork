@@ -137,12 +137,12 @@ public partial class MotherlandView : UserControl
         finally { if (_fileChange == change) _fileChange = null; }
     }
 
-    private void Heart(object sender, RoutedEventArgs e)
+    private async void Heart(object sender, RoutedEventArgs e)
     {
         var row = ((Button)sender).DataContext as PlayerRow ?? Model.Selected;
         if (row?.LocalPath != null)
         {
-            Model.Notify("Уже в медиатеке: " + Path.GetFileName(row.LocalPath));
+            await RemoveSongDialog.ShowAsync(Window.GetWindow(this), row.Artist, row.Title, row.LocalPath);
             return;
         }
         if (row == null || row.Key != Model.Selected?.Key)

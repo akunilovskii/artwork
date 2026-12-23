@@ -44,93 +44,101 @@
             </DockPanel>
             <Grid Visibility="{Binding Songs.ToolsOpen, Converter={StaticResource BooleanToVisibilityConverter}}" IsVisibleChanged="ToolsVisibilityChanged">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-
-                <Border Grid.Row="1" Style="{StaticResource InnerCardStyle}" Margin="0,0,0,12">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Папка музыки" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBlock Grid.Column="1" Text="{Binding MusicFolder}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,6,14,6"/>
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding FolderAvailable}" Value="True">
-                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource Connected}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <Ellipse Width="7" Height="7" Margin="0,0,7,0" Fill="{Binding Foreground, ElementName=FolderState}"/>
-                                <TextBlock x:Name="FolderState" Text="{Binding FolderStatus}" FontWeight="SemiBold"/>
+                <Border Style="{StaticResource ShellCardStyle}" Padding="16">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="{Binding Foreground, ElementName=FolderState}" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="FolderState" Text="{Binding FolderStatus}" FontSize="13" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding FolderAvailable}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Connected}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </StackPanel>
-                        </Grid>
-                        <Grid Grid.Row="1">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Плейлист" Style="{StaticResource FieldLabelStyle}" />
-                            <ComboBox Grid.Column="1" ItemsSource="{Binding Playlists}" SelectedItem="{Binding SelectedPlaylist}" DisplayMemberPath="Name" MinHeight="32" />
-                            <Button Grid.Column="2" Content="Обновить" Command="{Binding RefreshPlaylistsCommand}" Margin="10,0,0,0" Padding="14,7" />
-                        </Grid>
-                    </Grid>
+                            <TextBlock Text="Папка музыки" Width="125" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding MusicFolder}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,14,0,0">
+                            <TextBlock Text="Плейлист" Width="125" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Right" Command="{Binding RefreshPlaylistsCommand}" FontFamily="Segoe MDL2 Assets"
+                                    Content="&#xE72C;" Margin="8,0,0,0" ToolTip="Обновить папку и плейлисты" AutomationProperties.Name="Обновить"/>
+                            <ComboBox ItemsSource="{Binding Playlists}" SelectedItem="{Binding SelectedPlaylist}" DisplayMemberPath="Name"
+                                      VerticalContentAlignment="Center" AutomationProperties.Name="Плейлист"/>
+                        </DockPanel>
+                    </StackPanel>
                 </Border>
-
-                <Border Grid.Row="2" Style="{StaticResource InnerCardStyle}" Margin="0,0,0,12">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <WrapPanel Orientation="Horizontal">
-                            <Button Content="Найти совпадения" Command="{Binding DiscoverCommand}" IsEnabled="{Binding FolderAvailable}" Style="{StaticResource PrimaryButtonStyle}"  />
-                            <Button Content="Добавить выбранные" Command="{Binding AddSelectedCommand}" IsEnabled="{Binding FolderAvailable}" Margin="10,0,0,0" Padding="18,9" MinWidth="130" />
-                            <CheckBox Content="Выбрать все" IsChecked="{Binding SelectAll}" Margin="10,0,0,0" VerticalAlignment="Center" />
-                        </WrapPanel>
-                        <TextBlock Grid.Row="1" Text="{Binding ProgressMessage}" Margin="0,12,0,6" TextTrimming="CharacterEllipsis" />
-                        <ProgressBar Grid.Row="2" Minimum="0" Maximum="100" Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsProgressIndeterminate}" Height="6" />
-                    </Grid>
-                </Border>
-
-                <Border Grid.Row="3" Style="{StaticResource InnerCardStyle}" Padding="1">
-                <DataGrid ItemsSource="{Binding Candidates}" d:ItemsSource="{d:SampleData ItemCount=6}">
-                    <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="Выбор" Width="70">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              Focusable="False" />
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Файл" MinWidth="92" Binding="{Binding File}" Width="*" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Исполнитель" MinWidth="120" Binding="{Binding LocalArtist}" Width="*" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Название" MinWidth="92" Binding="{Binding LocalTitle}" Width="*" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Канал" MinWidth="92" Binding="{Binding RemoteArtist}" Width="*" IsReadOnly="True" />
-                        <DataGridTextColumn Header="На YouTube" MinWidth="92" Binding="{Binding RemoteTitle}" Width="*" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Статус" MinWidth="92" Binding="{Binding Status}" Width="90" IsReadOnly="True" />
-                    </DataGrid.Columns>
-                </DataGrid>
-                </Border>
+                <StackPanel Grid.Row="1" Margin="0,14,0,10">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Найти совпадения" Command="{Binding DiscoverCommand}" IsEnabled="{Binding FolderAvailable}"/>
+                        <TextBlock Text="Совпадения" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <StackPanel Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock Text="{Binding ProgressMessage}" Margin="0,8,0,6" TextTrimming="CharacterEllipsis"/>
+                        <ProgressBar Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsProgressIndeterminate}" Height="4"/>
+                    </StackPanel>
+                </StackPanel>
+                <Grid Grid.Row="2">
+                    <ListBox x:Name="Matches" ItemsSource="{Binding Candidates}" Background="Transparent" BorderThickness="0"
+                             HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource ShellCardStyle}" Padding="10" Margin="0,0,0,4">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="38"/><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" ToolTip="{Binding File}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding LocalTitle}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding LocalArtist}" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="→" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding RemoteTitle}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding RemoteTitle}"/>
+                                            <TextBlock Text="{Binding RemoteArtist}" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Status}" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                               Text="{Binding MatchHint}" MaxWidth="420" Foreground="{DynamicResource SecondaryTextBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasItems, ElementName=Matches}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+                <DockPanel Grid.Row="3" Margin="0,12,0,4" Visibility="{Binding HasItems, ElementName=Matches, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Button DockPanel.Dock="Right" Content="Добавить выбранные" Command="{Binding AddSelectedCommand}"
+                            Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding FolderAvailable}"/>
+                    <CheckBox Content="Выбрать все" IsChecked="{Binding SelectAll}" VerticalAlignment="Center"/>
+                </DockPanel>
             </Grid>
         </Grid>
     </DockPanel>

@@ -22,6 +22,8 @@ public partial class YouTubeViewModel : ObservableObject
     [ObservableProperty] private string folderStatus = "Проверяем…";
     private int _folderRevision;
     [ObservableProperty] private PlaylistOption? selectedPlaylist;
+    private const string InitialHint = "Найди треки из медиатеки, которых ещё нет в плейлисте.";
+    [ObservableProperty] private string matchHint = InitialHint;
     [ObservableProperty] private bool selectAll;
     [ObservableProperty] private int progressValue;
     [ObservableProperty] private string progressMessage = string.Empty;
@@ -48,6 +50,7 @@ public partial class YouTubeViewModel : ObservableObject
         if (MusicFolder != folder)
         {
             MusicFolder = folder;
+            MatchHint = InitialHint;
             Candidates.Clear();
             FolderAvailable = false;
         }
@@ -105,7 +108,9 @@ public partial class YouTubeViewModel : ObservableObject
                 _settingsStore.Current,
                 CreateProgress());
             if (sourceFolder != MusicFolder || sourcePlaylist != SelectedPlaylist?.Id) return;
+            MatchHint = results.Count == 0 ? "Нет новых треков для добавления." : InitialHint;
             Candidates.Clear();
+            SelectAll = false;
             foreach (var candidate in results)
             {
                 Candidates.Add(candidate);
@@ -149,6 +154,7 @@ public partial class YouTubeViewModel : ObservableObject
             }
 
             if (completedIds.Count > 0) await LoadSongsAsync();
+            if (Candidates.Count == 0) MatchHint = "Нет новых треков для добавления.";
             var failed = results.Where(item => item.Outcome == YouTubePlaylistAddOutcome.Failed).ToList();
             if (failed.Count == 0)
             {
@@ -189,11 +195,21 @@ public partial class YouTubeViewModel : ObservableObject
     partial void OnSelectedPlaylistChanged(PlaylistOption? value)
     {
         SavePlaylist();
+        MatchHint = InitialHint;
         Candidates.Clear();
+        SelectAll = false;
         _ = LoadSongsAsync();
     }
 
-    private Task LoadSongsAsync() => Songs.LoadAsync(SelectedPlaylist == null ? null : async token =>
+    internal string PlaylistId => _settingsStore.Current.YouTubePlaylistId;
+    internal string PlaylistName => _settingsStore.Current.YouTubePlaylistName;
+    internal Task<IReadOnlyList<YouTubePlaylistEntry>> ReadPlaylistAsync(CancellationToken token) =>
+        _workflow.GetTracksAsync(_settingsStore.Current, token);
+
+    internal Task RemoveEntryAsync(YouTubePlaylistEntry entry, CancellationToken token) =>
+        _workflow.RemoveEntryAsync(_settingsStore.Current, entry, token);
+
+    internal Task LoadSongsAsync() => Songs.LoadAsync(SelectedPlaylist == null ? null : async token =>
     {
         var tracks = await _workflow.GetTracksAsync(_settingsStore.Current, token);
         return tracks.Select((track, i) => SongItem.FromVideo(i + 1, track.VideoId, track.Title, track.Channel)).ToArray();

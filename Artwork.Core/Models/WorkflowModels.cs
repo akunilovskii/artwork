@@ -17,7 +17,7 @@ public sealed class ScanResultItem
 
 public sealed record ScanProgress(int Percentage, string Message);
 
-public sealed record ScanRequest(AppSettings Settings, bool EmbedArtwork);
+public sealed record ScanRequest(AppSettings Settings, bool EmbedArtwork, IReadOnlySet<string>? ApprovedFiles = null);
 
 public sealed class YouTubeCandidateItem : INotifyPropertyChanged
 {
@@ -68,6 +68,6 @@ public sealed record PlaylistOption(string Id, string Name)
     public override string ToString() => Name;
 }
 
-public sealed record FolderOption(string RelativePath, string DisplayName);
+
 
 public sealed record YouTubeProgress(bool IsIndeterminate, int Percentage, string Message);
