@@ -86,11 +86,12 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
     public async Task<IReadOnlyList<(string VideoId, string Title, string Channel)>> GetPlaylistTracksAsync(
         CancellationToken cancellationToken = default)
     {
+        var playlistId = Uri.EscapeDataString(settings.YouTubePlaylistId);
         var tracks = new List<(string VideoId, string Title, string Channel)>();
         string? pageToken = null;
         do
         {
-            var url = $"{ApiBaseUrl}/playlistItems?part=snippet,contentDetails&playlistId={Uri.EscapeDataString(settings.YouTubePlaylistId)}&maxResults=50";
+            var url = $"{ApiBaseUrl}/playlistItems?part=snippet,contentDetails&playlistId={playlistId}&maxResults=50";
             if (!string.IsNullOrWhiteSpace(pageToken))
             {
                 url += $"&pageToken={Uri.EscapeDataString(pageToken)}";

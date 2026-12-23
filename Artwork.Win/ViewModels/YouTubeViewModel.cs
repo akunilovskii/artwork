@@ -41,7 +41,14 @@ public partial class YouTubeViewModel : ObservableObject
 
     public async Task EnsurePlaylistsLoadedAsync()
     {
-        if (Playlists.Count == 0 && _settingsStore.Current.YouTubeEnabled && !IsBusy)
+        if (!_settingsStore.Current.YouTubeEnabled)
+        {
+            SelectedPlaylist = null;
+            Playlists.Clear();
+            Songs.Message = "Включи синхронизацию с YouTube Music в настройках.";
+            return;
+        }
+        if (Playlists.Count == 0 && !IsBusy)
         {
             await LoadPlaylistsAsync();
         }
@@ -120,6 +127,7 @@ public partial class YouTubeViewModel : ObservableObject
                 Candidates.Remove(candidate);
             }
 
+            if (completedIds.Count > 0) await LoadSongsAsync();
             var failed = results.Where(item => item.Outcome == YouTubePlaylistAddOutcome.Failed).ToList();
             if (failed.Count == 0)
             {
@@ -155,7 +163,20 @@ public partial class YouTubeViewModel : ObservableObject
         }
     }
 
-    partial void OnSelectedPlaylistChanged(PlaylistOption? value) => SavePlaylist();
+    public SongCollection Songs { get; } = new("Выбери плейлист или войди в YouTube через настройки.");
+
+    partial void OnSelectedPlaylistChanged(PlaylistOption? value)
+    {
+        SavePlaylist();
+        Candidates.Clear();
+        _ = LoadSongsAsync();
+    }
+
+    private Task LoadSongsAsync() => Songs.LoadAsync(SelectedPlaylist == null ? null : async token =>
+    {
+        var tracks = await _workflow.GetTracksAsync(_settingsStore.Current, token);
+        return tracks.Select((track, i) => SongItem.FromVideo(i + 1, track.VideoId, track.Title, track.Channel)).ToArray();
+    });
 
     partial void OnSelectAllChanged(bool value)
     {
@@ -176,9 +197,11 @@ public partial class YouTubeViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            ProgressMessage = "Loading YouTube Music playlists...";
+            ProgressMessage = "Загружаем плейлисты…";
+            if (Songs.Items.Length == 0) Songs.Message = ProgressMessage;
             IsProgressIndeterminate = true;
             var playlists = await _workflow.GetPlaylistsAsync(_settingsStore.Current);
+            SelectedPlaylist = null;
             Playlists.Clear();
             foreach (var playlist in playlists)
             {
@@ -187,11 +210,13 @@ public partial class YouTubeViewModel : ObservableObject
 
             SelectedPlaylist = Playlists.FirstOrDefault(item => item.Id == _settingsStore.Current.YouTubePlaylistId)
                 ?? Playlists.FirstOrDefault();
+            if (Playlists.Count == 0) Songs.Message = "Нет доступных плейлистов.";
             ProgressMessage = Playlists.Count == 0 ? "No editable playlists found." : string.Empty;
         }
         catch (Exception exception)
         {
             ProgressMessage = exception.Message;
+            Songs.Message = "Не удалось загрузить плейлисты. Проверь вход в YouTube.";
         }
         finally
         {

@@ -6,6 +6,9 @@ namespace Artwork.Core.Services;
 
 public interface IYouTubeWorkflowService
 {
+    Task<IReadOnlyList<(string VideoId, string Title, string Channel)>> GetTracksAsync(
+        AppSettings settings, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<PlaylistOption>> GetPlaylistsAsync(
         AppSettings settings,
         CancellationToken cancellationToken = default);
@@ -25,6 +28,13 @@ public interface IYouTubeWorkflowService
 
 public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWorkflowService
 {
+    public Task<IReadOnlyList<(string VideoId, string Title, string Channel)>> GetTracksAsync(
+        AppSettings settings, CancellationToken cancellationToken)
+    {
+        ValidateCredentials(settings);
+        return CreateService(settings).GetPlaylistTracksAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<PlaylistOption>> GetPlaylistsAsync(
         AppSettings settings,
         CancellationToken cancellationToken = default)

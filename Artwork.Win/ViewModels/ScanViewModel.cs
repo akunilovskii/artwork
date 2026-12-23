@@ -36,17 +36,37 @@ public partial class ScanViewModel : ObservableObject
         _dialogs = dialogs;
         settingsStore.SettingsChanged += (_, _) =>
         {
-            if (_initialized) ReloadSettings();
+            if (!_initialized) return;
+            var oldFolder = MusicFolder;
+            ReloadSettings();
+            if (oldFolder != MusicFolder) _ = RefreshSongsAsync();
         };
+    }
+
+    private readonly FolderSongs _folderSongs = new();
+    private string? _displayFolder;
+    public SongCollection Songs { get; } = new("Выбери папку с музыкой.");
+
+    [RelayCommand]
+    private Task RefreshSongsAsync()
+    {
+        var folder = MusicFolder;
+        bool sameFolder = _displayFolder == folder;
+        _displayFolder = folder;
+        return Songs.LoadAsync(string.IsNullOrWhiteSpace(folder) ? null :
+            token => Task.Run(() => _folderSongs.ReadFolder(folder, token), token), sameFolder);
     }
 
     private bool _initialized;
 
     public void Initialize()
     {
-        if (_initialized) return;
-        _initialized = true;
-        ReloadSettings();
+        if (!_initialized)
+        {
+            _initialized = true;
+            ReloadSettings();
+        }
+        _ = RefreshSongsAsync();
     }
 
     [RelayCommand]
