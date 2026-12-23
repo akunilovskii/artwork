@@ -172,6 +172,12 @@ public partial class MotherlandView : UserControl
         LoginPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void ClipStudioBackdrop(object sender, SizeChangedEventArgs e)
+    {
+        var panel = (Grid)sender;
+        panel.Clip = new System.Windows.Media.RectangleGeometry(new Rect(e.NewSize), 11, 11);
+    }
+
     private void ArrangeToolbar(object sender, SizeChangedEventArgs e)
     {
         if (!e.WidthChanged) return;

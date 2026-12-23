@@ -15,6 +15,8 @@
                 </Style>
             </DockPanel.Style>
             <Border DockPanel.Dock="{DynamicResource PlayerDock}" Width="{DynamicResource PlayerWidth}"
+                    Margin="{DynamicResource PlayerInset}" CornerRadius="{DynamicResource PlayerRadius}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{DynamicResource PlayerStroke}"
                     Background="{DynamicResource PlayerBackground}" TextElement.Foreground="{DynamicResource PlayerInk}">
                 <Border.Resources>
                     <Style x:Key="SliderRail" TargetType="RepeatButton">
@@ -83,7 +85,7 @@
                 </Border.Resources>
                 <Grid ClipToBounds="True">
                     <Image x:Name="CoverImage" Source="{DynamicResource CompactDisc}" Visibility="Collapsed"/>
-                    <Grid Visibility="{DynamicResource StudioVisibility}" IsHitTestVisible="False">
+                    <Grid Visibility="{DynamicResource StudioVisibility}" IsHitTestVisible="False" SizeChanged="ClipStudioBackdrop">
                         <Image Source="{Binding Source, ElementName=CoverImage}" Margin="-60" Opacity=".54" Stretch="UniformToFill">
                             <Image.Effect><BlurEffect Radius="68" RenderingBias="Performance"/></Image.Effect>
                         </Image>

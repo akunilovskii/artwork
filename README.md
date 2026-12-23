@@ -8,7 +8,7 @@ Use **Настройки** and **Войти в YouTube** to grant access with a 
 
 ## Appearance
 
-Open the appearance menu in the top bar to switch between **Эфир** (single list with a right-hand player) and **Фонотека** (two columns with a bottom player). Both layouts share matte surfaces, compact rounded controls and a cobalt selection color. The sun or moon toggles the light and dark themes independently. Windows saves both choices in `C:\Users\alexa\AppData\Local\Artwork\Appearance.txt`. Changing skins keeps playback active and recalculates the page around the current selection or first visible row. The window saves its normal dimensions and maximized state on close in `C:\Users\alexa\AppData\Local\Artwork\WindowSize.json`. Restored dimensions are limited to the available work area.
+Open the appearance menu in the top bar to switch between **Эфир** (single list with an inset right-hand player card) and **Фонотека** (two columns with a bottom player). A contrasting outline defines the sides and bottom of the window. Both layouts share matte surfaces, compact rounded controls and a cobalt selection color. The sun or moon toggles the light and dark themes independently. Windows saves both choices in `C:\Users\alexa\AppData\Local\Artwork\Appearance.txt`. Changing skins keeps playback active and recalculates the page around the current selection or first visible row. The window saves its normal dimensions and maximized state on close in `C:\Users\alexa\AppData\Local\Artwork\WindowSize.json`. Restored dimensions are limited to the available work area.
 
 ## Motherland / Лучшее
 

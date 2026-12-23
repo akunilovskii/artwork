@@ -60,6 +60,7 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         Brush("SurfaceBrush", "#FFFFFF", "#1B1E25");
         Brush("SubtleSurfaceBrush", "#F9FAFC", "#20242D");
         Brush("BorderBrush", "#D7DDE7", "#363C48");
+        Brush("WindowEdge", "#8E9BB0", "#68758C");
         Brush("Ink", "#171D2B", "#F1F4FB");
         Brush("SecondaryTextBrush", "#555F73", "#B6BFD1");
         Brush("Hover", "#E7EDFA", "#2B3343");
@@ -90,6 +91,9 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["ActionsRow"] = Archive ? 0 : 5;
         resources["PlayerDock"] = Archive ? Dock.Bottom : Dock.Right;
         resources["PlayerWidth"] = Archive ? double.NaN : 286d;
+        resources["PlayerInset"] = Archive ? new Thickness() : new Thickness(0, 16, 16, 16);
+        resources["PlayerRadius"] = new CornerRadius(Archive ? 0 : 12);
+        resources["PlayerStroke"] = new Thickness(Archive ? 0 : 1);
         resources["PlayerPadding"] = Archive ? new Thickness(20, 12, 20, 6) : new Thickness(14);
         resources["PlayerBackground"] = Archive ? resources["SurfaceBrush"] : new SolidColorBrush(Color.FromRgb(17, 18, 23));
         resources["PlayerInk"] = Archive ? resources["Ink"] : Brushes.WhiteSmoke;

@@ -270,5 +270,7 @@
                 </DockPanel>
             </Border>
         </Grid>
+        <Border Grid.RowSpan="2" BorderBrush="{DynamicResource WindowEdge}" BorderThickness="1,0,1,1"
+                SnapsToDevicePixels="True" IsHitTestVisible="False" Panel.ZIndex="100"/>
     </Grid>
 </Window>
