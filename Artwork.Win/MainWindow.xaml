@@ -38,10 +38,6 @@
                 </MultiTrigger>
             </Style.Triggers>
         </Style>
-                <Border x:Key="OriginalWaveform" Background="#255DE8" CornerRadius="8" Width="36" Height="36">
-                    <Path Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                          Data="M7,16 V20 M12,11 V25 M17,7 V29 M22,12 V24 M27,15 V21"/>
-                </Border>
         <DataTemplate DataType="{x:Type viewModels:ScanViewModel}">
             <views:ScanView />
         </DataTemplate>
@@ -70,7 +66,12 @@
         </Grid.RowDefinitions>
         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"/>
         <StackPanel HorizontalAlignment="Left" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-            <Image Width="32" Height="32" x:Name="Mark" Margin="0,0,6,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <Viewbox Width="32" Height="32" Margin="0,0,6,0">
+                <Border Background="#255DE8" CornerRadius="8" Width="36" Height="36">
+                    <Path Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="M7,16 V20 M12,11 V25 M17,7 V29 M22,12 V24 M27,15 V21"/>
+                </Border>
+            </Viewbox>
             <TextBlock Visibility="{DynamicResource WideHeader}" Text="Artwork" Margin="9,0,21,0" VerticalAlignment="Center" FontWeight="Bold" FontSize="19"/>
             <Button Command="{Binding ShowMotherlandCommand}">
                 <Button.Style>

@@ -19,9 +19,6 @@ public partial class MainWindow : Window
         InitializeComponent();
         SizeChanged += (_, _) => Resources["WideHeader"] = ActualWidth >= 1110 ? Visibility.Visible : Visibility.Collapsed;
         DataContext = viewModel;
-        var icon = BitmapDecoder.Create(new Uri("pack://application:,,,/app.ico"),
-            BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-        Mark.Source = icon.Frames.MaxBy(frame => frame.PixelWidth);
         Resources["CompactDisc"] = CreateDisc();
         SetAppearance(Appearance.Load(), false);
         RestoreSize();
