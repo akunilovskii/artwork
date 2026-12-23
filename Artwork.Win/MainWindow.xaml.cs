@@ -25,7 +25,7 @@ public partial class MainWindow : Window
 
         SizeChanged += (_, _) => Resources["WideHeader"] = ActualWidth >= 1110 ? Visibility.Visible : Visibility.Collapsed;
         DataContext = viewModel;
-        Resources["CompactDisc"] = CreateDisc();
+        _ = LoadDiscAsync();
         SetAppearance(Appearance.Parse(store.Current.Appearance), false);
         RestoreSize();
     }
@@ -108,6 +108,11 @@ public partial class MainWindow : Window
     }
 
     private void Exit(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
+
+    private async Task LoadDiscAsync()
+    {
+        Resources["CompactDisc"] = await Task.Run(CreateDisc);
+    }
 
     private static BitmapSource CreateDisc()
     {

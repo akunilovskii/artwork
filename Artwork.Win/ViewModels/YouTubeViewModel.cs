@@ -72,7 +72,13 @@ public partial class YouTubeViewModel : ObservableObject
             if (!IsBusy) _ = CheckAccountAsync();
         };
         _ = CheckFolderAsync();
-        _ = CheckAccountAsync();
+        _ = CheckAfterFirstLayoutAsync();
+    }
+
+    private async Task CheckAfterFirstLayoutAsync()
+    {
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (_accountRevision == 0 && !IsBusy && Playlists.Count == 0) await CheckAccountAsync();
     }
 
     private async Task CheckAccountAsync()

@@ -46,6 +46,12 @@ var blocked = new MotherlandTrack("", "Три", "Group", false);
 queue.Merge([first, second, blocked, first]);
 Check(queue.Filter(0).SequenceEqual([first, second]), "Preserve order and remove duplicates");
 Check(queue.Filter(2).Single() == blocked, "Keep unavailable tracks");
+Check(queue.HasMatchingPrefix(new([first, second], false, 3)), "Reuse a complete VK snapshot for an unchanged prefix");
+Check(!queue.HasMatchingPrefix(new([second, first], false, 3)), "Refresh reordered playlists");
+Check(!queue.HasMatchingPrefix(new([first], false, 4)), "Refresh playlist after a count change");
+Check(!queue.HasMatchingPrefix(new([first with { Available = false }], false, 3)), "Refresh changed availability");
+Check(!queue.HasMatchingPrefix(new([first with { Title = "Edited" }], false, 3)), "Refresh changed metadata");
+Check(!queue.HasMatchingPrefix(new([], false, 3)), "Reject empty VK results");
 var playback = new MotherlandQueue
 {
     Tracks = [new("a", "шестеренки", "ясно.", true), new("b", "МАМА", "УЙМА", true),

@@ -45,7 +45,7 @@ public partial class MotherlandView
         if (row == null || Browser?.CoreWebView2 == null) return;
         _coverKey = row.Key;
         var request = JsonSerializer.Serialize(new { key = row.Key, title = row.Title, artist = row.Artist });
-        try { await Browser.ExecuteScriptAsync($"window.artworkShowCover?.({request})"); }
+        try { await RunVkAsync($"window.artworkShowCover?.({request})"); }
         catch (InvalidOperationException) { }
     }
 
@@ -76,14 +76,23 @@ public partial class MotherlandView
     private async Task LoadThumbnailsAsync()
     {
         _pageArtwork?.Cancel();
-        if (_artClient == null || Browser?.CoreWebView2 == null || DataContext is not MotherlandViewModel model) return;
+        if (DataContext is not MotherlandViewModel model) return;
+        ApplyThumbnails(model.VisibleRows);
+        if (_artClient == null || Browser?.CoreWebView2 == null || _onlineRows == 0) return;
+        int needed = model.RequiredRows(model.VisibleRows);
+        if (needed > _onlineRows && model.VisibleRows.Any(row => row.Thumbnail == null) &&
+            _playlistLoad == null && _pendingPage == null)
+        {
+            await EnsureOnlineAsync(needed, "Загружаем страницу VK…");
+            return;
+        }
         using var page = new CancellationTokenSource();
         _pageArtwork = page;
         try
         {
             var rows = model.VisibleRows.ToArray();
             var keys = JsonSerializer.Serialize(rows.Select(r => r.Key));
-            var json = await Browser.ExecuteScriptAsync($"{keys}.map(key => window.artworkCovers?.get(key) ?? null)");
+            var json = await RunVkAsync($"{keys}.map(key => window.artworkCovers?.get(key) ?? null)");
             if (page.IsCancellationRequested || JsonSerializer.Deserialize<string?[]>(json) is not { } urls) return;
             using var slots = new SemaphoreSlim(5);
             await Task.WhenAll(rows.Zip(urls).Select(async pair =>
@@ -99,8 +108,11 @@ public partial class MotherlandView
                     if (_thumbnails.Count >= 300) _thumbnails.Remove(_thumbnails.Keys.First());
                     _thumbnails[url] = image;
                 }
-                if (!page.IsCancellationRequested) row.Thumbnail = image;
+                if (page.IsCancellationRequested) return;
+                if (_recentCovers.Count >= 250) _recentCovers.Remove(_recentCovers.Keys.First());
+                _recentCovers[row.Key] = row.Thumbnail = image;
             }));
+            if (!page.IsCancellationRequested) await SaveThumbnailsAsync(rows);
         }
         catch (Exception ex) when (ex is OperationCanceledException or InvalidOperationException or JsonException) { }
         finally { if (_pageArtwork == page) _pageArtwork = null; }
@@ -148,7 +160,7 @@ public partial class MotherlandView
             try
             {
                 var key = JsonSerializer.Serialize(row.Key);
-                var json = await Browser.ExecuteScriptAsync($"window.artworkCovers?.get({key}) ?? null");
+                var json = await RunVkAsync($"window.artworkCovers?.get({key}) ?? null");
                 var source = JsonSerializer.Deserialize<string>(json);
                 if (await FetchImageAsync(source, 600, CancellationToken.None) is { } cover)
                 {

@@ -22,7 +22,7 @@ public partial class MotherlandView
             if (_localPlayer != null) SetLocalPlaying(false);
             else if (Browser?.CoreWebView2 is { } vk)
             {
-                await vk.ExecuteScriptAsync(PauseScript);
+                if (!vk.IsSuspended) await RunVkAsync(PauseScript);
                 if (vk.IsDocumentPlayingAudio) vk.IsMuted = true;
             }
             if (IsLoaded) dialog.ShowDialog();
@@ -31,7 +31,8 @@ public partial class MotherlandView
         finally
         {
             _preview = null;
-            if (_localPlayer == null && Browser?.CoreWebView2 is { } core) core.IsMuted = false;
+            if (_localPlayer == null && Browser?.CoreWebView2 is { } core)
+                core.IsMuted = Environment.GetCommandLineArgs().Contains("--preview");
         }
     }
 }

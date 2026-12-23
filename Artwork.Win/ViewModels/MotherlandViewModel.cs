@@ -48,10 +48,20 @@ public partial class MotherlandViewModel : ObservableObject
     public const int ArchiveSize = 24;
     public int Size { get; private set; } = StudioSize;
     internal Artwork.Core.Configuration.AppSettings Preferences => _settings.Current;
+    internal bool MatchesCache(MotherlandBatch batch) => _queue?.HasMatchingPrefix(batch) == true;
+
+    internal int RequiredRows(IEnumerable<PlayerRow> items)
+    {
+        if (_queue == null) return 0;
+        var keys = items.Select(row => row.Key).ToHashSet();
+        return _queue.Tracks.FindLastIndex(track => keys.Contains(track.Key)) + 1;
+    }
+
     public int ResumeCount
     {
         get
         {
+            if (Loaded > 0 && Loaded == Total) return Math.Max(Size, RequiredRows(Rows.Skip((Page - 1) * Size).Take(Size)));
             if (Mode != 4) return Math.Max(Size, Total);
             var key = Preferences.Playback?.VkKey ?? _queue?.Current;
             int index = _queue?.Tracks.FindIndex(t => t.Key == key) ?? -1;
@@ -219,7 +229,9 @@ public partial class MotherlandViewModel : ObservableObject
             var oldFile = Path.Combine(Path.GetDirectoryName(PathName)!, "Motherland.json");
             if (!File.Exists(PathName) && File.Exists(oldFile))
                 _queue.Decisions = MotherlandQueue.Load(oldFile).Decisions;
-            Mode = Preferences.FilterMode is >= 0 and <= 4 ? Preferences.FilterMode : 4;
+            var savedMode = Preferences.FilterMode is >= 0 and <= 4 ? Preferences.FilterMode : 4;
+            if (Mode == savedMode) Refresh();
+            else Mode = savedMode;
             if (Preferences.Volume == null)
             {
                 Preferences.Volume = _queue.Volume ?? 65;
@@ -227,7 +239,6 @@ public partial class MotherlandViewModel : ObservableObject
             }
             Volume = Preferences.Volume.Value;
             _queue.Volume = null;
-            Refresh();
         }
         catch (Exception ex) { Status = ex.Message; }
     }

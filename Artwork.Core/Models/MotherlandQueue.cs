@@ -25,6 +25,12 @@ public sealed class MotherlandQueue
     public int Total { get; set; }
     public string? Current { get; set; }
 
+    public bool HasMatchingPrefix(MotherlandBatch batch) =>
+        batch.Total == Tracks.Count && batch.Tracks.Count > 0 && batch.Tracks.Count < Tracks.Count &&
+        batch.Tracks.Zip(Tracks).All(pair => pair.First.Key == pair.Second.Key &&
+            pair.First.Available == pair.Second.Available && pair.First.Title == pair.Second.Title &&
+            pair.First.Artist == pair.Second.Artist);
+
     public void Merge(IEnumerable<MotherlandTrack> incoming, bool oldestFirst = false)
     {
         var batch = incoming.DistinctBy(t => t.Key).ToList();

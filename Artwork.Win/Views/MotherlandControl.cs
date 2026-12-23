@@ -203,9 +203,9 @@ public partial class MotherlandView
             case "skip": case "reset": await vm.DecideCommand.ExecuteAsync(parts[0]); break;
             case "toggle": await vm.ToggleCommand.ExecuteAsync(null); break;
             case "pause" when _localPlayer != null: SetLocalPlaying(false); break;
-            case "pause" when Browser?.CoreWebView2 != null: await Browser.ExecuteScriptAsync(PauseScript); break;
+            case "pause" when Browser?.CoreWebView2 != null: await RunVkAsync(PauseScript); break;
             case "import": await ImportAsync(); break;
-            case "refresh": Browser.CoreWebView2?.Navigate(Url); break;
+            case "refresh": Navigate(this, new RoutedEventArgs()); break;
             case "snapshot": return Snapshot();
             case "layout" when value is "settings-edit" or "library" or "settings" or "youtube" or "dialog" or "connection" or "sync" or "empty":
                 return LayoutPreview(value);
@@ -217,10 +217,11 @@ public partial class MotherlandView
             default: return new { error = "Unknown command or invalid argument" };
         }
 
-        var vk = Browser?.CoreWebView2 == null ? null :
-            JsonSerializer.Deserialize<JsonElement?>(await Browser.ExecuteScriptAsync(StateScript));
+        var vk = Browser?.CoreWebView2 == null || Browser.CoreWebView2.IsSuspended || _suspending != null ? null :
+            JsonSerializer.Deserialize<JsonElement?>(await Browser.CoreWebView2.ExecuteScriptAsync(StateScript));
         return new
         {
+            firstRowsMs = _firstRowsMs, idleState = _idleState, onlineRows = _onlineRows, suspended = Browser?.CoreWebView2?.IsSuspended,
             loading = ((MainWindowViewModel)shell.DataContext).HeaderBusy, vm.Preparing,
             rowHeight = (Tracks.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem)?.ActualHeight,
             services = new

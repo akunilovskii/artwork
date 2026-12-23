@@ -43,7 +43,7 @@
     // VK can use a detached audio element, so listen on the element itself.
     const play = HTMLMediaElement.prototype.play;
     let audio;
-    let level = 0.65;
+    let level = window.artworkInitialVolume ?? 0.65;
     let selection;
     let lastArtwork;
     let lastRecording;
@@ -75,8 +75,10 @@
         window.chrome.webview.postMessage({ ended: request.id, revision: request.revision });
         request = null;
     }
-    const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause'];
-    function reportPosition() {
+    const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause', 'playing'];
+    function reportPosition(event) {
+        if (event?.type === 'pause' || event?.type === 'playing')
+            window.chrome.webview.postMessage({paused: audio.paused});
         const media = navigator.mediaSession?.metadata;
         if (media?.title && !audio.paused && audio.currentTime > 0) {
             const recording = JSON.stringify([media.title, media.artist]);
@@ -89,6 +91,7 @@
         const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
         window.chrome.webview.postMessage({ position: audio.currentTime, duration });
     }
+    window.artworkIdle = () => !audio || audio.paused || audio.ended;
     window.artworkPause = () => audio?.pause();
     window.artworkSeek = seconds => {
         if (!audio || !Number.isFinite(seconds) || !Number.isFinite(audio.duration)) return false;

@@ -53,7 +53,7 @@ public partial class MotherlandView
         if (Browser?.CoreWebView2 is { } vk)
         {
             vk.IsMuted = true;
-            try { await vk.ExecuteScriptAsync(PauseScript); }
+            try { if (!vk.IsSuspended) await RunVkAsync(PauseScript); }
             catch (InvalidOperationException) { }
         }
         if (_localPlayer != player) return;
@@ -185,7 +185,7 @@ public partial class MotherlandView
         Model.LocalSong = null;
         if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell)
             shell.YouTube.DisplaySongs.Current = null;
-        if (Browser?.CoreWebView2 is { } vk) vk.IsMuted = false;
+        if (Browser?.CoreWebView2 is { } vk) vk.IsMuted = Environment.GetCommandLineArgs().Contains("--preview");
         UpdatePosition(0, 0);
         _ = RequestCoverAsync();
     }

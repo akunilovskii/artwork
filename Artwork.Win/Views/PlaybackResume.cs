@@ -73,7 +73,7 @@ public partial class MotherlandView
             {
                 try
                 {
-                    var result = await Browser.ExecuteScriptAsync($"window.artworkSeek?.({JsonSerializer.Serialize(bookmark.Seconds)})");
+                    var result = await RunVkAsync($"window.artworkSeek?.({JsonSerializer.Serialize(bookmark.Seconds)})");
                     if (result == "true") return;
                 }
                 catch (InvalidOperationException) { return; }
