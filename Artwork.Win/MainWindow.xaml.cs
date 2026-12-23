@@ -50,7 +50,9 @@ public partial class MainWindow : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (e.Cancel || RestoreBounds.IsEmpty) return;
+        if (e.Cancel) return;
+        ((MainWindowViewModel)DataContext).Motherland.FlushVolume();
+        if (RestoreBounds.IsEmpty) return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SizePath)!);

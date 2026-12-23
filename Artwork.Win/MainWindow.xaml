@@ -221,7 +221,7 @@
             <Button Style="{StaticResource WindowButton}" Tag="close" Click="Exit" Content="&#xE8BB;" ToolTip="Закрыть" AutomationProperties.Name="Закрыть"/>
         </StackPanel>
         <Grid Grid.Row="1">
-            <ContentPresenter Content="{Binding CurrentPage}"/>
+            <ContentPresenter Content="{Binding Workspace}"/>
 
             <Border HorizontalAlignment="Center" VerticalAlignment="Bottom"
                     Padding="17,13" MaxWidth="460" CornerRadius="14" BorderThickness="1"
@@ -236,8 +236,8 @@
                         <Setter Property="Opacity" Value="0"/>
                         <Setter Property="Margin" Value="0,0,0,32"/>
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding PageName}" Value="MotherlandViewModel">
-                                <Setter Property="Margin" Value="0,0,0,96"/>
+                            <DataTrigger Binding="{Binding PlayerMounted}" Value="True">
+                                <Setter Property="Margin" Value="{DynamicResource PlayerNoticeMargin}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsNotificationVisible}" Value="True">
                                 <DataTrigger.EnterActions>

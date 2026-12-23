@@ -32,6 +32,17 @@ public partial class MotherlandView
         switch (parts[0])
         {
             case "status": break;
+            case "section" when value is "library" or "settings" or "youtube" or "music":
+                var navigation = (MainWindowViewModel)shell.DataContext;
+                switch (value)
+                {
+                    case "library": navigation.ShowScanCommand.Execute(null); break;
+                    case "settings": navigation.ShowSettingsCommand.Execute(null); break;
+                    case "youtube": await navigation.ShowYouTubeCommand.ExecuteAsync(null); break;
+                    default: navigation.ShowMotherlandCommand.Execute(null); break;
+                }
+                await Dispatcher.InvokeAsync(UpdateLayout);
+                break;
             case "connection":
                 ((MainWindowViewModel)shell.DataContext).ShowConnectionCommand.Execute(null);
                 return new { settings = ConnectionForm.IsVisible, login = LoginPanel.IsVisible, active = ConnectionForm.Summary.IsVisible,
@@ -100,6 +111,23 @@ public partial class MotherlandView
             JsonSerializer.Deserialize<JsonElement?>(await Browser.ExecuteScriptAsync(StateScript));
         return new
         {
+            section = ((MainWindowViewModel)shell.DataContext).PageName,
+            mountedViews = SectionContent.Children.OfType<System.Windows.Controls.ContentPresenter>()
+                .Count(p => p.IsVisible && VisualTreeHelper.GetChildrenCount(p) > 0),
+            playerVisible = PlayerPanel.IsVisible, playlistVisible = Playlist.IsVisible,
+            panelWidth = PlayerPanel.ActualWidth, panelHeight = PlayerPanel.ActualHeight,
+            songState = SectionContent.Content switch
+            {
+                ScanViewModel scan => scan.Songs.Message,
+                YouTubeViewModel youtube => youtube.Songs.Message,
+                _ => ""
+            },
+            songs = SectionContent.Content switch
+            {
+                ScanViewModel scan => scan.Songs.Items.Length,
+                YouTubeViewModel youtube => youtube.Songs.Items.Length,
+                _ => 0
+            },
             appearance = shell.Look.ToString(), pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
             thumbnails = vm.VisibleRows.Count(r => r.Thumbnail != null),
             cover = _coverWidth, saved = vm.Rows.Count(r => r.LocalPath != null),
@@ -130,21 +158,31 @@ public partial class MotherlandView
         return view;
     }
 
+    private static object PreviewSongs()
+    {
+        var songs = new SongCollection("")
+        {
+            Items = Enumerable.Range(1, 14).Select(i => new SongItem(i, $"Композиция {i}",
+                $"Исполнитель {i}", "3:15", null)).ToArray()
+        };
+        return new { Songs = songs, MusicFolder = "Музыка", Playlists = new[] { new { Name = "Подборка" } } };
+    }
+
     private object LayoutPreview(string page)
     {
         FrameworkElement view = page switch
         {
             "connection" => PreviewConnection(),
-            "library" => new ScanView(),
+            "library" => new ScanView { DataContext = PreviewSongs() },
             "settings" => new SettingsView(),
-            "youtube" => new YouTubeView(),
+            "youtube" => new YouTubeView { DataContext = PreviewSongs() },
             _ => PreviewDialog()
         };
         var root = new System.Windows.Controls.Border
         {
             Child = view,
             Background = (Brush)FindResource("AppCanvasBrush"),
-            Width = ActualWidth, Height = ActualHeight
+            Width = Playlist.ActualWidth + 32, Height = Playlist.ActualHeight + 18
         };
         System.Windows.Documents.TextElement.SetForeground(root, (Brush)FindResource("Ink"));
         root.Measure(new Size(root.Width, root.Height));
@@ -156,7 +194,7 @@ public partial class MotherlandView
     // Render WPF only. The native browser surface and account dialogs stay out of the image.
     private object Snapshot()
     {
-        if (Private.IsVisible) return new { error = "Private panel open" };
+        if (Private.IsVisible || SectionContent.Content != null) return new { error = "Private panel open" };
         var root = (FrameworkElement)Window.GetWindow(this).Content;
         return Render(root);
     }

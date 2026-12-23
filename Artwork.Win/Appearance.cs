@@ -90,6 +90,7 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["VolumeWidth"] = Archive ? 120d : 150d;
         resources["ActionsColumn"] = Archive ? 2 : 0;
         resources["ActionsRow"] = Archive ? 0 : 5;
+        resources["PlayerNoticeMargin"] = Archive ? new Thickness(0, 0, 0, 124) : new Thickness(0, 0, 302, 32);
         resources["PlayerDock"] = Archive ? Dock.Bottom : Dock.Right;
         resources["PlayerWidth"] = Archive ? double.NaN : 286d;
         resources["PlayerInset"] = Archive ? new Thickness() : new Thickness(0, 16, 16, 16);

@@ -56,8 +56,8 @@ public partial class MotherlandViewModel : ObservableObject
         int anchor = index >= start && index < start + Size ? index : start;
         Size = size;
         int page = anchor / size + 1;
-        Page = page;
-        NotifyPage();
+        if (Page == page) NotifyPage();
+        else Page = page;
         if (Mode == 4 && Query.Length == 0 && Loaded < Math.Min(page * size, Total) && LoadThrough != null)
         {
             await LoadThrough(Math.Min(page * size, Total));
@@ -76,10 +76,34 @@ public partial class MotherlandViewModel : ObservableObject
     public bool HasNext => Page < PageCount;
     public IEnumerable<PlayerRow> VisibleRows => Rows.Skip((Page - 1) * Size).Take(Size);
     partial void OnPageChanged(int value) => NotifyPage();
+    private CancellationTokenSource? _volumeChange;
+
     partial void OnVolumeChanged(int value)
     {
         if (_queue == null) return;
+        if (_queue.Volume == value) return;
         _queue.Volume = value;
+        _ = SaveVolumeAfterDragAsync();
+    }
+
+    private async Task SaveVolumeAfterDragAsync()
+    {
+        _volumeChange?.Cancel();
+        using var change = new CancellationTokenSource();
+        _volumeChange = change;
+        try
+        {
+            await Task.Delay(350, change.Token);
+            Save();
+        }
+        catch (OperationCanceledException) when (change.IsCancellationRequested) { }
+        finally { if (_volumeChange == change) _volumeChange = null; }
+    }
+
+    internal void FlushVolume()
+    {
+        if (_volumeChange == null) return;
+        _volumeChange.Cancel();
         Save();
     }
     private void NotifyPage()
@@ -153,6 +177,13 @@ public partial class MotherlandViewModel : ObservableObject
     public MotherlandViewModel(IDialogService dialogs, ISettingsStore settings)
     {
         _settings = settings;
+        var watchedFolder = MusicFolder;
+        settings.SettingsChanged += (_, _) =>
+        {
+            if (watchedFolder == MusicFolder) return;
+            watchedFolder = MusicFolder;
+            OnPropertyChanged(nameof(MusicFolder));
+        };
         _dialogs = dialogs;
     }
 
@@ -226,8 +257,9 @@ public partial class MotherlandViewModel : ObservableObject
         Rows = (NewestFirst ? tracks : tracks.Reverse())
             .Select((t, i) => new PlayerRow(t, i + 1, _queue.Decisions.GetValueOrDefault(t.Key), _queue.LocalFiles.GetValueOrDefault(t.Key))).ToList();
         Selected = Rows.FirstOrDefault(t => t.Key == key) ?? Rows.FirstOrDefault();
-        Page = Selected == null ? 1 : (Selected.Number - 1) / Size + 1;
-        NotifyPage();
+        int page = Selected == null ? 1 : (Selected.Number - 1) / Size + 1;
+        if (Page == page) NotifyPage();
+        else Page = page;
     }
 
     [RelayCommand]

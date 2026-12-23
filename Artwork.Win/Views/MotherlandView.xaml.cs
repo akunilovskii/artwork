@@ -90,6 +90,8 @@ public partial class MotherlandView : UserControl
 
     private void WatchMusic(MotherlandViewModel model)
     {
+        _watcher?.Dispose();
+        _watcher = null;
         var folder = model.MusicFolder;
         if (Directory.Exists(folder))
         {
@@ -160,7 +162,9 @@ public partial class MotherlandView : UserControl
 
     private void ShowLogin()
     {
-        Model.OpenConnection = true;
+        if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell)
+            shell.ShowConnectionCommand.Execute(null);
+        else Model.OpenConnection = true;
         SetLoginVisible(true);
     }
 

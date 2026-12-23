@@ -13,10 +13,23 @@ public partial class MainWindowViewModel : ObservableObject
     private CancellationTokenSource? _notificationCancellation;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PageName))]
+    [NotifyPropertyChangedFor(nameof(PageName), nameof(Section))]
     private object currentPage;
     public string PageName => CurrentPage.GetType().Name;
     public MotherlandViewModel Motherland => _motherland;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayerMounted))]
+    private object workspace;
+    public bool PlayerMounted => Workspace == _motherland;
+    public object? Section => CurrentPage == _motherland ? null : CurrentPage;
+
+    partial void OnCurrentPageChanged(object value)
+    {
+        // Once opened, keep the same WebView and player mounted across sections.
+        if (Workspace != _motherland) Workspace = value;
+        if (value != _motherland) _motherland.OpenConnection = false;
+    }
 
     [ObservableProperty]
     private string notificationMessage = string.Empty;
@@ -35,7 +48,7 @@ public partial class MainWindowViewModel : ObservableObject
         _scan = scan;
         _youTube = youTube;
         _settings = settings;
-        currentPage = scan;
+        currentPage = workspace = scan;
         dialogs.NotificationRequested += OnNotificationRequested;
     }
 

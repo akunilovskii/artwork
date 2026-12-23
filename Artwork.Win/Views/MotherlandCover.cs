@@ -16,6 +16,7 @@ public partial class MotherlandView
 
     private async void OnSelectionChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MotherlandViewModel.MusicFolder)) WatchMusic(Model);
         if (e.PropertyName == nameof(MotherlandViewModel.Selected)) await RequestCoverAsync();
         if (e.PropertyName == nameof(MotherlandViewModel.VisibleRows)) await LoadThumbnailsAsync();
     }
@@ -106,7 +107,7 @@ public partial class MotherlandView
                 .Any(suffix => uri.IdnHost.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))) return null;
         try
         {
-            var bytes = await _artClient.GetByteArrayAsync(uri, token);
+            var bytes = await _artClient.GetByteArrayAsync(uri, token).ConfigureAwait(false);
             using var stream = new MemoryStream(bytes);
             var frame = BitmapFrame.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
             var width = frame.PixelWidth;

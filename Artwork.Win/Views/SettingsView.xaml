@@ -6,27 +6,21 @@
              mc:Ignorable="d"
              d:DesignWidth="1060"
              d:DesignHeight="760">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="{StaticResource PageContentMargin}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+        <Grid Margin="{StaticResource PageContentMargin}" MaxWidth="840" VerticalAlignment="Center">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <DockPanel Margin="0,0,0,14" MaxWidth="900">
-                <Button DockPanel.Dock="Right" Content="VK | VPN" Padding="16,7"
-                        Command="{Binding DataContext.ShowConnectionCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                <TextBlock Text="Настройки" Style="{StaticResource PageTitleStyle}" Margin="0"/>
-            </DockPanel>
+            <TextBlock Text="Настройки" Style="{StaticResource PageTitleStyle}" Margin="0,0,0,14"/>
 
             <Border Grid.Row="1"
-                    MaxWidth="900"
-                    HorizontalAlignment="Left"
                     Style="{StaticResource InnerCardStyle}"
                     Padding="20">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="190" />
+                        <ColumnDefinition Width="176" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -51,22 +45,22 @@
                     <Button Grid.Row="1" Grid.Column="2" Content="Обзор…" Command="{Binding BrowseMusicFolderCommand}" Margin="10,4,0,4" Padding="14,7" />
 
                     <TextBlock Grid.Row="2" Text="Размер обложки, px" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ArtworkSize, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Margin="0,4" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding ArtworkSize, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Margin="0,4" />
 
                     <TextBlock Grid.Row="3" Text="Качество JPEG, %" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding JpegQuality, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Margin="0,4" />
+                    <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding JpegQuality, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Margin="0,4" />
 
                     <TextBlock Grid.Row="4" Grid.ColumnSpan="3" Text="YouTube Music" Style="{StaticResource SectionTitleStyle}" Margin="0,28,0,12" />
-                    <CheckBox Grid.Row="5" Grid.Column="1" Content="Синхронизация с YouTube Music" IsChecked="{Binding YouTubeEnabled}" Margin="0,6" />
+                    <CheckBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Content="Синхронизация с YouTube Music" IsChecked="{Binding YouTubeEnabled}" Margin="0,6" />
 
                     <TextBlock Grid.Row="6" Text="ID клиента" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding YouTubeClientId, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding YouTubeEnabled}" MinHeight="32" Margin="0,4" />
+                    <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding YouTubeClientId, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding YouTubeEnabled}" MinHeight="32" Margin="0,4" />
 
                     <TextBlock Grid.Row="7" Text="Секрет клиента" Style="{StaticResource FieldLabelStyle}" />
-                    <PasswordBox Grid.Row="7" Grid.Column="1" Loaded="ShowSecret" PasswordChanged="EditSecret" IsEnabled="{Binding YouTubeEnabled}" MinHeight="32" Margin="0,4"/>
+                    <PasswordBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" Loaded="ShowSecret" PasswordChanged="EditSecret" IsEnabled="{Binding YouTubeEnabled}" MinHeight="32" Margin="0,4"/>
 
                     <TextBlock Grid.Row="8" Text="Токен обновления" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBlock Grid.Row="8" Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Text" Value="Сохранён"/>
@@ -78,12 +72,12 @@
                     </TextBlock>
 
                     <TextBlock Grid.Row="9" Text="Адрес возврата" ToolTip="Если порт занят, Artwork выберет свободный автоматически." Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding YouTubeRedirectUri, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding YouTubeEnabled}" MinHeight="32" Margin="0,4" />
+                    <TextBox Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding YouTubeRedirectUri, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding YouTubeEnabled}" MinHeight="32" Margin="0,4" />
 
-                    <StackPanel Grid.Row="10" Grid.Column="1" Orientation="Horizontal" Margin="0,20,0,0">
+                    <WrapPanel Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,20,0,0">
                         <Button Content="Сохранить" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButtonStyle}" />
                         <Button Content="Войти в YouTube" Command="{Binding AuthorizeYouTubeCommand}" IsEnabled="{Binding YouTubeEnabled}" Margin="10,0,0,0" Padding="18,9" />
-                    </StackPanel>
+                    </WrapPanel>
                 </Grid>
             </Border>
         </Grid>

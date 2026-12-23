@@ -2,6 +2,12 @@
 
 Artwork is a WPF music toolkit for Windows. Scan & Artwork handles local MP3 tags and covers. YouTube Music matches local files to a selected playlist and requires configured Google credentials. Motherland runs independently of those features.
 
+## Browsing music
+
+**Медиатека** lists MP3 and M4A files directly inside the configured music folder. It reads tags, embedded covers and duration on a worker thread. On entry or refresh, unchanged files reuse their metadata by path, size and modification time. Use **Обработка файлов** for scan and tag tools. **YouTube Music** lists the selected playlist in service order, including video titles and channels. Choose a playlist or refresh to reload its tracks. **Синхронизация** opens the existing matching and upload controls. Both lists support search. Selecting a row in these browsers does not replace the current VK track.
+
+Once Motherland is opened, only the content beside the player changes during navigation. The player stays on the right in **Эфир** and along the bottom in **Фонотека**. The track range appears beside the playlist title. Visited sections retain their view state during the session. The settings form is centered and constrained to 840 logical pixels.
+
 ## YouTube Music
 
 Use **Настройки** and **Войти в YouTube** to grant access with a Google desktop OAuth client. The optional `--youtube-login` launch argument starts this flow with the saved configuration. Artwork reserves the loopback callback before opening Google, uses a free port if the preferred one is occupied and waits up to five minutes. If Google rejects a saved refresh token, sign in again. Open **YouTube Music** to list playlists and review matches before adding tracks.
@@ -22,13 +28,13 @@ Click the heart on the current track to save the playing track to the same confi
 
 ## VK session and optional proxy
 
-WebView2 keeps the VK session in `C:\Users\alexa\AppData\Local\Artwork\VKProxyProfile` for direct and proxied playback. Open **VK | VPN** in the top bar or in **Настройки** to configure the server or sign in again if VK expires the session. The connection screen shows the current route separately from the Happ/VLESS form. Use **Открыть VK** for the embedded browser and **К настройкам** to return. **Отключить VPN** forgets the saved server and switches to direct playback. No VK token export is needed. Keep this directory private. Chrome has its own login.
+WebView2 keeps the VK session in `C:\Users\alexa\AppData\Local\Artwork\VKProxyProfile` for direct and proxied playback. Open **VK | VPN** in the top bar to configure the server or sign in again if VK expires the session. The connection screen shows the current route separately from the Happ/VLESS form. Use **Открыть VK** for the embedded browser and **К настройкам** to return. **Отключить VPN** forgets the saved server and switches to direct playback. No VK token export is needed. Keep this directory private. Chrome has its own login.
 
-Install Happ for Windows from WinGet (`Happ.Happ`). Leave the system VPN off. In the connection panel paste a trusted HTTPS subscription or one VLESS URI, choose **Загрузить**, select a server and press **Подключить и запомнить**. Artwork reads plain or base64 VLESS lists and simple Xray JSON profiles. Encrypted or multi-hop profiles may not work. The selected server name, outbound configuration and source link are protected with Windows DPAPI for the current user in `C:\Users\alexa\AppData\Local\Artwork\Player.dpapi`. The VPN card shows the active server and a masked address. **Изменить** opens the editor. **Обновить** reloads a saved source. Older profiles show the server endpoint until a source is entered and saved. **Отключить VPN** clears the saved selection. Artwork starts Happ’s bundled Xray with a local HTTP listener for the embedded player only. Leaving the view stops its process. Windows and Chrome proxy settings stay unchanged.
+Install Happ for Windows from WinGet (`Happ.Happ`). Leave the system VPN off. In the connection panel paste a trusted HTTPS subscription or one VLESS URI, choose **Загрузить**, select a server and press **Подключить и запомнить**. Artwork reads plain or base64 VLESS lists and simple Xray JSON profiles. Encrypted or multi-hop profiles may not work. The selected server name, outbound configuration and source link are protected with Windows DPAPI for the current user in `C:\Users\alexa\AppData\Local\Artwork\Player.dpapi`. The VPN card shows the active server and a masked address. **Изменить** opens the editor. **Обновить** reloads a saved source. Older profiles show the server endpoint until a source is entered and saved. **Отключить VPN** clears the saved selection. Artwork starts Happ’s bundled Xray with a local HTTP listener for the embedded player only. Switching sections keeps the player and Xray session running. Closing the application stops the proxy. Windows and Chrome proxy settings stay unchanged.
 
 ## Local control
 
-The desktop shortcut runs with `--motherland --control`. Omit `--control` to disable the local command interface. The named pipe accepts only the current Windows user. No HTTP server is started. The PowerShell client selects a unique active player or accepts `-PlayerId`. Use `connection` to open the connection screen and `layout connection` to render a sample with fictitious connection details. The snapshot command renders the WPF interface as base64 PNG and refuses capture when the private panel is open. Commands do not expose an arbitrary script evaluator, cookies or connection credentials.
+The desktop shortcut runs with `--motherland --control`. Omit `--control` to disable the local command interface. The named pipe accepts only the current Windows user. No HTTP server is started. The PowerShell client selects a unique active player or accepts `-PlayerId`. Use `connection` to open the connection screen and `layout connection` to render a sample with fictitious connection details. Use `section music`, `section library`, `section youtube` or `section settings` to navigate with the player mounted. The snapshot command renders the WPF interface as base64 PNG and refuses capture outside the Motherland track list. Commands do not expose an arbitrary script evaluator, cookies or connection credentials.
 
 ```powershell
 & 'C:\Users\alexa\source\repos\Artwork\Motherland.ps1' status
@@ -46,7 +52,7 @@ Install the .NET 10 SDK on Windows and Microsoft Edge WebView2 Runtime. The fram
 dotnet build Artwork.Win -c Release
 dotnet run --project Artwork.Tests -c Release
 dotnet run --project Artwork.Tests -c Release -- --xray
-dotnet publish Artwork.Win -c Release --no-self-contained -o build\Player
+dotnet publish Artwork.Win -c Release --no-self-contained -o build\Desktop
 ```
 
 The optional Xray test uses the local Happ installation and a dummy loopback server. For this installation, preserve the library choices at `C:\Users\alexa\AppData\Local\Artwork\MotherlandBest.json` and keep the application settings at `C:\Users\alexa\AppData\Roaming\Artwork\settings.json` private. Close Artwork before restoring either file. WebView2 session data stays under `C:\Users\alexa\AppData\Local\Artwork`. Sign in again after moving computers. The queue contains metadata only. Back up music separately.
