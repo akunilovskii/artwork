@@ -26,6 +26,8 @@
             </Style.Triggers>
         </Style>
         <Style x:Key="SummaryPanel" TargetType="Border">
+            <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+            <Setter Property="TextElement.FontSize" Value="14"/>
             <Setter Property="Background" Value="{DynamicResource SubtleSurfaceBrush}"/>
             <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
             <Setter Property="Margin" Value="0,10,0,0"/>
@@ -114,7 +116,7 @@
                         </DockPanel>
                         <Border x:Name="FolderSummary" Style="{StaticResource SummaryPanel}" Tag="{Binding EditingFolder}">
                             <DockPanel Margin="6,3">
-                                <TextBlock Width="136" Text="Путь" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                <TextBlock Width="118" Text="Путь" Style="{StaticResource SummaryLabel}"/>
                                 <TextBlock Text="{Binding MusicFolder}" ToolTip="{Binding MusicFolder}" TextTrimming="CharacterEllipsis"/>
                             </DockPanel>
                         </Border>
@@ -150,15 +152,15 @@
                         <Border x:Name="Mp3Summary" Style="{StaticResource SummaryPanel}" Tag="{Binding EditingMp3}">
                             <UniformGrid Columns="2" SizeChanged="ArrangeFields">
                                 <DockPanel Margin="6,3">
-                                    <TextBlock Width="136" Text="Шаблон имени" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Width="118" Text="Шаблон имени" Style="{StaticResource SummaryLabel}"/>
                                     <TextBlock Text="{Binding FilenamePattern}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FilenamePattern}"/>
                                 </DockPanel>
                                 <DockPanel Margin="6,3">
-                                    <TextBlock Width="136" Text="Обложка" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Width="118" Text="Обложка" Style="{StaticResource SummaryLabel}"/>
                                     <TextBlock><Run Text="{Binding ArtworkSize, Mode=OneWay}"/> px · JPEG <Run Text="{Binding JpegQuality, Mode=OneWay}"/>%</TextBlock>
                                 </DockPanel>
                                 <DockPanel Margin="6,3">
-                                    <TextBlock Width="136" Text="Пустой альбом" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Width="118" Text="Пустой альбом" Style="{StaticResource SummaryLabel}"/>
                                     <TextBlock TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -171,7 +173,7 @@
                                     </TextBlock>
                                 </DockPanel>
                                 <DockPanel Margin="6,3">
-                                    <TextBlock Width="136" Text="Various Artists" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Width="118" Text="Various Artists" Style="{StaticResource SummaryLabel}"/>
                                     <TextBlock TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -235,7 +237,7 @@
                         <DockPanel SizeChanged="ArrangeActions" LastChildFill="True">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button x:Name="YouTubeEdit" Style="{StaticResource EditAction}" Command="{Binding ToggleYouTubeEditorCommand}" Tag="{Binding EditingYouTube}" Margin="0,0,8,0"/>
-                                <Button Content="Войти в YouTube" Command="{Binding AuthorizeYouTubeCommand}" IsEnabled="{Binding YouTubeEnabled}"/>
+                                <Button Content="Войти в YouTube" Command="{Binding AuthorizeYouTubeCommand}"/>
                             </StackPanel>
                             <DockPanel>
                                 <Border Width="38" Height="38" CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource YouTubeBrush}" Margin="0,0,12,0">
@@ -260,10 +262,6 @@
                                                         <Setter Property="Text" Value="Требуется вход"/>
                                                         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding YouTubeEnabled}" Value="False">
-                                                        <Setter Property="Text" Value="Синхронизация выключена"/>
-                                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
-                                                    </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </TextBlock.Style>
@@ -274,11 +272,11 @@
                         <Border x:Name="YouTubeSummary" Style="{StaticResource SummaryPanel}" Tag="{Binding EditingYouTube}">
                             <UniformGrid Columns="2" SizeChanged="ArrangeFields">
                                 <DockPanel Margin="6,3">
-                                    <TextBlock Width="136" Text="ID клиента" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Width="118" Text="ID клиента" Style="{StaticResource SummaryLabel}"/>
                                     <TextBlock Text="{Binding YouTubeClientId}" TextTrimming="CharacterEllipsis" ToolTip="{Binding YouTubeClientId}"/>
                                 </DockPanel>
                                 <DockPanel Margin="6,3">
-                                    <TextBlock Width="136" Text="Секрет клиента" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Width="118" Text="Секрет клиента" Style="{StaticResource SummaryLabel}"/>
                                     <TextBlock TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -291,11 +289,11 @@
                                     </TextBlock>
                                 </DockPanel>
                                 <DockPanel Margin="6,3">
-                                    <TextBlock Width="136" Text="Адрес возврата" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Width="118" Text="Адрес возврата" Style="{StaticResource SummaryLabel}"/>
                                     <TextBlock Text="{Binding YouTubeRedirectUri}" TextTrimming="CharacterEllipsis" ToolTip="{Binding YouTubeRedirectUri}"/>
                                 </DockPanel>
                                 <DockPanel Margin="6,3">
-                                    <TextBlock Width="136" Text="Токен обновления" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                    <TextBlock Width="118" Text="Токен обновления" Style="{StaticResource SummaryLabel}"/>
                                     <TextBlock TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -310,22 +308,18 @@
                             </UniformGrid>
                         </Border>
                         <StackPanel x:Name="YouTubeEditor" Margin="0,8,0,0" Visibility="{Binding EditingYouTube, Converter={StaticResource EditorVisibility}}">
+                            <StackPanel Margin="0,4,0,4">
+                                <TextBlock Text="ID клиента" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                <TextBox x:Name="ClientInput" Text="{Binding YouTubeClientId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="ID клиента" VerticalContentAlignment="Center" MinHeight="32"/>
+                            </StackPanel>
                             <UniformGrid Columns="2" SizeChanged="ArrangeFields">
-                                <StackPanel Margin="0,4,10,4">
-                                    <TextBlock Text="ID клиента" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                    <TextBox x:Name="ClientInput" Text="{Binding YouTubeClientId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="ID клиента" VerticalContentAlignment="Center" MinHeight="32"/>
-                                </StackPanel>
                                 <StackPanel Margin="0,4,10,4">
                                     <TextBlock Text="Секрет клиента" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                     <PasswordBox x:Name="SecretInput" IsVisibleChanged="ShowSecret" PasswordChanged="EditSecret" VerticalContentAlignment="Center" MinHeight="32" AutomationProperties.Name="Секрет клиента"/>
                                 </StackPanel>
-                                <StackPanel Margin="0,4,10,4">
+                                <StackPanel Margin="0,4,0,4">
                                     <TextBlock Text="Адрес возврата" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                     <TextBox x:Name="RedirectInput" Text="{Binding YouTubeRedirectUri, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Адрес возврата" VerticalContentAlignment="Center" MinHeight="32"/>
-                                </StackPanel>
-                                <StackPanel Margin="0,4,10,4">
-                                    <TextBlock Text="Синхронизация" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                    <CheckBox Content="Включить синхронизацию" IsChecked="{Binding YouTubeEnabled}" MinHeight="32"/>
                                 </StackPanel>
                             </UniformGrid>
 

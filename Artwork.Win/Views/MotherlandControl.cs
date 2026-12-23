@@ -44,7 +44,7 @@ public partial class MotherlandView
                 settings.UpdateLayout();
                 bool editing = settings.FolderEditor.IsVisible && !settings.FolderSummary.IsVisible && settings.Mp3Editor.IsVisible && settings.YouTubeEditor.IsVisible &&
                     !settings.Mp3Summary.IsVisible && !settings.YouTubeSummary.IsVisible;
-                bool paired = settings.ClientInput.TranslatePoint(new Point(), settings).Y ==
+                bool paired = settings.RedirectInput.TranslatePoint(new Point(), settings).Y ==
                     settings.SecretInput.TranslatePoint(new Point(), settings).Y;
                 var quality = form.JpegQuality;
                 var size = form.ArtworkSize;
@@ -334,7 +334,7 @@ public partial class MotherlandView
         {
             settings.DataContext = new PreviewSettings(page == "settings-edit")
             {
-                MusicFolder = @"D:\Music\Indie", YouTubeEnabled = true, YouTubeClientId = "example.apps.googleusercontent.com",
+                MusicFolder = @"D:\Music\Indie", YouTubeClientId = "example.apps.googleusercontent.com",
                 YouTubeClientSecret = "sample", YouTubeRefreshToken = "sample", JpegQuality = 70
             };
             settings.SaveButton.IsEnabled = false;

@@ -23,7 +23,10 @@ public class AppSettings
     public bool AlbumArtistVariousArtists { get; set; } = false;
 
     // YouTube Data API integration settings
-    public bool YouTubeEnabled { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasYouTubeCredentials => !string.IsNullOrWhiteSpace(YouTubeClientId) &&
+        !string.IsNullOrWhiteSpace(YouTubeClientSecret) && !string.IsNullOrWhiteSpace(YouTubeRefreshToken);
+
     public string YouTubeClientId { get; set; } = string.Empty;
     public string YouTubeClientSecret { get; set; } = string.Empty;
     public string YouTubeRefreshToken { get; set; } = string.Empty;

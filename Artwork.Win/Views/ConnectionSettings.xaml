@@ -50,14 +50,14 @@
                 </DockPanel>
                 <StackPanel x:Name="Summary" Visibility="Collapsed" Margin="0,10,0,0">
                     <Border Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="12,9">
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="154"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid TextElement.FontWeight="SemiBold" TextElement.FontSize="14">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="118"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <TextBlock Text="Статус" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                            <TextBlock Text="Статус" Style="{StaticResource SummaryLabel}"/>
                             <TextBlock Grid.Column="1" Text="VPN подключён" Foreground="{DynamicResource Connected}" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Row="1" Text="Сервер" Margin="0,6,0,0" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                            <TextBlock Grid.Row="1" Text="Сервер" Margin="0,6,0,0" Style="{StaticResource SummaryLabel}"/>
                             <TextBlock Grid.Row="1" Grid.Column="1" x:Name="ActiveName" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                            <TextBlock Grid.Row="2" x:Name="AddressLabel" Margin="0,6,0,0" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                            <TextBlock Grid.Row="2" x:Name="AddressLabel" Margin="0,6,0,0" Style="{StaticResource SummaryLabel}"/>
                             <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ActiveAddress" Margin="0,6,0,0" TextWrapping="Wrap"/>
                         </Grid>
                     </Border>

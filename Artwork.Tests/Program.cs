@@ -48,6 +48,13 @@ Check(queue.Filter(0).SequenceEqual([first, second]), "Preserve order and remove
 Check(queue.Filter(2).Single() == blocked, "Keep unavailable tracks");
 var preferences = JsonSerializer.Deserialize<Artwork.Core.Configuration.AppSettings>("{}")!;
 Check(preferences.FilterMode == 4, "Open legacy settings with all tracks");
+var legacyConnection = JsonSerializer.Deserialize<Artwork.Core.Configuration.AppSettings>("""{"YouTubeEnabled":false}""")!;
+Check(!legacyConnection.HasYouTubeCredentials, "Allow local use without Google credentials");
+legacyConnection.YouTubeClientId = "client";
+legacyConnection.YouTubeClientSecret = "secret";
+legacyConnection.YouTubeRefreshToken = "token";
+Check(legacyConnection.HasYouTubeCredentials && !JsonSerializer.Serialize(legacyConnection).Contains("YouTubeEnabled"),
+    "Ignore the legacy switch when Google credentials are present");
 preferences.FilterMode = 0;
 preferences.Playback = new("01 - Artist - Song.mp3", null, "Artist", "Song", 36.75, 212);
 var restoredPreferences = JsonSerializer.Deserialize<Artwork.Core.Configuration.AppSettings>(JsonSerializer.Serialize(preferences))!;

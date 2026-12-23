@@ -25,7 +25,6 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool editingFolder;
     [ObservableProperty] private bool editingMp3;
     [ObservableProperty] private bool editingYouTube;
-    [ObservableProperty] private bool youTubeEnabled;
     [ObservableProperty] private string youTubeClientId = string.Empty;
     [ObservableProperty] private string youTubeClientSecret = string.Empty;
     [ObservableProperty] private string youTubeRefreshToken = string.Empty;
@@ -74,7 +73,7 @@ public partial class SettingsViewModel : ObservableObject
         return !IsBusy && (MusicFolder != saved.MusicFolder || FilenamePattern != saved.FilenamePattern ||
             KeepExistingAlbum != saved.KeepExistingAlbum || AlbumArtistVariousArtists != saved.AlbumArtistVariousArtists ||
             ArtworkSize != saved.ArtworkSize || JpegQuality != saved.JpegQuality ||
-            YouTubeEnabled != saved.YouTubeEnabled || YouTubeClientId != saved.YouTubeClientId ||
+            YouTubeClientId != saved.YouTubeClientId ||
             YouTubeClientSecret != saved.YouTubeClientSecret || YouTubeRefreshToken != saved.YouTubeRefreshToken ||
             YouTubeRedirectUri != saved.YouTubeRedirectUri);
     }
@@ -164,7 +163,13 @@ public partial class SettingsViewModel : ObservableObject
         finally { IsBusy = false; }
     }
 
-    private bool Validate() => ValidateFileOptions() && (!YouTubeEnabled || ValidateYouTube());
+    private bool Validate()
+    {
+        var saved = _settingsStore.Current;
+        bool connectionChanged = YouTubeClientId != saved.YouTubeClientId ||
+            YouTubeClientSecret != saved.YouTubeClientSecret || YouTubeRedirectUri != saved.YouTubeRedirectUri;
+        return ValidateFileOptions() && (!connectionChanged || ValidateYouTube());
+    }
 
     private bool ValidateFileOptions()
     {
@@ -193,7 +198,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(YouTubeClientId) || string.IsNullOrWhiteSpace(YouTubeClientSecret))
         {
-            _dialogs.ShowMessage("Settings", "Google OAuth Client ID and Client Secret are required.");
+            _dialogs.ShowMessage("YouTube Music", "Нажми «Изменить» и укажи ID и секрет клиента Google.");
             return false;
         }
 
@@ -201,7 +206,7 @@ public partial class SettingsViewModel : ObservableObject
             !Uri.TryCreate(YouTubeRedirectUri, UriKind.Absolute, out var redirectUri) ||
             !string.Equals(redirectUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
         {
-            _dialogs.ShowMessage("Settings", "Enter a valid HTTP loopback redirect URI for Google OAuth.");
+            _dialogs.ShowMessage("YouTube Music", "Проверь локальный адрес возврата для входа в Google.");
             return false;
         }
 
@@ -249,7 +254,6 @@ public partial class SettingsViewModel : ObservableObject
     private void LoadYouTubeSettings()
     {
         var settings = _settingsStore.Current;
-        YouTubeEnabled = settings.YouTubeEnabled;
         YouTubeClientId = settings.YouTubeClientId;
         YouTubeClientSecret = settings.YouTubeClientSecret;
         YouTubeRefreshToken = settings.YouTubeRefreshToken;
@@ -265,7 +269,6 @@ public partial class SettingsViewModel : ObservableObject
         settings.AlbumArtistVariousArtists = AlbumArtistVariousArtists;
         settings.ArtworkSize = ArtworkSize;
         settings.JpegQuality = JpegQuality;
-        settings.YouTubeEnabled = YouTubeEnabled;
         settings.YouTubeClientId = YouTubeClientId;
         settings.YouTubeClientSecret = YouTubeClientSecret;
         settings.YouTubeRefreshToken = YouTubeRefreshToken;
@@ -284,7 +287,6 @@ public partial class SettingsViewModel : ObservableObject
             FilenamePattern = FilenamePattern,
             KeepExistingAlbum = KeepExistingAlbum,
             AlbumArtistVariousArtists = AlbumArtistVariousArtists,
-            YouTubeEnabled = YouTubeEnabled,
             YouTubeClientId = YouTubeClientId,
             YouTubeClientSecret = YouTubeClientSecret,
             YouTubeRefreshToken = YouTubeRefreshToken,

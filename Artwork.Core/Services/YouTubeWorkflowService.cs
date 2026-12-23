@@ -187,12 +187,9 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
 
     private static void ValidateCredentials(AppSettings settings)
     {
-        if (!settings.YouTubeEnabled ||
-            string.IsNullOrWhiteSpace(settings.YouTubeClientId) ||
-            string.IsNullOrWhiteSpace(settings.YouTubeClientSecret) ||
-            string.IsNullOrWhiteSpace(settings.YouTubeRefreshToken))
+        if (!settings.HasYouTubeCredentials)
         {
-            throw new InvalidOperationException("Configure, authorize, and enable YouTube Music first.");
+            throw new InvalidOperationException("Войди в YouTube в настройках.");
         }
     }
 }

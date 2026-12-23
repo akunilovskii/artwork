@@ -77,7 +77,7 @@ public partial class YouTubeViewModel : ObservableObject
     {
         var revision = ++_accountRevision;
         var settings = _settingsStore.Current;
-        if (!settings.YouTubeEnabled || string.IsNullOrWhiteSpace(settings.YouTubeRefreshToken))
+        if (!settings.HasYouTubeCredentials)
         {
             AccountAvailable = false;
             return;
@@ -293,15 +293,7 @@ public partial class YouTubeViewModel : ObservableObject
     {
         _library.Initialize();
         _ = CheckFolderAsync();
-        if (!_settingsStore.Current.YouTubeEnabled)
-        {
-            SelectedPlaylist = null;
-            Playlists.Clear();
-            Songs.Message = "Включи синхронизацию с YouTube Music в настройках.";
-            UpdateComparison();
-            return;
-        }
-        if (Playlists.Count == 0 && !IsBusy)
+        if ((Playlists.Count == 0 || !_settingsStore.Current.HasYouTubeCredentials) && !IsBusy)
         {
             await LoadPlaylistsAsync();
         }
@@ -355,11 +347,11 @@ public partial class YouTubeViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            if (!_settingsStore.Current.YouTubeEnabled)
+            if (!_settingsStore.Current.HasYouTubeCredentials)
             {
                 SelectedPlaylist = null;
                 Playlists.Clear();
-                Songs.Message = "Включи синхронизацию с YouTube Music в настройках.";
+                Songs.Message = "Войди в YouTube в настройках, чтобы загрузить плейлисты.";
                 return;
             }
             _accountRevision++;
