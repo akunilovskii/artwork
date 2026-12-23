@@ -1,0 +1,277 @@
+<UserControl x:Class="Artwork.Win.Views.LibraryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:vm="clr-namespace:Artwork.Win.ViewModels"
+             xmlns:views="clr-namespace:Artwork.Win.Views"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="960"
+             d:DesignHeight="760">
+    <UserControl.Resources>
+        <Style x:Key="PlaylistPicker" TargetType="ComboBox">
+            <Setter Property="MaxDropDownHeight" Value="320"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="Option" Background="Transparent" CornerRadius="5" Padding="10,8" Margin="0,1">
+                                        <DockPanel>
+                                            <Path x:Name="Tick" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Hidden"
+                                                  Stroke="{DynamicResource Accent}" StrokeThickness="1.8" Data="M0,5 L4,9 12,1"/>
+                                            <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" Foreground="{DynamicResource Ink}"
+                                                       FontSize="13" FontWeight="Normal" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                                            <Setter TargetName="Option" Property="Background" Value="{DynamicResource Highlight}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="Option" Property="Background" Value="{DynamicResource Hover}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid x:Name="Anchor">
+                            <ToggleButton HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Padding="0" Margin="0" Focusable="False" Cursor="Hand" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Face" Background="{DynamicResource SurfaceBrush}" BorderThickness="1"
+                                                BorderBrush="{DynamicResource BorderBrush}" CornerRadius="7"/>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <DockPanel Margin="12,0" IsHitTestVisible="False" VerticalAlignment="Center">
+                                <Path Data="M0,0 H13 M0,5 H10 M0,10 H6 M10,8 L15,11 10,14 Z" Stroke="{DynamicResource Accent}"
+                                      StrokeThickness="1.5" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Path x:Name="Chevron" DockPanel.Dock="Right" Data="M0,0 L5,5 10,0" Stroke="{DynamicResource SecondaryTextBrush}"
+                                      StrokeThickness="1.5" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                <TextBlock Text="{Binding SelectedItem.Name, RelativeSource={RelativeSource TemplatedParent}, FallbackValue='Выбери плейлист', TargetNullValue='Выбери плейлист'}"
+                                           FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding ElementName=Anchor}" VerticalOffset="4"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" PopupAnimation="Fade">
+                                <Border Width="{Binding ActualWidth, ElementName=Anchor}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="5">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsDropDownOpen" Value="True"><Setter TargetName="Chevron" Property="Data" Value="M0,5 L5,0 10,5"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Anchor" Property="Opacity" Value=".6"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ScopeTab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+            <Setter Property="Command" Value="{Binding ChangeScopeCommand}"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".58"/></Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <DockPanel Margin="16,14,16,10">
+        <DockPanel DockPanel.Dock="Top" Height="34">
+            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8F1;" FontSize="21" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Accent}" Margin="0,0,10,0"/>
+            <TextBlock Text="Медиатека" Style="{StaticResource PageTitleStyle}" Margin="0" VerticalAlignment="Center"/>
+            <DockPanel Margin="18,0,0,0" VerticalAlignment="Center" ToolTip="{Binding MusicFolder}" TextElement.FontSize="12">
+                <DockPanel.Style>
+                    <Style TargetType="DockPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            <DataTrigger Binding="{Binding DataContext.IsNotificationVisible, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DockPanel.Style>
+                <Path Stroke="{DynamicResource SecondaryTextBrush}" StrokeThickness="1.25" StrokeLineJoin="Round" VerticalAlignment="Center"
+                      Data="M1,2 H6 L8,4 H16 V14 H1 Z M1,6 H16" Margin="0,0,7,0"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding FolderStatus}" Margin="10,0,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding FolderAvailable}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Connected}"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding MusicFolder}" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <Grid>
+                <ContentControl Style="{StaticResource HeaderNotice}"/>
+                <TextBlock Text="{Binding ProgressMessage}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           HorizontalAlignment="Right" Background="{DynamicResource AppCanvasBrush}" Padding="12,0,0,0"
+                           Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13"
+                           Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+            </Grid>
+        </DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,12,0,8" SizeChanged="ArrangeCommands" x:Name="Toolbar">
+            <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" MaxWidth="340"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="4*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ComboBox Style="{StaticResource PlaylistPicker}" x:Name="Picker" ItemsSource="{Binding Playlists}"
+                      SelectedItem="{Binding SelectedPlaylist}" TextSearch.TextPath="Name" ToolTip="{Binding SelectedPlaylist.Name}"
+                      IsEnabled="{Binding CanChoosePlaylist}" AutomationProperties.Name="Плейлист"/>
+            <Button Grid.Column="1" Command="{Binding RefreshPlaylistsCommand}" IsEnabled="{Binding CanChoosePlaylist}" Margin="7,0" Padding="0" Width="36"
+                    FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" ToolTip="Обновить медиатеку и плейлисты" AutomationProperties.Name="Обновить"/>
+            <ContentControl Grid.Column="2" Content="{Binding DisplaySongs}" ContentTemplate="{StaticResource SongSearch}"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            <StackPanel x:Name="Commands" Grid.Column="3" Orientation="Horizontal" Height="36" Margin="8,0,0,0" HorizontalAlignment="Left">
+                <Button Content="Найти совпадения" Command="{Binding DiscoverCommand}" IsEnabled="{Binding CanFind}" Padding="12,6"/>
+                <Button Command="{Binding SelectExactCommand}" IsEnabled="{Binding CanEdit}" Margin="7,0,0,0" HorizontalAlignment="Left" Padding="12,6">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Content" Value="Выбрать точные"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding AllExact}" Value="True"><Setter Property="Content" Value="Снять точные"/></DataTrigger>
+                                <DataTrigger Binding="{Binding ExactCount}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Margin="7,0,0,0" Padding="12,6" Content="{Binding SelectedCount}" ContentStringFormat="Добавить ({0})"
+                        Command="{Binding AddSelectedCommand}" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanAdd}"/>
+            </StackPanel>
+        </Grid>
+        <DockPanel DockPanel.Dock="Top">
+            <Button DockPanel.Dock="Right" Content="&#xE8CB;" FontFamily="Segoe MDL2 Assets" Width="34" Padding="0"
+                    ToolTip="Применить порядок медиатеки в YouTube" AutomationProperties.Name="Упорядочить плейлист"
+                    Command="{Binding SortCommand}" IsEnabled="{Binding CanSort}"/>
+            <WrapPanel TextElement.FontSize="13">
+                <Button CommandParameter="{x:Static vm:PlaylistView.Library}" Margin="0,0,3,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Scope}" Value="Library">
+                                    <Setter Property="Background" Value="{DynamicResource Highlight}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Все"/>
+                        <TextBlock Text="{Binding Library.Items.Length}" Margin="7,0,0,0" Opacity=".85" />
+                    </StackPanel>
+                </Button>
+                <Button CommandParameter="{x:Static vm:PlaylistView.Missing}" Margin="0,0,3,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Scope}" Value="Missing">
+                                    <Setter Property="Background" Value="{DynamicResource Highlight}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Нет в плейлисте"/>
+                        <TextBlock Text="{Binding MissingCount}" Margin="7,0,0,0" Opacity=".85" Visibility="{Binding Songs.IsLoaded, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </StackPanel>
+                </Button>
+                <Button CommandParameter="{x:Static vm:PlaylistView.Review}" Margin="0,0,3,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Scope}" Value="Review">
+                                    <Setter Property="Background" Value="{DynamicResource Highlight}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Проверить"/>
+                        <TextBlock Text="{Binding ReviewCount}" Margin="7,0,0,0" Opacity=".85" Visibility="{Binding Songs.IsLoaded, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </StackPanel>
+                </Button>
+                <Button CommandParameter="{x:Static vm:PlaylistView.Playlist}" Margin="0,0,3,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Scope}" Value="Playlist">
+                                    <Setter Property="Background" Value="{DynamicResource Highlight}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="YouTube Music"/>
+                        <TextBlock Text="{Binding Songs.Items.Length}" Margin="7,0,0,0" Opacity=".85" Visibility="{Binding Songs.IsLoaded, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+        </DockPanel>
+        <Grid DockPanel.Dock="Top" Height="3" Margin="0,3,0,0">
+            <ProgressBar Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsProgressIndeterminate}" Foreground="{DynamicResource Accent}"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        </Grid>
+        <Grid DockPanel.Dock="Top" Height="32" Margin="0,0,0,2" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="98"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="208"/></Grid.ColumnDefinitions>
+            <TextBlock Text="№" Margin="14,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="На компьютере" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Text="YouTube Music" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="3" Text="Статус" VerticalAlignment="Center"/>
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Scope}" Value="Playlist"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        <DataTrigger Binding="{Binding Songs.IsLoaded}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+        </Grid>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding PlaylistNotice}" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Margin" Value="4,0,0,10"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding PlaylistNotice}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <views:SongList DataContext="{Binding DisplaySongs}"/>
+    </DockPanel>
+</UserControl>

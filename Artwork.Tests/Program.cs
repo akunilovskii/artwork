@@ -143,8 +143,30 @@ if (args.Contains("--music"))
 }
 
 var entry = new YouTubePlaylistEntry("entry-1", "video-1", "Всё остановится", "Lurmish - Topic");
+var playlist = new PlaylistIndex([entry, new("entry-2", "video-2", "Арт – Море", "Label"), entry]);
+Check(playlist.Contains("LURMISH", "Все остановится") && playlist.Contains("арт", "Море"),
+    "Recognize topic channels and artist-prefixed playlist titles");
+Check(!playlist.Contains("Другой", "Море") && !playlist.Contains("Арт", "Море (live)")
+    && !playlist.Contains("", "Море") && !new PlaylistIndex([]).Contains("Арт", "Море"),
+    "Keep different artists, versions and empty playlists distinct");
 Check(entry.Matches("Lurmish", "Все остановится") && !entry.Matches("Lurmish", "Всё")
     && !entry.Matches("Other", "Всё остановится"), "Only match exact artist and song for removal");
+Check(!YouTubeService.IsPossibleMatch("Lurmish – Всё остановится | РЕАКЦИЯ и РАЗБОР", "MAGGFA", "Lurmish", "Всё остановится"),
+    "Exclude reaction videos from suggestions");
+Check(YouTubeService.IsPossibleMatch("Всё остановится", "Карина Люрмиш - Topic", "Lurmish", "Всё остановится"),
+    "Suggest a translated artist alias for review");
+Check(YouTubeService.IsPossibleMatch("Механическое сердце", "Резина - Topic", "Резина, Евгения Корсетова", "Механическое сердце"),
+    "Recognize the primary performer of a collaboration");
+var tracks = new[] { "31", "32", "01", "02", "03", "34" }.Select(id => new YouTubePlaylistEntry(id, id, id, "Test")).ToList();
+var order = new[] { "01", "02", "03", "31", "32", "34" };
+var moves = YouTubeService.PlanOrder(tracks, order);
+foreach (var move in moves)
+{
+    tracks.Remove(move.Track);
+    tracks.Insert(move.Position, move.Track);
+}
+Check(tracks.Select(t => t.VideoId).SequenceEqual(order) && moves.Count == 2 &&
+    YouTubeService.PlanOrder(tracks, order).Count == 0, "Restore library order without re-adding playlist entries");
 using var fake = new PlaylistTestHandler();
 using var testClient = new HttpClient(fake);
 var testService = new YouTubeService(testClient, new Artwork.Core.Configuration.AppSettings { YouTubePlaylistId = "test-list" });

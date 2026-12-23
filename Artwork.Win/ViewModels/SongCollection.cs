@@ -1,11 +1,14 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows.Media.Imaging;
+using Artwork.Core.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Artwork.Win.ViewModels;
 
-public sealed record SongItem(int Number, string Title, string Artist, string Detail, object? Cover, string? LocalPath = null)
+public sealed record SongItem(int Number, string Title, string Artist, string Detail, object? Cover, string? LocalPath = null,
+    string? PlaylistStatus = null, bool? InPlaylist = null, string? RemoteTitle = null,
+    string? RemoteArtist = null, string? VideoId = null, bool Review = false, YouTubeCandidateItem? Candidate = null)
 {
     public static SongItem FromVideo(int number, string id, string title, string channel)
     {
@@ -92,17 +95,34 @@ internal sealed class FolderSongs
 public sealed partial class SongCollection(string emptyHint) : ObservableObject
 {
     private readonly string _emptyHint = emptyHint;
+    [ObservableProperty] private SongItem? current;
     [ObservableProperty] private SongItem[] items = [];
     [ObservableProperty] private string message = emptyHint;
     [ObservableProperty] private string query = "";
-    [ObservableProperty] private bool toolsOpen;
+    [ObservableProperty] private bool loadedEmpty;
+    [ObservableProperty] private bool isLoaded;
+    [ObservableProperty] private bool isLoading;
 
-    [CommunityToolkit.Mvvm.Input.RelayCommand]
-    private void ToggleTools() => ToolsOpen = !ToolsOpen;
+    public string CountLabel
+    {
+        get
+        {
+            int count = Items.Length;
+            string unit = count % 100 is >= 11 and <= 14 ? "треков" : (count % 10) switch
+            {
+                1 => "трек",
+                2 or 3 or 4 => "трека",
+                _ => "треков"
+            };
+            return $"{count} {unit}";
+        }
+    }
 
     public IEnumerable<SongItem> Visible => string.IsNullOrWhiteSpace(Query) ? Items :
         Items.Where(item => item.Title.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
-            || item.Artist.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase));
+            || item.Artist.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
+            || item.RemoteTitle?.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase) == true
+            || item.RemoteArtist?.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase) == true);
 
     public string EmptyText => Items.Length == 0 ? Message : "Ничего не найдено";
     private CancellationTokenSource? _loading;
@@ -113,6 +133,7 @@ public sealed partial class SongCollection(string emptyHint) : ObservableObject
     {
         OnPropertyChanged(nameof(Visible));
         OnPropertyChanged(nameof(EmptyText));
+        OnPropertyChanged(nameof(CountLabel));
     }
 
     public async Task LoadAsync(Func<CancellationToken, Task<SongItem[]>>? load, bool keepRows = false)
@@ -120,6 +141,9 @@ public sealed partial class SongCollection(string emptyHint) : ObservableObject
         _loading?.Cancel();
         using var request = new CancellationTokenSource();
         _loading = request;
+        IsLoading = load != null;
+        IsLoaded = false;
+        LoadedEmpty = false;
         if (!keepRows || load == null) Items = [];
         Message = load == null ? _emptyHint : "Загружаем треки…";
         try
@@ -128,6 +152,8 @@ public sealed partial class SongCollection(string emptyHint) : ObservableObject
             var songs = await load(request.Token);
             if (request.IsCancellationRequested) return;
             Items = songs;
+            LoadedEmpty = songs.Length == 0;
+            IsLoaded = true;
             Message = songs.Length == 0 ? "Здесь пока нет треков" : "";
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
@@ -137,6 +163,13 @@ public sealed partial class SongCollection(string emptyHint) : ObservableObject
             Items = [];
             Message = "Не удалось загрузить треки. Попробуй обновить список.";
         }
-        finally { if (_loading == request) _loading = null; }
+        finally
+        {
+            if (_loading == request)
+            {
+                _loading = null;
+                IsLoading = false;
+            }
+        }
     }
 }

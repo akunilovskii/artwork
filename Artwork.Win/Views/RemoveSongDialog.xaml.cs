@@ -111,6 +111,8 @@ public partial class RemoveSongDialog : Window
                 var current = new FileInfo(_file.FullName);
                 if (!IsLocal(current, _shell.Motherland.MusicFolder) || current.Length != _file.Length ||
                     current.LastWriteTimeUtc != _file.LastWriteTimeUtc) throw new IOException();
+                if (string.Equals(_shell.Motherland.LocalSong?.LocalPath, current.FullName, StringComparison.OrdinalIgnoreCase))
+                    _shell.Motherland.LocalTransport?.Invoke("stop");
                 FileSystem.DeleteFile(current.FullName, UIOption.AllDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
             }
             Hint.Text = local && remote ? "Файл в корзине. Трек убран из плейлиста."

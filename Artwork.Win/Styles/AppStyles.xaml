@@ -6,6 +6,52 @@
     <Thickness x:Key="PageContentMargin">20</Thickness>
     <CornerRadius x:Key="ButtonRadius">7</CornerRadius>
 
+    <Style x:Key="HeaderNotice" TargetType="ContentControl">
+        <Setter Property="DataContext" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"/>
+        <Setter Property="Content" Value="{Binding}"/>
+        <Setter Property="ContentTemplate" Value="{DynamicResource NotificationContent}"/>
+        <Setter Property="ToolTip" Value="{Binding NotificationMessage}"/>
+        <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
+        <Setter Property="Margin" Value="12,0,0,0"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsNotificationVisible}" Value="True">
+                <Setter Property="IsHitTestVisible" Value="True"/>
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14"/></Storyboard></BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                    <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.14"/></Storyboard></BeginStoryboard>
+                </DataTrigger.ExitActions>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <DataTemplate x:Key="SongSearch">
+        <Grid>
+            <TextBox x:Name="Search" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Padding="32,6,10,6"
+                     VerticalContentAlignment="Center" AutomationProperties.Name="Поиск по трекам и исполнителям"/>
+            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="11,0,0,0"
+                       Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False"/>
+            <TextBlock Text="Трек или исполнитель" Margin="34,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                       Foreground="{DynamicResource SecondaryTextBrush}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </DataTemplate>
+
     <Style x:Key="PageTitleStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="23" />
         <Setter Property="FontWeight" Value="SemiBold" />

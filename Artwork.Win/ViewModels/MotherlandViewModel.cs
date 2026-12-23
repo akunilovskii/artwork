@@ -115,7 +115,17 @@ public partial class MotherlandViewModel : ObservableObject
         OnPropertyChanged(nameof(HasNext));
         OnPropertyChanged(nameof(Summary));
     }
-    [ObservableProperty] private PlayerRow? selected;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NowPlaying))]
+    private PlayerRow? selected;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NowPlaying))]
+    private SongItem? localSong;
+
+    public object? NowPlaying => (object?)LocalSong ?? Selected;
+    internal Action<SongItem>? PlayLocal { get; set; }
+    internal Action<string>? LocalTransport { get; set; }
     [ObservableProperty] private List<PlayerRow> rows = [];
     [ObservableProperty] private string status = "Открываем VK…";
     [ObservableProperty] private string query = "";
@@ -124,7 +134,8 @@ public partial class MotherlandViewModel : ObservableObject
     [RelayCommand]
     private async Task ToggleAsync()
     {
-        if (Selected != null && Play != null) await Play(Selected.Id);
+        if (LocalSong != null) LocalTransport?.Invoke("toggle");
+        else if (Selected != null && Play != null) await Play(Selected.Id);
     }
 
     private Task<LocalMusicIndex>? _library;
@@ -306,6 +317,11 @@ public partial class MotherlandViewModel : ObservableObject
     [RelayCommand]
     private async Task MoveAsync(string direction)
     {
+        if (LocalSong != null)
+        {
+            LocalTransport?.Invoke(direction);
+            return;
+        }
         if (Selected == null || Play == null) return;
         var index = Rows.IndexOf(Selected);
         if (direction != "back") await LoadNextIfNeeded(index);

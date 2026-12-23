@@ -36,15 +36,44 @@ public partial class MotherlandView
                 var navigation = (MainWindowViewModel)shell.DataContext;
                 switch (value)
                 {
-                    case "library": navigation.ShowScanCommand.Execute(null); break;
                     case "settings": navigation.ShowSettingsCommand.Execute(null); break;
-                    case "youtube": await navigation.ShowYouTubeCommand.ExecuteAsync(null); break;
+                    case "library": case "youtube": await navigation.ShowLibraryCommand.ExecuteAsync(null); break;
                     default: navigation.ShowMotherlandCommand.Execute(null); break;
                 }
                 await Dispatcher.InvokeAsync(UpdateLayout);
                 break;
+            case "picker" when SectionContent.Content is YouTubeViewModel && value is "open" or "close":
+                var picker = FindChild<LibraryView>(SectionContent)?.Picker;
+                if (picker == null) return new { error = "Open YouTube Music first" };
+                var face = FindChild<System.Windows.Controls.Primitives.ToggleButton>(picker);
+                if (face != null && picker.IsDropDownOpen != (value == "open"))
+                    ((System.Windows.Automation.Provider.IToggleProvider)new System.Windows.Automation.Peers.ToggleButtonAutomationPeer(face)).Toggle();
+                await Dispatcher.InvokeAsync(UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                var popup = picker.Template.FindName("PART_Popup", picker) as System.Windows.Controls.Primitives.Popup;
+                return new { picker.IsEnabled, picker.IsDropDownOpen, count = picker.Items.Count, buttonWidth = face?.ActualWidth, fieldWidth = picker.ActualWidth,
+                    rendered = picker.Items.Cast<object>().Count(item => picker.ItemContainerGenerator.ContainerFromItem(item) is ComboBoxItem { ActualHeight: > 0 }),
+                    width = popup?.Child.RenderSize.Width, height = popup?.Child.RenderSize.Height };
+            case "library-play" when SectionContent.Content is YouTubeViewModel scan && number > 0:
+                if (scan.DisplaySongs.Visible.ElementAtOrDefault(number - 1) is not { } local)
+                    return new { error = "Unknown library row" };
+                var list = FindChild<LibraryView>(SectionContent);
+                var rows = list == null ? null : FindChild<SongList>(list)?.Songs;
+                if (rows == null) return new { error = "Open the library first" };
+                rows.ScrollIntoView(local);
+                rows.UpdateLayout();
+                if (rows.ItemContainerGenerator.ContainerFromItem(local) is not ListBoxItem container)
+                    return new { error = "Row unavailable" };
+                container.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
+                    Environment.TickCount, System.Windows.Input.MouseButton.Left) { RoutedEvent = MouseLeftButtonUpEvent });
+                break;
+            case "compare" when SectionContent.Content is YouTubeViewModel music:
+                if (value == "find" && music.CanFind) await music.DiscoverCommand.ExecuteAsync(null);
+                else if (Enum.TryParse<PlaylistView>(value, true, out var scope)) music.Scope = scope;
+                break;
             case "connection":
-                ((MainWindowViewModel)shell.DataContext).ShowConnectionCommand.Execute(null);
+                ((MainWindowViewModel)shell.DataContext).ShowSettingsCommand.Execute(null);
+                await Dispatcher.InvokeAsync(UpdateLayout);
+                ConnectionForm.BringIntoView();
                 return new { settings = ConnectionForm.IsVisible, login = LoginPanel.IsVisible, active = ConnectionForm.Summary.IsVisible,
                     named = ConnectionForm.ActiveName.Text is not ("" or "Сохранённый сервер"),
                     sourceSaved = ConnectionForm.AddressLabel.Text != "Адрес сервера",
@@ -97,12 +126,13 @@ public partial class MotherlandView
             case "previous": case "next":
                 await vm.MoveCommand.ExecuteAsync(parts[0] == "previous" ? "back" : "next"); break;
             case "skip": case "reset": await vm.DecideCommand.ExecuteAsync(parts[0]); break;
-            case "toggle" when vm.Selected != null: await Play(vm.Selected.Id); break;
-            case "pause": await Browser.ExecuteScriptAsync(PauseScript); break;
+            case "toggle": await vm.ToggleCommand.ExecuteAsync(null); break;
+            case "pause" when _localPlayer != null: SetLocalPlaying(false); break;
+            case "pause" when Browser?.CoreWebView2 != null: await Browser.ExecuteScriptAsync(PauseScript); break;
             case "import": await ImportAsync(); break;
             case "refresh": Browser.CoreWebView2?.Navigate(Url); break;
             case "snapshot": return Snapshot();
-            case "layout" when value is "library" or "settings" or "youtube" or "dialog" or "connection" or "sync":
+            case "layout" when value is "library" or "settings" or "youtube" or "dialog" or "connection" or "sync" or "empty":
                 return LayoutPreview(value);
             case "size" when value is "compact" or "normal":
                 var window = Window.GetWindow(this);
@@ -121,27 +151,44 @@ public partial class MotherlandView
                 .Count(p => p.IsVisible && VisualTreeHelper.GetChildrenCount(p) > 0),
             playerVisible = PlayerPanel.IsVisible, playlistVisible = Playlist.IsVisible,
             panelWidth = PlayerPanel.ActualWidth, panelHeight = PlayerPanel.ActualHeight,
+            comparison = SectionContent.Content is YouTubeViewModel yt ? new
+            {
+                library = yt.Library.Items.Length, remote = yt.Songs.Items.Length, ready = yt.Songs.IsLoaded,
+                missing = yt.MissingCount, review = yt.ReviewCount, found = yt.FoundCount, selected = yt.SelectedCount,
+                visible = yt.DisplaySongs.Visible.Count(), covers = yt.Library.Items.Count(row => row.Cover != null),
+                scope = yt.Scope.ToString(), yt.CanFind, yt.CanSort, yt.CanAdd
+            } : null,
             songState = SectionContent.Content switch
             {
-                ScanViewModel scan => scan.Songs.Message,
-                YouTubeViewModel youtube => youtube.Songs.Message,
+                YouTubeViewModel youtube => youtube.DisplaySongs.Message,
                 _ => ""
             },
             songs = SectionContent.Content switch
             {
-                ScanViewModel scan => scan.Songs.Items.Length,
-                YouTubeViewModel youtube => youtube.Songs.Items.Length,
+                YouTubeViewModel youtube => youtube.DisplaySongs.Items.Length,
                 _ => 0
             },
-            appearance = shell.Look.ToString(), pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
+            appearance = shell.Look.ToString(), pid = Environment.ProcessId, windowState = Window.GetWindow(this)?.WindowState.ToString(), vm.Page, vm.PageCount, vm.Volume, sources = _sources.Count, duration = vm.Selected?.Track.Seconds, audio = _localPlayer != null ? _localPlaying : Browser?.CoreWebView2?.IsDocumentPlayingAudio, vm.Mode, vm.NewestFirst, count = vm.Rows.Count,
             thumbnails = vm.VisibleRows.Count(r => r.Thumbnail != null),
             cover = _coverWidth, saved = vm.Rows.Count(r => r.LocalPath != null),
             position = Timeline.Value, length = Timeline.Maximum, canSeek = Timeline.IsEnabled,
             shell.ActualWidth, shell.ActualHeight,
             visible = vm.VisibleRows.Count(), first = vm.VisibleRows.FirstOrDefault()?.Number,
             selected = vm.Selected == null ? 0 : vm.Rows.IndexOf(vm.Selected) + 1,
-            track = vm.Selected?.Label, vm.Summary, vm.Status, vk
+            localNumber = vm.LocalSong?.Number, queue = _localQueue.Length,
+            track = vm.LocalSong?.Title ?? vm.Selected?.Label, vm.Summary, vm.Status, vk
         };
+    }
+
+    private static T? FindChild<T>(DependencyObject root) where T : FrameworkElement
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T view) return view;
+            if (FindChild<T>(child) is { } nested) return nested;
+        }
+        return null;
     }
 
     private static FrameworkElement PreviewDialog()
@@ -163,19 +210,38 @@ public partial class MotherlandView
         return view;
     }
 
-    private static object PreviewSongs(bool sync = false)
+    private static object PreviewSongs(bool sync = false, bool empty = false)
     {
         var songs = new SongCollection("")
         {
             Items = Enumerable.Range(1, 14).Select(i => new SongItem(i, $"Композиция {i}",
                 $"Исполнитель {i}", "3:15", null)).ToArray()
         };
-        songs.ToolsOpen = sync;
+        if (empty)
+        {
+            songs.Items = [];
+            songs.LoadedEmpty = true;
+        }
+        songs.IsLoaded = true;
+        var display = new SongCollection("Плейлист пока пуст")
+        {
+            Items = songs.Items.Select(item => item with
+            {
+                RemoteTitle = item.Title, RemoteArtist = item.Artist + " - Topic",
+                InPlaylist = item.Number % 3 == 1, Review = item.Number % 3 == 2,
+                PlaylistStatus = item.Number % 3 == 1 ? "В плейлисте" : item.Number % 3 == 2 ? "Проверить" : "Найдено",
+                Candidate = item.Number % 3 == 1 ? null : new Artwork.Core.Models.YouTubeCandidateItem
+                    { RemoteUri = "preview", IsSelected = item.Number % 3 == 0 }
+            }).ToArray()
+        };
+        var playlist = new Artwork.Core.Models.PlaylistOption("preview", "Russian Indie 2026");
         return new
         {
             Songs = songs, MusicFolder = "Музыка", FolderStatus = "Доступна", FolderAvailable = true,
-            MatchHint = "Найди треки из медиатеки, которых ещё нет в плейлисте.",
-            Playlists = new[] { new { Name = "Подборка" } }
+            DisplaySongs = display, Library = songs, MissingCount = 9, ReviewCount = 5, FoundCount = 9,
+            SelectedCount = 4, ExactCount = 4, CanChoosePlaylist = true, CanSort = true, CanFind = true, CanAdd = true, CanEdit = true,
+            Scope = empty ? PlaylistView.Playlist : PlaylistView.Library, PlaylistNotice = (string?)null,
+            Playlists = new[] { playlist }, IsBusy = false
         };
     }
 
@@ -184,12 +250,13 @@ public partial class MotherlandView
         FrameworkElement view = page switch
         {
             "connection" => PreviewConnection(),
-            "library" => new ScanView { DataContext = PreviewSongs() },
             "settings" => new SettingsView(),
-            "sync" => new YouTubeView { DataContext = PreviewSongs(true) },
-            "youtube" => new YouTubeView { DataContext = PreviewSongs() },
+            "sync" => new LibraryView { DataContext = PreviewSongs(true) },
+            "empty" => new LibraryView { DataContext = PreviewSongs(empty: true) },
+            "library" or "youtube" => new LibraryView { DataContext = PreviewSongs() },
             _ => PreviewDialog()
         };
+        if (view is SettingsView settings) settings.Connections.Content = PreviewConnection();
         var root = new System.Windows.Controls.Border
         {
             Child = view,
@@ -200,6 +267,11 @@ public partial class MotherlandView
         root.Measure(new Size(root.Width, root.Height));
         root.Arrange(new Rect(0, 0, root.Width, root.Height));
         root.UpdateLayout();
+        if (view is LibraryView preview)
+        {
+            preview.Picker.SelectedIndex = 0;
+            root.UpdateLayout();
+        }
         return Render(root);
     }
 

@@ -18,9 +18,16 @@ public partial class MotherlandView : UserControl
     private MotherlandViewModel Model => (MotherlandViewModel)DataContext;
     private static readonly string Script = ReadScript();
 
+    public ConnectionSettings ConnectionForm { get; } = new();
+
     public MotherlandView()
     {
         InitializeComponent();
+        ConnectionForm.SetBinding(DataContextProperty, new System.Windows.Data.Binding("DataContext") { Source = this });
+        ConnectionForm.IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is false) ConnectionForm.ResetEditor();
+        };
         ConnectionForm.ConnectButton.Click += Connect;
         ConnectionForm.DirectButton.Click += Direct;
         ConnectionForm.OpenVkButton.Click += (_, _) =>
@@ -51,6 +58,8 @@ public partial class MotherlandView : UserControl
         WatchMusic(model);
         model.PropertyChanged += OnSelectionChanged;
         model.Play = Play;
+        model.PlayLocal = StartLibrary;
+        model.LocalTransport = LocalTransport;
         model.LoadThrough = LoadThroughAsync;
 
         _ = ServeAsync();
@@ -132,6 +141,8 @@ public partial class MotherlandView : UserControl
         {
             await Task.Delay(450, change.Token);
             await model.MatchFilesAsync(true);
+            if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell && shell.Section is YouTubeViewModel)
+                shell.Library.Initialize();
         }
         catch (OperationCanceledException) { }
         finally { if (_fileChange == change) _fileChange = null; }
@@ -153,27 +164,14 @@ public partial class MotherlandView : UserControl
         SaveAudio(sender, e);
     }
 
-    private void ConnectionVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        if (Private.IsVisible) return;
-        ConnectionForm.ResetEditor();
-        SetLoginVisible(false);
-    }
+    private void ShowLogin() => Model.OpenConnection = true;
 
-    private void ShowLogin()
+    private void HideLogin(object sender, RoutedEventArgs e)
     {
+        Model.OpenConnection = false;
         if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell)
-            shell.ShowConnectionCommand.Execute(null);
-        else Model.OpenConnection = true;
-        SetLoginVisible(true);
-    }
-
-    private void HideLogin(object sender, RoutedEventArgs e) => SetLoginVisible(false);
-
-    private void SetLoginVisible(bool visible)
-    {
-        ConnectionForm.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
-        LoginPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            shell.ShowSettingsCommand.Execute(null);
+        ConnectionForm.BringIntoView();
     }
 
     private void ClipStudioBackdrop(object sender, SizeChangedEventArgs e)
@@ -251,23 +249,24 @@ public partial class MotherlandView : UserControl
             if (!IsLoaded || DataContext is not MotherlandViewModel) return;
             await Browser.EnsureCoreWebView2Async(environment);
             if (!IsLoaded || DataContext is not MotherlandViewModel) return;
+            Browser.CoreWebView2.IsMuted = model.LocalSong != null;
             model.Connection = port == 0 ? "VK напрямую" : "VK через Xray";
             _artClient = CreateArtClient();
             model.Status = "Подключаемся к VK…";
             Browser.CoreWebView2.WebResourceResponseReceived += ObserveAudio;
             Browser.CoreWebView2.IsDocumentPlayingAudioChanged += (core, _) =>
             {
-                if (core is CoreWebView2 current && IsLoaded)
+                if (core is CoreWebView2 current && IsLoaded && model.LocalSong == null)
                     PlayButton.Tag = current.IsDocumentPlayingAudio ? "playing" : null;
             };
-            Browser.CoreWebView2.NavigationStarting += (_, _) => UpdatePosition(0, 0);
+            Browser.CoreWebView2.NavigationStarting += (_, _) => { if (model.LocalSong == null) UpdatePosition(0, 0); };
             Browser.CoreWebView2.WebMessageReceived += async (source, message) =>
             {
                 if (!IsLoaded || DataContext is not MotherlandViewModel || source != Browser?.CoreWebView2 ||
                     message.Source.Split('?')[0] != Url) return;
                 var json = message.WebMessageAsJson;
                 if (json == "\"ready\"") await ImportAsync();
-                else if (json.StartsWith('{'))
+                else if (model.LocalSong == null && json.StartsWith('{'))
                 {
                     using var data = JsonDocument.Parse(json);
                     var root = data.RootElement;
@@ -305,7 +304,7 @@ public partial class MotherlandView : UserControl
                     await ApplyVolumeAsync();
                     if (Browser.Source.AbsolutePath != new Uri(Url).AbsolutePath)
                     {
-                        ShowLogin();
+                        if (SectionContent.Content == null) ShowLogin();
                         model.Status = "Войди в VK, затем вернись к музыке.";
                     }
                 }
@@ -329,8 +328,11 @@ public partial class MotherlandView : UserControl
 
     private void StopPlayer()
     {
-        UpdatePosition(0, 0);
-        ResetCover();
+        if (_localPlayer == null)
+        {
+            UpdatePosition(0, 0);
+            ResetCover();
+        }
         StopThumbnails();
         _sources.Clear();
         Host.Children.Clear();
@@ -343,6 +345,7 @@ public partial class MotherlandView : UserControl
     private void OnExit(object sender, ExitEventArgs e)
     {
         _stopped = true;
+        ReleaseLocal();
         StopPlayer();
     }
 
@@ -352,6 +355,7 @@ public partial class MotherlandView : UserControl
         await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
         if (IsLoaded || !_active) return;
         _active = false;
+        ReleaseLocal();
         _watcher?.Dispose();
         _watcher = null;
         _fileChange?.Cancel();
@@ -365,6 +369,8 @@ public partial class MotherlandView : UserControl
             model.Connection = "";
             model.PropertyChanged -= OnSelectionChanged;
             model.Play = null;
+            model.PlayLocal = null;
+            model.LocalTransport = null;
             model.LoadThrough = null;
         }
         StopPlayer();
@@ -452,7 +458,13 @@ public partial class MotherlandView : UserControl
 
     private async Task SeekAsync()
     {
-        if (!Timeline.IsEnabled || Browser?.CoreWebView2 == null) return;
+        if (!Timeline.IsEnabled) return;
+        if (_localPlayer != null)
+        {
+            _localPlayer.Position = TimeSpan.FromSeconds(Timeline.Value);
+            return;
+        }
+        if (Browser?.CoreWebView2 == null) return;
         try
         {
             var result = await Browser.ExecuteScriptAsync($"window.artworkSeek?.({JsonSerializer.Serialize(Timeline.Value)})");
@@ -464,6 +476,7 @@ public partial class MotherlandView : UserControl
 
     private async void AdjustVolume(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
+        if (_localPlayer != null) _localPlayer.Volume = e.NewValue / 100;
         if (IsLoaded && Browser?.CoreWebView2 != null) await ApplyVolumeAsync();
     }
 
@@ -511,6 +524,11 @@ public partial class MotherlandView : UserControl
     private async Task PlayTrack(string id, bool startOnly)
     {
         var model = Model;
+        if (model.LocalSong != null)
+        {
+            StopLibrary();
+            startOnly = true;
+        }
         try
         {
             if (id.Length == 0) { model.Status = "Трек недоступен в VK."; return; }

@@ -56,7 +56,7 @@ public partial class MotherlandView
             await model.MatchFilesAsync(true);
             if (!IsLoaded || DataContext != model || model.Selected?.Key != key)
             {
-                shell.ShowNotification("Трек изменился. Файл не сохранён.", info: true);
+                shell.ShowNotification("Трек изменился. Файл не сохранён.", warning: true);
                 return;
             }
             if (model.Selected?.LocalPath is { } path && File.Exists(path))
@@ -68,10 +68,10 @@ public partial class MotherlandView
             if (result.StartsWith("Сохранено:", StringComparison.Ordinal))
                 shell.ShowNotification("MP3 сохранён");
             else if (result.StartsWith("Сохранено без обложки:", StringComparison.Ordinal))
-                shell.ShowNotification("MP3 без обложки", info: true);
-            else shell.ShowNotification(result, info: true);
+                shell.ShowNotification("MP3 без обложки", warning: true);
+            else shell.ShowNotification(result, error: true);
         }
-        catch (Exception) { shell.ShowNotification("Не удалось сохранить MP3.", info: true); }
+        catch (Exception) { shell.ShowNotification("Не удалось сохранить MP3.", error: true); }
         finally { SaveButton.IsEnabled = true; }
     }
 

@@ -68,6 +68,8 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         Brush("PrimaryBrush", "#3255D9", "#385BD8");
         Brush("Accent", "#274EC6", "#95ACFF");
         Brush("Highlight", "#DFE8FF", "#253761");
+        Brush("Warning", "#935500", "#FFC367");
+        Brush("ErrorInk", "#B53030", "#FF8885");
         Brush("Connected", "#166B49", "#7BD7AC");
         resources["DetailsRow"] = Archive ? 0 : 1;
         resources["DetailsMargin"] = Archive ? new Thickness(76, 0, 18, 0) : new Thickness(8, 18, 8, 0);
@@ -90,7 +92,6 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["VolumeWidth"] = Archive ? 120d : 150d;
         resources["ActionsColumn"] = Archive ? 2 : 0;
         resources["ActionsRow"] = Archive ? 0 : 5;
-        resources["PlayerNoticeMargin"] = Archive ? new Thickness(0, 0, 0, 124) : new Thickness(0, 0, 302, 32);
         resources["PlayerDock"] = Archive ? Dock.Bottom : Dock.Right;
         resources["PlayerWidth"] = Archive ? double.NaN : 286d;
         resources["PlayerInset"] = Archive ? new Thickness() : new Thickness(0, 16, 16, 16);

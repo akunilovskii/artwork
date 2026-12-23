@@ -58,6 +58,7 @@ public sealed class YouTubeCandidateItem : INotifyPropertyChanged
         }
     }
     public string RemoteUri { get; set; } = string.Empty;
+    public bool NeedsReview { get; init; }
     public bool CanSelect => !string.IsNullOrWhiteSpace(RemoteUri);
 
     public event PropertyChangedEventHandler? PropertyChanged;

@@ -23,7 +23,7 @@ public interface IYouTubeService
         CancellationToken cancellationToken = default);
 }
 
-public sealed record YouTubeTrackMatch(string VideoId, string Title, string Channel);
+public sealed record YouTubeTrackMatch(string VideoId, string Title, string Channel, bool NeedsReview);
 public sealed record YouTubePlaylistAddProgress(int Completed, int Total, string Message);
 public sealed record YouTubePlaylistAddResult(
     string VideoId,
@@ -150,20 +150,23 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
         IProgress<string>? status = null,
         CancellationToken cancellationToken = default)
     {
-        var query = Uri.EscapeDataString($"{artist} {title}");
-        var url = $"{ApiBaseUrl}/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q={query}";
-        using var document = await SearchAsync(url, status, cancellationToken);
-        if (!document.RootElement.TryGetProperty("items", out var items))
+        var queries = new[] { $"{artist} {title}", $"{title} {GetPrimaryArtist(artist)}" };
+        for (var attempt = 0; attempt < queries.Length; attempt++)
         {
-            return null;
+            var query = Uri.EscapeDataString(queries[attempt]);
+            var category = attempt == 0 ? "&videoCategoryId=10" : "";
+            var url = $"{ApiBaseUrl}/search?part=snippet&type=video{category}&maxResults=25&q={query}";
+            using var document = await SearchAsync(url, status, cancellationToken);
+            if (!document.RootElement.TryGetProperty("items", out var items)) continue;
+            var best = items.EnumerateArray()
+                .Select(item => CreateMatch(item, artist, title))
+                .Where(result => result is not null)
+                .OrderByDescending(result => result!.Value.Score)
+                .Select(result => result!.Value.Match)
+                .FirstOrDefault();
+            if (best != null) return best;
         }
-
-        return items.EnumerateArray()
-            .Select(item => CreateMatch(item, artist, title))
-            .Where(result => result is not null)
-            .OrderByDescending(result => result!.Value.Score)
-            .Select(result => result!.Value.Match)
-            .FirstOrDefault();
+        return null;
     }
 
     public async Task<IReadOnlyList<YouTubePlaylistAddResult>> AddVideoIdsToPlaylistAsync(
@@ -229,6 +232,57 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
         }
 
         return results;
+    }
+
+    internal static List<(YouTubePlaylistEntry Track, int Position)> PlanOrder(
+        IReadOnlyList<YouTubePlaylistEntry> current, IReadOnlyList<string> library)
+    {
+        var ranks = library.Distinct().Select((id, i) => (id, i)).ToDictionary(pair => pair.id, pair => pair.i);
+        var ordered = new Queue<YouTubePlaylistEntry>(current.Where(t => ranks.ContainsKey(t.VideoId)).OrderBy(t => ranks[t.VideoId]));
+        // Keep playlist-only entries in their original slots.
+        var target = current.Select(t => ranks.ContainsKey(t.VideoId) ? ordered.Dequeue() : t).ToArray();
+        List<(YouTubePlaylistEntry, int)> Plan(IEnumerable<int> positions)
+        {
+            var working = current.ToList();
+            var moves = new List<(YouTubePlaylistEntry, int)>();
+            foreach (var i in positions)
+            {
+                if (working[i] == target[i]) continue;
+                working.Remove(target[i]);
+                working.Insert(i, target[i]);
+                moves.Add((target[i], i));
+            }
+            return moves;
+        }
+        var indices = Enumerable.Range(0, target.Length);
+        var forward = Plan(indices);
+        var backward = Plan(indices.Reverse());
+        return forward.Count <= backward.Count ? forward : backward;
+    }
+
+    internal async Task SortPlaylistAsync(IReadOnlyList<string> library, CancellationToken token)
+    {
+        var current = await GetPlaylistTracksAsync(token);
+        var moves = PlanOrder(current, library);
+        foreach (var (track, position) in moves)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, $"{ApiBaseUrl}/playlistItems?part=snippet")
+            {
+                Content = JsonContent.Create(new
+                {
+                    id = track.ItemId,
+                    snippet = new
+                    {
+                        playlistId = settings.YouTubePlaylistId,
+                        resourceId = new { kind = "youtube#video", videoId = track.VideoId },
+                        position
+                    }
+                })
+            };
+            using var response = await SendAsync(request, token);
+            if (response.RootElement.GetProperty("snippet").GetProperty("position").GetInt32() != position)
+                throw new InvalidOperationException("YouTube не подтвердил позицию трека.");
+        }
     }
 
     private async Task<YouTubePlaylistAddResult> AddPlaylistItemWithRecoveryAsync(
@@ -331,7 +385,7 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
                     ? retryAfter
                     : DefaultRateLimitDelay;
                 status?.Report(
-                    $"YouTube search rate limit reached. Waiting {Math.Ceiling(delay.TotalSeconds):0} seconds before retrying...");
+                    $"Лимит поиска YouTube. Повтор через {Math.Ceiling(delay.TotalSeconds):0} с…");
                 await DelayAllSearchesAsync(delay, cancellationToken);
             }
         }
@@ -459,17 +513,12 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
             ? WebUtility.HtmlDecode(channelElement.GetString()) ?? string.Empty
             : string.Empty;
 
-        if (!ContainsEquivalentPhrase(resultTitle, title) ||
-            (!ContainsEquivalentPhrase(resultTitle, GetPrimaryArtist(artist)) &&
-             !ContainsEquivalentPhrase(channel, GetPrimaryArtist(artist))) ||
-            HasUnrequestedVariant(resultTitle, artist, title))
-        {
-            return null;
-        }
+        if (!IsPossibleMatch(resultTitle, channel, artist, title)) return null;
 
         var normalizedTitle = Normalize(resultTitle);
         var normalizedChannel = Normalize(channel);
-        var score = 100;
+        var exact = new YouTubePlaylistEntry("search", "", resultTitle, channel).Matches(artist, title);
+        var score = exact ? 200 : 100;
         if (normalizedChannel.EndsWith("topic", StringComparison.Ordinal))
         {
             score += 20;
@@ -489,8 +538,28 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
             score += 5;
         }
 
-        return (new YouTubeTrackMatch(videoIdElement.GetString()!, resultTitle, channel), score);
+        return (new YouTubeTrackMatch(videoIdElement.GetString()!, resultTitle, channel, !exact), score);
     }
+
+    internal static bool IsPossibleMatch(string resultTitle, string channel, string artist, string title)
+    {
+        if (string.IsNullOrWhiteSpace(artist) || string.IsNullOrWhiteSpace(title) ||
+            HasUnrequestedVariant(resultTitle, artist, title) || !ContainsEquivalentPhrase(resultTitle, title))
+            return false;
+
+        var primary = GetPrimaryArtist(artist);
+        if (ContainsEquivalentPhrase(resultTitle, primary) || ContainsEquivalentPhrase(channel, primary)) return true;
+
+        // A translated artist alias is only a suggestion, even on a Topic channel.
+        if (!channel.EndsWith(" - Topic", StringComparison.OrdinalIgnoreCase) ||
+            Normalize(resultTitle) != Normalize(title)) return false;
+        var name = Normalize(primary.Transliterate());
+        return name.Length >= 6 && Tokenize(channel[..^8].Transliterate()).Any(word =>
+            Math.Abs(word.Length - name.Length) <= 1 && Consonants(word) == Consonants(name) &&
+            Consonants(name).Length >= 4);
+    }
+
+    private static string Consonants(string name) => Regex.Replace(name, "[aeiouy]", "");
 
     private static string Normalize(string value) =>
         new(value.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
@@ -539,7 +608,7 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
     {
         var parts = Regex.Split(
             artist,
-            @"\s+(?:feat(?:uring)?|ft)\.?\s+",
+            @"\s+(?:feat(?:uring)?|ft)\.?\s+|\s*[,;&]\s*",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         return parts.FirstOrDefault()?.Trim() ?? artist.Trim();
     }
@@ -554,7 +623,7 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
     }
 
     private static List<string> Tokenize(string value) =>
-        Regex.Matches(value.ToLowerInvariant(), @"[\p{L}\p{N}]+", RegexOptions.CultureInvariant)
+        Regex.Matches(value.Normalize().ToLowerInvariant().Replace('ё', 'е'), @"[\p{L}\p{N}]+", RegexOptions.CultureInvariant)
             .Select(match => match.Value)
             .ToList();
 
@@ -572,6 +641,7 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
 
     private static readonly HashSet<string> UnwantedVariantTokens = new(StringComparer.Ordinal)
     {
+        "reaction", "review", "реакция", "реакции", "разбор", "обзор", "урок", "tutorial", "podcast",
         "live",
         "concert",
         "acoustic",

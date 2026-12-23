@@ -17,7 +17,11 @@ public partial class MotherlandView
 
     private async void OnSelectionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MotherlandViewModel.MusicFolder)) WatchMusic(Model);
+        if (e.PropertyName == nameof(MotherlandViewModel.MusicFolder))
+        {
+            if (Model.LocalSong != null) StopLibrary();
+            WatchMusic(Model);
+        }
         if (e.PropertyName == nameof(MotherlandViewModel.Selected)) await RequestCoverAsync();
         if (e.PropertyName == nameof(MotherlandViewModel.VisibleRows)) await LoadThumbnailsAsync();
     }
@@ -35,6 +39,7 @@ public partial class MotherlandView
     private async Task RequestCoverAsync()
     {
         if (DataContext is not MotherlandViewModel model) return;
+        if (model.LocalSong != null) return;
         var row = model.Selected;
         if (row?.Key != _coverKey) ResetCover();
         if (row == null || Browser?.CoreWebView2 == null) return;

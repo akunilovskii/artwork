@@ -1,6 +1,5 @@
 using Artwork.Core.Configuration;
 using Artwork.Core.Models;
-using Artwork.Models;
 
 namespace Artwork.Core.Services;
 
@@ -15,8 +14,11 @@ public interface IYouTubeWorkflowService
         AppSettings settings,
         CancellationToken cancellationToken = default);
 
+    Task SortAsync(AppSettings settings, IReadOnlyList<string> order, CancellationToken token = default);
+
     Task<IReadOnlyList<YouTubeCandidateItem>> DiscoverAsync(
         AppSettings settings,
+        IReadOnlyList<(string Filename, string Artist, string Title)> pending,
         IProgress<YouTubeProgress>? progress = null,
         CancellationToken cancellationToken = default);
 
@@ -51,60 +53,53 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
         return playlists.Select(item => new PlaylistOption(item.Id, item.Name)).ToList();
     }
 
+    public Task SortAsync(AppSettings settings, IReadOnlyList<string> order, CancellationToken token = default)
+    {
+        Validate(settings);
+        return CreateService(settings).SortPlaylistAsync(order, token);
+    }
+
     public async Task<IReadOnlyList<YouTubeCandidateItem>> DiscoverAsync(
         AppSettings settings,
+        IReadOnlyList<(string Filename, string Artist, string Title)> pending,
         IProgress<YouTubeProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         Validate(settings);
         var youTube = CreateService(settings);
-        progress?.Report(new YouTubeProgress(true, 0, "Loading the selected YouTube Music playlist..."));
-        var playlistTracks = await youTube.GetPlaylistTracksAsync(cancellationToken);
-        var playlistVideoIds = playlistTracks
-            .Select(track => track.VideoId)
-            .ToHashSet(StringComparer.Ordinal);
-
-        var localTracks = await ReadLocalTracksAsync(settings, cancellationToken);
-        var tracksNotRecognizedInPlaylist = localTracks
-            .Where(local => !playlistTracks.Any(remote => IsPlaylistMatch(local.Artist, local.Title, remote.Title, remote.Channel)))
-            .ToList();
         var results = new List<YouTubeCandidateItem>();
-        for (var index = 0; index < tracksNotRecognizedInPlaylist.Count; index++)
+        for (var index = 0; index < pending.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var local = tracksNotRecognizedInPlaylist[index];
+            var local = pending[index];
             progress?.Report(new YouTubeProgress(
                 false,
-                Percent(index, tracksNotRecognizedInPlaylist.Count),
-                $"Matching {index + 1}/{tracksNotRecognizedInPlaylist.Count}: {local.Filename}"));
+                Percent(index, pending.Count),
+                $"Поиск {index + 1} из {pending.Count}"));
 
             try
             {
                 var rateLimitStatus = new Progress<string>(message =>
                     progress?.Report(new YouTubeProgress(
                         false,
-                        Percent(index, tracksNotRecognizedInPlaylist.Count),
+                        Percent(index, pending.Count),
                         message)));
                 var match = await youTube.FindTrackAsync(
                     local.Artist,
                     local.Title,
                     rateLimitStatus,
                     cancellationToken);
-                if (match is not null && playlistVideoIds.Contains(match.VideoId))
-                {
-                    continue;
-                }
-
                 results.Add(new YouTubeCandidateItem
                 {
-                    IsSelected = match is not null,
+                    IsSelected = match is { NeedsReview: false },
+                    NeedsReview = match?.NeedsReview == true,
                     File = local.Filename,
                     LocalArtist = local.Artist,
                     LocalTitle = local.Title,
                     RemoteArtist = match?.Channel ?? string.Empty,
                     RemoteTitle = match?.Title ?? string.Empty,
                     RemoteUri = match?.VideoId ?? string.Empty,
-                    Status = match is null ? "Not found" : string.Empty
+                    Status = match is null ? "Не найдено" : string.Empty
                 });
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -114,12 +109,12 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
                     File = local.Filename,
                     LocalArtist = local.Artist,
                     LocalTitle = local.Title,
-                    Status = $"Error: {exception.Message}"
+                    Status = "Ошибка поиска"
                 });
             }
         }
 
-        progress?.Report(new YouTubeProgress(false, 100, $"Candidates not in playlist: {results.Count}."));
+        progress?.Report(new YouTubeProgress(false, 100, $"Поиск завершён"));
         return results;
     }
 
@@ -140,13 +135,13 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
             throw new InvalidOperationException("No rows selected.");
         }
 
-        progress?.Report(new YouTubeProgress(false, 0, $"Adding 0/{videoIds.Count} tracks..."));
+        progress?.Report(new YouTubeProgress(false, 0, $"Добавляем треки…"));
         var itemProgress = new Progress<YouTubePlaylistAddProgress>(value =>
         {
             progress?.Report(new YouTubeProgress(
                 false,
                 Percent(value.Completed, value.Total),
-                value.Message));
+                $"Добавляем {value.Completed} из {value.Total}"));
         });
         var results = await CreateService(settings).AddVideoIdsToPlaylistAsync(videoIds, itemProgress, cancellationToken);
         foreach (var candidate in candidates.Where(item => item.IsSelected && item.CanSelect))
@@ -167,53 +162,11 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
         progress?.Report(new YouTubeProgress(
             false,
             100,
-            $"Playlist update complete. Added: {added}. Already present: {alreadyPresent}. Failed: {failed}."));
+            $"Добавлено {added}, уже в плейлисте {alreadyPresent}, ошибок {failed}"));
         return results;
     }
 
-    private static async Task<List<(string Filename, string Artist, string Title)>> ReadLocalTracksAsync(
-        AppSettings settings,
-        CancellationToken cancellationToken)
-    {
-        var metadata = new TrackMetadataService(settings.AlbumName, settings.FilenamePattern);
-        var paths = await Task.Run(
-            () => Directory.EnumerateFiles(settings.MusicFolder, "*.mp3", SearchOption.TopDirectoryOnly).ToList(),
-            cancellationToken);
-        var tracks = new List<(string Filename, string Artist, string Title)>();
-        foreach (var path in paths)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                TrackInfo track = await metadata.ExtractTrackInfoAsync(path);
-                if (track.HasValidMetadata)
-                {
-                    tracks.Add((Path.GetFileName(path), track.Artist, track.Title));
-                }
-            }
-            catch
-            {
-                // Discovery reports matching failures; unreadable local files are ignored here.
-            }
-        }
-
-        return tracks;
-    }
-
     private YouTubeService CreateService(AppSettings settings) => new(httpClient, settings);
-
-    private static bool IsPlaylistMatch(string artist, string title, string remoteTitle, string remoteChannel)
-    {
-        var expectedArtist = Normalize(artist);
-        var expectedTitle = Normalize(title);
-        var combinedRemote = Normalize(remoteTitle + remoteChannel);
-        return expectedArtist.Length > 0 && expectedTitle.Length > 0 &&
-               combinedRemote.Contains(expectedArtist, StringComparison.Ordinal) &&
-               combinedRemote.Contains(expectedTitle, StringComparison.Ordinal);
-    }
-
-    private static string Normalize(string value) =>
-        new(value.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
 
     private static int Percent(int completed, int total) =>
         total == 0 ? 100 : (int)Math.Round(completed * 100d / total);

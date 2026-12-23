@@ -133,7 +133,7 @@
                     <DockPanel Margin="10,0" Height="24" VerticalAlignment="Top" Visibility="{DynamicResource StudioVisibility}">
                         <Path Data="M1,7 V11 M5,3 V15 M9,0 V18 M13,5 V13 M17,7 V11" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center"/>
                         <TextBlock Margin="10,0,0,0" Text="СЕЙЧАС ИГРАЕТ" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Selected.Number, StringFormat='№ {0:00}'}" VerticalAlignment="Center" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12"/>
+                        <TextBlock Text="{Binding NowPlaying.Number, StringFormat='№ {0:00}'}" VerticalAlignment="Center" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12"/>
                     </DockPanel>
                     <Viewbox HorizontalAlignment="{DynamicResource CoverAlignment}" Margin="{DynamicResource CoverMargin}"
                              MaxWidth="{DynamicResource CoverWidth}" MaxHeight="{DynamicResource CoverWidth}" Stretch="Uniform">
@@ -146,10 +146,10 @@
                     </Viewbox>
                     <DockPanel Grid.Row="{DynamicResource DetailsRow}" VerticalAlignment="Center" Margin="{DynamicResource DetailsMargin}">
                         <StackPanel VerticalAlignment="Center">
-                            <views:ScrollingTitle ToolTip="{Binding Selected.Title}">
-                                <TextBlock Text="{Binding Selected.Title}" FontWeight="SemiBold" FontSize="{DynamicResource PlayerTitleSize}"/>
+                            <views:ScrollingTitle ToolTip="{Binding NowPlaying.Title}">
+                                <TextBlock Text="{Binding NowPlaying.Title}" FontWeight="SemiBold" FontSize="{DynamicResource PlayerTitleSize}"/>
                             </views:ScrollingTitle>
-                            <TextBlock Text="{Binding Selected.Artist}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PlayerMuted}"/>
+                            <TextBlock Text="{Binding NowPlaying.Artist}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PlayerMuted}"/>
                         </StackPanel>
                     </DockPanel>
                     <DockPanel Grid.Row="{DynamicResource TimelineRow}" Grid.ColumnSpan="3" Margin="{DynamicResource TimelineMargin}"
@@ -199,6 +199,16 @@
                     <StackPanel Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}"
                                 HorizontalAlignment="{DynamicResource ToolsAlignment}" Margin="{DynamicResource ActionMargin}"
                                 Orientation="Horizontal" DataContext="{Binding Selected}">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Hidden"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DataContext.LocalSong, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
                         <Button x:Name="SaveButton" Width="48" Height="46" Padding="0" Click="Heart"
                                 ToolTip="{Binding SaveHint}" AutomationProperties.Name="{Binding SaveHint}">
                             <Path Style="{StaticResource ApproveIcon}"/>
@@ -235,21 +245,24 @@
                     <RowDefinition/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Motherland / Лучшее" FontSize="23" FontWeight="SemiBold"/>
-                    <StackPanel Orientation="Horizontal" Margin="14,3,0,0">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Summary}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
-                        <Rectangle Fill="{DynamicResource SecondaryTextBrush}" Opacity=".28" Width="1" Height="18" Margin="0,0,14,0"/>
-                        <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" FontSize="13" Typography.NumeralAlignment="Tabular"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                <DockPanel Height="32">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Motherland / Лучшее" FontSize="23" FontWeight="SemiBold"/>
+                        <StackPanel Orientation="Horizontal" Margin="14,3,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Summary}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <Rectangle Fill="{DynamicResource SecondaryTextBrush}" Opacity=".28" Width="1" Height="18" Margin="0,0,14,0"/>
+                            <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" FontSize="13" Typography.NumeralAlignment="Tabular"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
+                    <ContentControl Style="{StaticResource HeaderNotice}"/>
+                </DockPanel>
                 <DockPanel Grid.Row="1" SizeChanged="ArrangeToolbar" Margin="0,12,0,12">
                     <StackPanel x:Name="Filters" Orientation="Horizontal" HorizontalAlignment="Left">
                         <Button Content="Все" Click="Filter" Tag="4" Margin="0,0,6,0">
@@ -443,12 +456,6 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
                     </Grid.ColumnDefinitions>
-                    <Grid VerticalAlignment="Center" Margin="0,0,6,0" TextElement.FontSize="12"
-                          DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
-                          ToolTip="{Binding NotificationMessage}" AutomationProperties.LiveSetting="Polite"
-                          Visibility="{Binding IsNotificationVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <ContentControl Content="{Binding}" ContentTemplate="{DynamicResource NotificationContent}" HorizontalContentAlignment="Stretch"/>
-                    </Grid>
                     <Grid Grid.Column="1" x:Name="PageStrip" HorizontalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Margin="6,2">
                             <Button Style="{StaticResource PageKey}" Click="ChangePage" Tag="previous" ToolTip="Предыдущая страница"
@@ -489,10 +496,9 @@
                 </Grid>
             </Grid>
             <views:SectionHost x:Name="SectionContent" Content="{Binding DataContext.Section, RelativeSource={RelativeSource AncestorType=Window}}"/>
-            <Grid x:Name="Private" Background="{DynamicResource AppCanvasBrush}" IsVisibleChanged="ConnectionVisibilityChanged"
+            <Grid x:Name="Private" Background="{DynamicResource AppCanvasBrush}"
                   Visibility="{Binding OpenConnection, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <views:ConnectionSettings x:Name="ConnectionForm"/>
-                <DockPanel x:Name="LoginPanel" Visibility="Collapsed" Margin="18">
+                <DockPanel x:Name="LoginPanel" Margin="18">
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                         <Button DockPanel.Dock="Right" Content="К настройкам" Click="HideLogin"/>
                         <Button DockPanel.Dock="Right" Content="Открыть подборку" Click="Navigate" Margin="0,0,10,0"/>

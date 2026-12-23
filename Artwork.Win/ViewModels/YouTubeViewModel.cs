@@ -8,40 +8,231 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Artwork.Win.ViewModels;
 
+public enum PlaylistView { Library, Missing, Review, Playlist }
+
 public partial class YouTubeViewModel : ObservableObject
 {
     private readonly IYouTubeWorkflowService _workflow;
     private readonly ISettingsStore _settingsStore;
     private readonly IDialogService _dialogs;
-
+    private readonly ScanViewModel _library;
+    private readonly Dictionary<string, YouTubeCandidateItem> _matches = new(StringComparer.OrdinalIgnoreCase);
+    private PlaylistIndex? _index;
+    private SongItem[] _rows = [];
+    private int _folderRevision;
+    public SongCollection Songs { get; } = new("Выбери плейлист или войди в YouTube через настройки.");
+    public SongCollection DisplaySongs { get; } = new("Загружаем медиатеку…");
+    public SongCollection Library => _library.Songs;
     public ObservableCollection<PlaylistOption> Playlists { get; } = [];
-    public ObservableCollection<YouTubeCandidateItem> Candidates { get; } = [];
-
     [ObservableProperty] private string musicFolder = "";
     [ObservableProperty] private bool folderAvailable;
     [ObservableProperty] private string folderStatus = "Проверяем…";
-    private int _folderRevision;
     [ObservableProperty] private PlaylistOption? selectedPlaylist;
-    private const string InitialHint = "Найди треки из медиатеки, которых ещё нет в плейлисте.";
-    [ObservableProperty] private string matchHint = InitialHint;
-    [ObservableProperty] private bool selectAll;
+    [ObservableProperty] private PlaylistView scope;
+    [ObservableProperty] private string? playlistNotice;
     [ObservableProperty] private int progressValue;
-    [ObservableProperty] private string progressMessage = string.Empty;
+    [ObservableProperty] private string progressMessage = "";
     [ObservableProperty] private bool isProgressIndeterminate;
     [ObservableProperty] private bool isBusy;
+    public int MissingCount => _rows.Count(song => song.InPlaylist == false);
+    public int ReviewCount => _rows.Count(song => song.Review);
+    public int SelectedCount => Selected.Count();
+    public int ExactCount => _rows.Count(row => row.Candidate is { CanSelect: true, NeedsReview: false });
+    public int FoundCount => _rows.Count(song => song.Candidate?.CanSelect == true);
+    private IEnumerable<YouTubeCandidateItem> Selected => _rows.Select(row => row.Candidate)
+        .OfType<YouTubeCandidateItem>().Where(c => c.CanSelect && c.IsSelected);
+    public bool CanChoosePlaylist => !IsBusy;
+    public bool CanEdit => !IsBusy && FolderAvailable && Songs.IsLoaded && SelectedPlaylist != null;
+    public bool CanFind => CanEdit && _rows.Any(row => row.InPlaylist == false && row.Candidate?.CanSelect != true);
+    public bool CanAdd => CanEdit && SelectedCount > 0;
+    public bool CanSort => CanEdit && _rows.Count(row => row.InPlaylist == true) > 1;
+    public bool AllExact => _rows.Any(r => r.Candidate is { CanSelect: true, NeedsReview: false }) &&
+        !_rows.Any(r => r.Candidate is { CanSelect: true, NeedsReview: false, IsSelected: false });
 
-    public YouTubeViewModel(
-        IYouTubeWorkflowService workflow,
-        ISettingsStore settingsStore,
-        IDialogService dialogs)
+    public YouTubeViewModel(IYouTubeWorkflowService workflow, ISettingsStore settingsStore,
+        IDialogService dialogs, ScanViewModel library)
     {
         _workflow = workflow;
         _settingsStore = settingsStore;
         _dialogs = dialogs;
+        _library = library;
+        Library.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SongCollection.Items) or nameof(SongCollection.Message))
+                UpdateComparison();
+        };
         settingsStore.SettingsChanged += (_, _) =>
         {
             if (MusicFolder != settingsStore.Current.MusicFolder) _ = CheckFolderAsync();
         };
+    }
+
+    internal void ClearCandidates()
+    {
+        _matches.Clear();
+        UpdateComparison();
+    }
+
+    private SongItem Compare(SongItem song)
+    {
+        _matches.TryGetValue(Path.GetFileName(song.LocalPath!), out var match);
+        if (match?.LocalArtist != song.Artist || match.LocalTitle != song.Title) match = null;
+        var ready = Songs.IsLoaded && _index != null;
+        var review = false;
+        var entry = ready ? _index!.Find(song.Artist, song.Title, match?.RemoteUri, out review) : null;
+        var candidate = ready && entry == null ? match : null;
+        var status = !ready ? (Songs.IsLoading || IsBusy ? "Проверяем…" : "Не проверено")
+            : entry != null ? (review ? "В списке · проверить" : "В плейлисте")
+            : candidate == null ? "Нет в плейлисте"
+            : !candidate.CanSelect ? candidate.Status
+            : candidate.NeedsReview ? "Проверить" : "Найдено";
+        return song with
+        {
+            PlaylistStatus = status, InPlaylist = ready ? entry != null : null,
+            RemoteTitle = entry?.Title ?? candidate?.RemoteTitle,
+            RemoteArtist = entry?.Channel ?? candidate?.RemoteArtist,
+            VideoId = entry?.VideoId ?? candidate?.RemoteUri,
+            Review = entry != null ? review : candidate?.NeedsReview == true,
+            Candidate = candidate
+        };
+    }
+
+    private void UpdateComparison()
+    {
+        PlaylistNotice = Songs.IsLoaded ? null : Songs.IsLoading || IsBusy ? "Проверяем плейлист…" : Songs.Message;
+        _rows = Library.Items.Select(Compare).ToArray();
+        OnPropertyChanged(nameof(MissingCount));
+        OnPropertyChanged(nameof(ReviewCount));
+        OnPropertyChanged(nameof(ExactCount));
+        OnPropertyChanged(nameof(FoundCount));
+        UpdateActions();
+        FilterRows();
+    }
+
+    private void UpdateActions()
+    {
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(AllExact));
+        OnPropertyChanged(nameof(CanChoosePlaylist));
+        OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanFind));
+        OnPropertyChanged(nameof(CanAdd));
+        OnPropertyChanged(nameof(CanSort));
+    }
+
+    [RelayCommand]
+    private void ChangeScope(PlaylistView value) => Scope = value;
+    partial void OnScopeChanged(PlaylistView value) => FilterRows();
+    partial void OnIsBusyChanged(bool value) => UpdateActions();
+    partial void OnFolderAvailableChanged(bool value) => UpdateActions();
+
+    private void FilterRows()
+    {
+        var playing = DisplaySongs.Current;
+        DisplaySongs.Items = Scope switch
+        {
+            PlaylistView.Playlist => Songs.Items,
+            PlaylistView.Missing => _rows.Where(song => song.InPlaylist == false).ToArray(),
+            PlaylistView.Review => _rows.Where(song => song.Review).ToArray(),
+            _ => _rows
+        };
+        if (playing != null)
+            DisplaySongs.Current = _rows.FirstOrDefault(song => song.LocalPath == playing.LocalPath);
+        DisplaySongs.Message = Scope switch
+        {
+            PlaylistView.Playlist => Songs.LoadedEmpty ? "Плейлист пока пуст" : Songs.Message,
+            _ when _rows.Length == 0 => Library.Message,
+            PlaylistView.Missing => PlaylistNotice ?? "Все треки медиатеки есть в плейлисте",
+            PlaylistView.Review => PlaylistNotice ?? "Нет совпадений для проверки",
+            _ => Library.Message
+        };
+    }
+
+    [RelayCommand]
+    private void SelectExact()
+    {
+        bool select = !AllExact;
+        foreach (var row in _rows)
+            if (row.Candidate is { CanSelect: true, NeedsReview: false } match) match.IsSelected = select;
+    }
+
+    [RelayCommand]
+    private async Task DiscoverAsync()
+    {
+        if (!CanFind) return;
+        var pending = Library.Items.Where((song, i) => _rows[i] is { InPlaylist: false } row &&
+                row.Candidate?.CanSelect != true)
+            .Select(song => (Path.GetFileName(song.LocalPath!), song.Artist, song.Title)).ToArray();
+        var folder = MusicFolder;
+        var playlist = SelectedPlaylist;
+        if (Scope == PlaylistView.Playlist) Scope = PlaylistView.Missing;
+        await RunAsync("Ищем треки…", async () =>
+        {
+            var results = await _workflow.DiscoverAsync(_settingsStore.Current, pending, CreateProgress());
+            if (folder != MusicFolder || playlist != SelectedPlaylist) return;
+            foreach (var candidate in results)
+            {
+                _matches[candidate.File] = candidate;
+                candidate.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(YouTubeCandidateItem.IsSelected)) UpdateActions();
+                };
+            }
+            UpdateComparison();
+            _dialogs.Notify($"Найдено {results.Count(c => c.CanSelect)} из {results.Count}");
+        });
+    }
+
+    private async Task RunAsync(string message, Func<Task> action)
+    {
+        if (IsBusy) return;
+        ProgressMessage = message;
+        IsProgressIndeterminate = true;
+        IsBusy = true;
+        try { await action(); }
+        catch (Exception ex) { _dialogs.ShowMessage("YouTube Music", ex.Message); }
+        finally { IsBusy = false; }
+    }
+
+    private string[] LibraryOrder() => _rows
+        .Where(row => row.InPlaylist == true || row.Candidate?.IsSelected == true)
+        .Select(row => row.VideoId).OfType<string>().Where(id => id.Length > 0).Distinct().ToArray();
+
+    [RelayCommand]
+    private async Task SortAsync()
+    {
+        if (!CanSort || !_dialogs.ShowMessage("Порядок медиатеки",
+            $"Расставить треки в «{SelectedPlaylist!.Name}» по порядку файлов? Состав плейлиста сохранится.", true)) return;
+        await RunAsync("Упорядочиваем…", () => ApplyOrderAsync(LibraryOrder()));
+    }
+
+    private async Task ApplyOrderAsync(string[] order)
+    {
+        try
+        {
+            await _workflow.SortAsync(_settingsStore.Current, order);
+            _dialogs.Notify("Порядок медиатеки применён");
+        }
+        catch
+        {
+            _dialogs.ShowMessage("Порядок треков", "Не удалось завершить сортировку. Проверь, что в YouTube выбран ручной порядок, и повтори.");
+        }
+        finally { await LoadSongsAsync(); }
+    }
+
+    [RelayCommand]
+    private async Task AddSelectedAsync()
+    {
+        if (!CanAdd) return;
+        var selected = Selected.ToArray();
+        var order = LibraryOrder();
+        await RunAsync("Добавляем треки…", async () =>
+        {
+            var results = await _workflow.AddSelectedAsync(_settingsStore.Current, selected, CreateProgress());
+            var failed = results.Count(item => item.Outcome == YouTubePlaylistAddOutcome.Failed);
+            if (failed < results.Count) await ApplyOrderAsync(order);
+            if (failed > 0) _dialogs.ShowMessage("YouTube Music", $"Не удалось добавить {failed} из {results.Count}. Повтори попытку.");
+        });
     }
 
     public async Task CheckFolderAsync()
@@ -50,8 +241,7 @@ public partial class YouTubeViewModel : ObservableObject
         if (MusicFolder != folder)
         {
             MusicFolder = folder;
-            MatchHint = InitialHint;
-            Candidates.Clear();
+            ClearCandidates();
             FolderAvailable = false;
         }
         var revision = ++_folderRevision;
@@ -72,11 +262,14 @@ public partial class YouTubeViewModel : ObservableObject
 
     public async Task EnsurePlaylistsLoadedAsync()
     {
+        _library.Initialize();
+        _ = CheckFolderAsync();
         if (!_settingsStore.Current.YouTubeEnabled)
         {
             SelectedPlaylist = null;
             Playlists.Clear();
             Songs.Message = "Включи синхронизацию с YouTube Music в настройках.";
+            UpdateComparison();
             return;
         }
         if (Playlists.Count == 0 && !IsBusy)
@@ -86,118 +279,16 @@ public partial class YouTubeViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task RefreshPlaylistsAsync() => Task.WhenAll(LoadPlaylistsAsync(), CheckFolderAsync());
-
-    [RelayCommand]
-    private async Task DiscoverAsync()
+    private Task RefreshPlaylistsAsync()
     {
-        if (IsBusy)
-        {
-            return;
-        }
-
-        await CheckFolderAsync();
-        if (!FolderAvailable) return;
-        SavePlaylist();
-        var sourceFolder = MusicFolder;
-        var sourcePlaylist = SelectedPlaylist?.Id;
-        IsBusy = true;
-        try
-        {
-            var results = await _workflow.DiscoverAsync(
-                _settingsStore.Current,
-                CreateProgress());
-            if (sourceFolder != MusicFolder || sourcePlaylist != SelectedPlaylist?.Id) return;
-            MatchHint = results.Count == 0 ? "Нет новых треков для добавления." : InitialHint;
-            Candidates.Clear();
-            SelectAll = false;
-            foreach (var candidate in results)
-            {
-                Candidates.Add(candidate);
-            }
-        }
-        catch (Exception exception)
-        {
-            _dialogs.ShowMessage("YouTube Music", exception.Message);
-        }
-        finally
-        {
-            IsBusy = false;
-            IsProgressIndeterminate = false;
-        }
+        if (IsBusy) return Task.CompletedTask;
+        _library.Initialize();
+        return Task.WhenAll(LoadPlaylistsAsync(), CheckFolderAsync());
     }
-
-    [RelayCommand]
-    private async Task AddSelectedAsync()
-    {
-        if (IsBusy)
-        {
-            return;
-        }
-
-        await CheckFolderAsync();
-        if (!FolderAvailable) return;
-        IsBusy = true;
-        try
-        {
-            var results = await _workflow.AddSelectedAsync(
-                _settingsStore.Current,
-                Candidates.ToList(),
-                CreateProgress());
-            var completedIds = results
-                .Where(item => item.Outcome is YouTubePlaylistAddOutcome.Added or YouTubePlaylistAddOutcome.AlreadyPresent)
-                .Select(item => item.VideoId)
-                .ToHashSet(StringComparer.Ordinal);
-            foreach (var candidate in Candidates.Where(item => completedIds.Contains(item.RemoteUri)).ToList())
-            {
-                Candidates.Remove(candidate);
-            }
-
-            if (completedIds.Count > 0) await LoadSongsAsync();
-            if (Candidates.Count == 0) MatchHint = "Нет новых треков для добавления.";
-            var failed = results.Where(item => item.Outcome == YouTubePlaylistAddOutcome.Failed).ToList();
-            if (failed.Count == 0)
-            {
-                var added = results.Count(item => item.Outcome == YouTubePlaylistAddOutcome.Added);
-                var alreadyPresent = results.Count(item => item.Outcome == YouTubePlaylistAddOutcome.AlreadyPresent);
-                _dialogs.Notify($"YouTube Music обновлён. Добавлено {added}, уже в плейлисте {alreadyPresent}.");
-            }
-            else
-            {
-                var details = failed.Take(10).Select(item =>
-                {
-                    var candidate = Candidates.FirstOrDefault(value =>
-                        string.Equals(value.RemoteUri, item.VideoId, StringComparison.Ordinal));
-                    return $"• {candidate?.File ?? item.VideoId}: {item.Error}";
-                });
-                var additional = failed.Count > 10
-                    ? $"{Environment.NewLine}• …and {failed.Count - 10} more."
-                    : string.Empty;
-                _dialogs.ShowMessage(
-                    "YouTube Music update completed with errors",
-                    $"The batch continued after individual failures. Successful: {results.Count - failed.Count}. Failed: {failed.Count}." +
-                    Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, details) + additional);
-            }
-        }
-        catch (Exception exception)
-        {
-            _dialogs.ShowMessage("YouTube Music", exception.Message);
-        }
-        finally
-        {
-            IsBusy = false;
-            IsProgressIndeterminate = false;
-        }
-    }
-
-    public SongCollection Songs { get; } = new("Выбери плейлист или войди в YouTube через настройки.");
 
     partial void OnSelectedPlaylistChanged(PlaylistOption? value)
     {
         SavePlaylist();
-        MatchHint = InitialHint;
-        Candidates.Clear();
-        SelectAll = false;
         _ = LoadSongsAsync();
     }
 
@@ -209,19 +300,19 @@ public partial class YouTubeViewModel : ObservableObject
     internal Task RemoveEntryAsync(YouTubePlaylistEntry entry, CancellationToken token) =>
         _workflow.RemoveEntryAsync(_settingsStore.Current, entry, token);
 
-    internal Task LoadSongsAsync() => Songs.LoadAsync(SelectedPlaylist == null ? null : async token =>
+    internal async Task LoadSongsAsync()
     {
-        var tracks = await _workflow.GetTracksAsync(_settingsStore.Current, token);
-        return tracks.Select((track, i) => SongItem.FromVideo(i + 1, track.VideoId, track.Title, track.Channel)).ToArray();
-    });
-
-    partial void OnSelectAllChanged(bool value)
-    {
-        foreach (var candidate in Candidates.Where(item => item.CanSelect))
+        _index = null;
+        var loading = Songs.LoadAsync(SelectedPlaylist == null ? null : async token =>
         {
-            candidate.IsSelected = value;
-        }
-        OnPropertyChanged(nameof(Candidates));
+            var tracks = await _workflow.GetTracksAsync(_settingsStore.Current, token);
+            token.ThrowIfCancellationRequested();
+            _index = new PlaylistIndex(tracks);
+            return tracks.Select((track, i) => SongItem.FromVideo(i + 1, track.VideoId, track.Title, track.Channel)).ToArray();
+        });
+        UpdateComparison();
+        await loading;
+        UpdateComparison();
     }
 
     private async Task LoadPlaylistsAsync()
@@ -234,8 +325,17 @@ public partial class YouTubeViewModel : ObservableObject
         IsBusy = true;
         try
         {
+            if (!_settingsStore.Current.YouTubeEnabled)
+            {
+                SelectedPlaylist = null;
+                Playlists.Clear();
+                Songs.Message = "Включи синхронизацию с YouTube Music в настройках.";
+                return;
+            }
             ProgressMessage = "Загружаем плейлисты…";
-            if (Songs.Items.Length == 0) Songs.Message = ProgressMessage;
+            await Songs.LoadAsync(null);
+            Songs.Message = ProgressMessage;
+            UpdateComparison();
             IsProgressIndeterminate = true;
             var playlists = await _workflow.GetPlaylistsAsync(_settingsStore.Current);
             SelectedPlaylist = null;
@@ -248,7 +348,7 @@ public partial class YouTubeViewModel : ObservableObject
             SelectedPlaylist = Playlists.FirstOrDefault(item => item.Id == _settingsStore.Current.YouTubePlaylistId)
                 ?? Playlists.FirstOrDefault();
             if (Playlists.Count == 0) Songs.Message = "Нет доступных плейлистов.";
-            ProgressMessage = Playlists.Count == 0 ? "No editable playlists found." : string.Empty;
+            ProgressMessage = "";
         }
         catch (Exception exception)
         {
@@ -259,6 +359,7 @@ public partial class YouTubeViewModel : ObservableObject
         {
             IsBusy = false;
             IsProgressIndeterminate = false;
+            UpdateComparison();
         }
     }
 

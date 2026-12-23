@@ -19,8 +19,8 @@
     <Window.Resources>
         <DataTemplate x:Key="NotificationContent">
             <DockPanel>
-                <Grid Width="18" Height="18" Margin="0,0,6,0" VerticalAlignment="Center">
-                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" FontFamily="Segoe MDL2 Assets" RenderTransformOrigin=".5,.5">
+                <Grid Width="16" Height="16" Margin="0,0,7,0" VerticalAlignment="Center">
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" FontFamily="Segoe MDL2 Assets" RenderTransformOrigin=".5,.5">
                         <TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform>
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -30,6 +30,14 @@
                                     <DataTrigger Binding="{Binding NotificationInfo}" Value="True">
                                         <Setter Property="Text" Value="&#xE946;"/>
                                         <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding NotificationWarning}" Value="True">
+                                        <Setter Property="Text" Value="&#xE7BA;"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding NotificationError}" Value="True">
+                                        <Setter Property="Text" Value="&#xEA39;"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource ErrorInk}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding NotificationBusy}" Value="True">
                                         <Setter Property="Text" Value="&#xE895;"/>
@@ -46,8 +54,8 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </Grid>
-                <TextBlock Text="{Binding NotificationMessage}" Foreground="{DynamicResource Ink}"
-                           VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding NotificationMessage}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </DataTemplate>
         <Style x:Key="WindowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -71,11 +79,8 @@
                 </MultiTrigger>
             </Style.Triggers>
         </Style>
-        <DataTemplate DataType="{x:Type viewModels:ScanViewModel}">
-            <views:ScanView />
-        </DataTemplate>
         <DataTemplate DataType="{x:Type viewModels:YouTubeViewModel}">
-            <views:YouTubeView />
+            <views:LibraryView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type viewModels:MotherlandViewModel}"><views:MotherlandView /></DataTemplate>
         <DataTemplate DataType="{x:Type viewModels:SettingsViewModel}">
@@ -127,24 +132,7 @@
                     <TextBlock Text="Motherland"/>
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowScanCommand}">
-                <Button.Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding PageName}" Value="ScanViewModel">
-                                <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8F1;" FontSize="17" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBlock Text="Медиатека"/>
-                </StackPanel>
-            </Button>
-            <Button ToolTip="YouTube Music" Command="{Binding ShowYouTubeCommand}">
+            <Button Command="{Binding ShowLibraryCommand}">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Style.Triggers>
@@ -157,8 +145,8 @@
                     </Style>
                 </Button.Style>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE768;" FontSize="17" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBlock Text="YouTube Music"/>
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8F1;" FontSize="17" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="Медиатека"/>
                 </StackPanel>
             </Button>
             <Button Command="{Binding ShowSettingsCommand}">
@@ -176,41 +164,6 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" FontSize="17" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBlock Text="Настройки"/>
-                </StackPanel>
-            </Button>
-            <Button Command="{Binding ShowConnectionCommand}" ToolTip="{Binding Motherland.Connection, TargetNullValue='Настройки подключения'}">
-                <Button.Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
-                        <Style.Triggers>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding PageName}" Value="MotherlandViewModel"/>
-                                    <Condition Binding="{Binding Motherland.OpenConnection}" Value="True"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-                                <Setter Property="Foreground" Value="White"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
-                            </MultiDataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-                <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="7" Height="7" Margin="2,0,8,0">
-                        <Ellipse.Style>
-                            <Style TargetType="Ellipse">
-                                <Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Motherland.Connection}" Value="VK через Xray">
-                                        <Setter Property="Fill" Value="#29B579"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding Motherland.Connection}" Value="Нет связи">
-                                        <Setter Property="Fill" Value="#EF594A"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Ellipse.Style>
-                    </Ellipse>
-                    <TextBlock Text="VK | VPN"/>
                 </StackPanel>
             </Button>
         </StackPanel>
@@ -254,54 +207,8 @@
             <Button Style="{StaticResource WindowButton}" Tag="close" Click="Exit" Content="&#xE8BB;" ToolTip="Закрыть" AutomationProperties.Name="Закрыть"/>
         </StackPanel>
         <Grid Grid.Row="1">
-            <ContentPresenter Content="{Binding Workspace}"/>
+            <ContentPresenter Content="{Binding Motherland}"/>
 
-            <Border HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                    Padding="17,13" MinWidth="300" MaxWidth="460" CornerRadius="9" BorderThickness="1"
-                    BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource SurfaceBrush}"
-                    IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="24" ShadowDepth="5" Opacity="0.18" Direction="270"/>
-                </Border.Effect>
-                <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Opacity" Value="0"/>
-                        <Setter Property="Margin" Value="0,0,0,32"/>
-                        <Style.Triggers>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding PageName}" Value="MotherlandViewModel"/>
-                                    <Condition Binding="{Binding Motherland.OpenConnection}" Value="False"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </MultiDataTrigger>
-                            <DataTrigger Binding="{Binding PlayerMounted}" Value="True">
-                                <Setter Property="Margin" Value="{DynamicResource PlayerNoticeMargin}"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding IsNotificationVisible}" Value="True">
-                                <DataTrigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                                                             From="10" To="0" Duration="0:0:0.2" DecelerationRatio="1"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.EnterActions>
-                                <DataTrigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.ExitActions>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <ContentPresenter Content="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" ContentTemplate="{StaticResource NotificationContent}"/>
-            </Border>
         </Grid>
         <Border Grid.RowSpan="2" BorderBrush="{DynamicResource WindowEdge}" BorderThickness="{DynamicResource WindowStroke}"
                 SnapsToDevicePixels="True" IsHitTestVisible="False" Panel.ZIndex="100">
