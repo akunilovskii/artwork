@@ -68,6 +68,13 @@ var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(sample))
 var server = Artwork.Core.Services.PlayerSubscription.Parse(encoded).Single();
 Check(server.Name == "Test" && server.ToString() == "Test", "Parse a base64 subscription without displaying credentials");
 Check((await Artwork.Core.Services.PlayerSubscription.LoadAsync(sample)).Count == 1, "Accept an individual VLESS server");
+var legacy = Artwork.Core.Services.PlayerServer.RestoreProfile(server.ExportConfiguration());
+Check(legacy.Source == null && legacy.MaskedAddress == "vless://••••@127.0.0.1:1", "Show a masked endpoint for a legacy profile");
+const string subscription = "https://example.org/private?token=hidden";
+var chosen = Artwork.Core.Services.PlayerSubscription.Parse(encoded, subscription).Single();
+var restored = Artwork.Core.Services.PlayerServer.RestoreProfile(chosen.SaveProfile());
+Check(restored.Name == "Test" && restored.Source == subscription && restored.MaskedAddress == "https://example.org/••••" &&
+    restored.ExportConfiguration() == server.ExportConfiguration(), "Restore server and subscription without displaying the token");
 var config = Artwork.Core.Services.PlayerProxy.Configuration("""{"inbounds":[{"listen":"0.0.0.0"}],"outbounds":[{"protocol":"freedom"},{"protocol":"socks","settings":{}}]}""", 19001);
 Check(!config.Contains("0.0.0.0") && !config.Contains("freedom") && config.Contains("127.0.0.1"), "Restrict proxy to loopback and omit unrelated outbound rules");
 if (args.Contains("--xray"))

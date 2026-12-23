@@ -12,7 +12,7 @@ internal static class PlayerProfile
 
     public static void Remember(PlayerServer? server)
     {
-        var data = Encoding.UTF8.GetBytes(server?.ExportConfiguration() ?? "");
+        var data = Encoding.UTF8.GetBytes(server?.SaveProfile() ?? "");
         var payload = ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser);
         Directory.CreateDirectory(Path.GetDirectoryName(Location)!);
         File.WriteAllBytes(Location + ".tmp", payload);
@@ -23,6 +23,6 @@ internal static class PlayerProfile
     {
         if (!File.Exists(Location)) return null;
         var bytes = ProtectedData.Unprotect(File.ReadAllBytes(Location), null, DataProtectionScope.CurrentUser);
-        return bytes.Length == 0 ? null : new PlayerServer("Сохранённый сервер", Encoding.UTF8.GetString(bytes));
+        return bytes.Length == 0 ? null : PlayerServer.RestoreProfile(Encoding.UTF8.GetString(bytes));
     }
 }

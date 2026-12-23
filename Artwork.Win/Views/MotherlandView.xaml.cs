@@ -154,7 +154,7 @@ public partial class MotherlandView : UserControl
     private void ConnectionVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (Private.IsVisible) return;
-        ConnectionForm.SourceCode.Clear();
+        ConnectionForm.ResetEditor();
         SetLoginVisible(false);
     }
 
@@ -300,7 +300,7 @@ public partial class MotherlandView : UserControl
                     }
                 }
             };
-            ConnectionForm.Message.Text = "";
+            ConnectionForm.SetActive(server);
             Browser.CoreWebView2.Navigate(Url);
             if (remember)
             {
@@ -311,7 +311,7 @@ public partial class MotherlandView : UserControl
         }
         catch
         {
-            if (model.Connection == "Открываем VK…") { StopPlayer(); model.Connection = "Нет связи"; }
+            if (model.Connection == "Открываем VK…") { StopPlayer(); ConnectionForm.SetActive(null); model.Connection = "Нет связи"; }
             ConnectionForm.Message.Text = model.Status = "Не удалось запустить плеер. Проверь подключение.";
         }
         finally { ConnectionForm.IsEnabled = true; }

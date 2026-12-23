@@ -34,7 +34,10 @@ public partial class MotherlandView
             case "status": break;
             case "connection":
                 ((MainWindowViewModel)shell.DataContext).ShowConnectionCommand.Execute(null);
-                return new { settings = ConnectionForm.IsVisible, login = LoginPanel.IsVisible };
+                return new { settings = ConnectionForm.IsVisible, login = LoginPanel.IsVisible, active = ConnectionForm.Summary.IsVisible,
+                    named = ConnectionForm.ActiveName.Text is not ("" or "Сохранённый сервер"),
+                    sourceSaved = ConnectionForm.AddressLabel.Text != "Адрес сервера",
+                    addressShown = ConnectionForm.ActiveAddress.Text.Contains("://") };
             case "seek" when Timeline.IsEnabled && int.TryParse(value, out var seconds) && seconds >= 0 && seconds <= Timeline.Maximum:
                 Timeline.Value = seconds;
                 break;
@@ -120,11 +123,18 @@ public partial class MotherlandView
         return body;
     }
 
+    private static ConnectionSettings PreviewConnection()
+    {
+        var view = new ConnectionSettings { DataContext = new { Connection = "VK через Xray" } };
+        view.SetActive(new Artwork.Core.Services.PlayerServer("Россия · Москва", "{}", "https://example.org/sample"));
+        return view;
+    }
+
     private object LayoutPreview(string page)
     {
         FrameworkElement view = page switch
         {
-            "connection" => new ConnectionSettings { DataContext = new { Connection = "VK через Xray" } },
+            "connection" => PreviewConnection(),
             "library" => new ScanView(),
             "settings" => new SettingsView(),
             "youtube" => new YouTubeView(),

@@ -5,9 +5,45 @@ using System.Web;
 
 namespace Artwork.Core.Services;
 
-public sealed class PlayerServer(string name, string configuration)
+public sealed class PlayerServer(string name, string configuration, string? source = null)
 {
     public string Name { get; } = name;
+    private sealed record SavedServer(string Name, string Configuration, string? Source);
+
+    public string? Source { get; } = source;
+    public string MaskedAddress
+    {
+        get
+        {
+            if (Uri.TryCreate(Source, UriKind.Absolute, out var uri) && uri.Scheme == "https")
+                return $"https://{uri.Authority}/••••";
+            var outbound = JsonNode.Parse(PlayerProxy.Configuration(configuration, 10809))!["outbounds"]![0]!;
+            var settings = outbound["settings"];
+            var endpoint = (settings?["vnext"] ?? settings?["servers"]) is JsonArray { Count: > 0 } list
+                ? list[0] : settings;
+            var host = endpoint?["address"]?.ToString();
+            if (Uri.CheckHostName(host) == UriHostNameType.Unknown) return "Адрес не сохранён";
+            var port = int.TryParse(endpoint?["port"]?.ToString(), out var value) ? $":{value}" : "";
+            return $"{outbound["protocol"]}://••••@{host}{port}";
+        }
+    }
+
+    public string SaveProfile() => JsonSerializer.Serialize(new SavedServer(Name, configuration, Source));
+
+    public static PlayerServer RestoreProfile(string data)
+    {
+        var root = JsonNode.Parse(data)!.AsObject();
+        if (root["Configuration"] is JsonValue)
+        {
+            var saved = root.Deserialize<SavedServer>()!;
+            return new PlayerServer(saved.Name, saved.Configuration, saved.Source);
+        }
+
+        // Older profiles only contain the Xray configuration.
+        var name = root["remarks"]?.ToString();
+        return new PlayerServer(string.IsNullOrWhiteSpace(name) ? "Сохранённый сервер" : name, data);
+    }
+
     public string ExportConfiguration() => configuration;
     public Task<PlayerProxy> ConnectAsync() => PlayerProxy.StartAsync(configuration);
     public override string ToString() => Name;
@@ -22,17 +58,17 @@ public static class PlayerSubscription
 
     public static async Task<List<PlayerServer>> LoadAsync(string address)
     {
-        if (address.Trim().StartsWith("vless://", StringComparison.OrdinalIgnoreCase)) return Parse(address);
+        if (address.Trim().StartsWith("vless://", StringComparison.OrdinalIgnoreCase)) return Parse(address, address.Trim());
         if (!Uri.TryCreate(address.Trim(), UriKind.Absolute, out var url) || url.Scheme != "https")
             throw new FormatException();
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.UserAgent.ParseAdd("Artwork/1.0");
         using var response = await Client.SendAsync(request);
         response.EnsureSuccessStatusCode();
-        return Parse(await response.Content.ReadAsStringAsync());
+        return Parse(await response.Content.ReadAsStringAsync(), address.Trim());
     }
 
-    public static List<PlayerServer> Parse(string text)
+    public static List<PlayerServer> Parse(string text, string? source = null)
     {
         text = text.Trim().TrimStart('\uFEFF');
         var servers = new List<PlayerServer>();
@@ -50,7 +86,7 @@ public static class PlayerSubscription
                 var config = profile.ToJsonString();
                 try { PlayerProxy.Configuration(config, 10809); }
                 catch (FormatException) { continue; }
-                servers.Add(new PlayerServer(profile["remarks"]?.ToString() ?? $"Server {servers.Count + 1}", config));
+                servers.Add(new PlayerServer(profile["remarks"]?.ToString() ?? $"Server {servers.Count + 1}", config, source));
             }
         }
         else
@@ -62,7 +98,7 @@ public static class PlayerSubscription
                 var config = Vless(uri);
                 if (config == null) continue;
                 var name = uri.Fragment.Length > 1 ? Uri.UnescapeDataString(uri.Fragment[1..]) : $"Server {servers.Count + 1}";
-                servers.Add(new PlayerServer(name, config));
+                servers.Add(new PlayerServer(name, config, source));
             }
         }
         return servers;
