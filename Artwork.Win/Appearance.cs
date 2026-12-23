@@ -106,7 +106,6 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["PlayerTitleSize"] = Archive ? 16d : 20d;
         resources["DetailColumn"] = Archive ? 2 : 3;
         resources["ArtistWidth"] = Archive ? new GridLength(0) : new GridLength(4, GridUnitType.Star);
-        resources["TrackStateWidth"] = Archive ? GridLength.Auto : new GridLength(76);
         resources["ArtistMargin"] = Archive ? new Thickness(0, 19, 0, 0) : new Thickness();
         resources["TitleMargin"] = Archive ? new Thickness(0, 0, 10, 19) : new Thickness(0, 0, 10, 0);
         resources["StudioVisibility"] = Archive ? Visibility.Collapsed : Visibility.Visible;

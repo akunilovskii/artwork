@@ -3,6 +3,33 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:views="clr-namespace:Artwork.Win.Views"
     Loaded="Open" Unloaded="Close">
+    <UserControl.Resources>
+        <Style x:Key="HeartIcon" TargetType="Path">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="27"/>
+            <Setter Property="Stretch" Value="Fill"/>
+            <Setter Property="StrokeThickness" Value="2"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+        </Style>
+        <Style x:Key="ApproveIcon" TargetType="Path" BasedOn="{StaticResource HeartIcon}">
+            <Setter Property="Data" Value="M12,21 C9,18 2,14 2,8 C2,2 9,1 12,6 C15,1 22,2 22,8 C22,14 15,18 12,21 Z"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CanReject}" Value="False">
+                    <Setter Property="Stroke" Value="#F34F45"/>
+                    <Setter Property="Fill" Value="#F34F45"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RejectIcon" TargetType="Path" BasedOn="{StaticResource HeartIcon}">
+            <Setter Property="Data" Value="M10.8,4.6 C7,1 2,3 2,8 C2,13 6,16 10.7,20 L8.9,13 L12,11 L8.7,8 Z M13.6,4.6 C17,1 22,3 22,8 C22,13 18,16 13.4,20 L12,14 L15.6,11.4 L12,8 Z"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding SkipAction}" Value="reset">
+                    <Setter Property="Fill" Value="{Binding Stroke, RelativeSource={RelativeSource Self}}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <DockPanel>
             <DockPanel.Style>
@@ -128,22 +155,6 @@
                             </Border>
                         </Viewbox>
                         <DockPanel Grid.Row="{DynamicResource DetailsRow}" VerticalAlignment="Center" Margin="{DynamicResource DetailsMargin}">
-                            <Button x:Name="SaveButton" Width="38" Height="38" Padding="0" DockPanel.Dock="Right" Click="Heart" ToolTip="{Binding Selected.SaveHint}" AutomationProperties.Name="Одобрить и сохранить MP3">
-                                <Path Width="20" Height="18" Stretch="Fill" StrokeThickness="1.8" StrokeLineJoin="Round"
-                                      Data="M12,21 C9,18 2,14 2,8 C2,2 9,1 12,6 C15,1 22,2 22,8 C22,14 15,18 12,21 Z">
-                                    <Path.Style>
-                                        <Style TargetType="Path">
-                                            <Setter Property="Stroke" Value="{DynamicResource PlayerInk}"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Selected.Heart}" Value="♥">
-                                                    <Setter Property="Stroke" Value="#F34F45"/>
-                                                    <Setter Property="Fill" Value="#F34F45"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Path.Style>
-                                </Path>
-                            </Button>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Selected.Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="{DynamicResource PlayerTitleSize}" ToolTip="{Binding Selected.Title}"/>
                                 <TextBlock Text="{Binding Selected.Artist}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PlayerMuted}"/>
@@ -193,29 +204,20 @@
                                     IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="10" Template="{StaticResource PlayerSlider}"/>
                             <TextBlock Text="{Binding Volume}" FontSize="12" FontFamily="Consolas" Width="22" Foreground="{DynamicResource PlayerMuted}" VerticalAlignment="Center" TextAlignment="Right"/>
                         </StackPanel>
-                        <Button Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}"
-                                HorizontalAlignment="{DynamicResource ToolsAlignment}" Margin="{DynamicResource ActionMargin}"
-                                Padding="11,9" Background="{DynamicResource PlayerHover}" Command="{Binding DecideCommand}" CommandParameter="{Binding Selected.SkipAction}"
-                                IsEnabled="{Binding Selected.CanReject, FallbackValue=False}" ToolTipService.ShowOnDisabled="True" ToolTip="{Binding Selected.SkipHint}" AutomationProperties.Name="{Binding Selected.SkipLabel}">
-                            <StackPanel Orientation="Horizontal">
-                                <Path Width="16" Height="15" Stretch="Uniform" Stroke="{DynamicResource PlayerMuted}"
-                                      StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round"
-                                      StrokeEndLineCap="Round" VerticalAlignment="Center">
-                                    <Path.Style>
-                                        <Style TargetType="Path">
-                                            <Setter Property="Data" Value="M2,2 L14,14 M14,2 L2,14"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Selected.SkipAction}" Value="reset">
-                                                    <Setter Property="Data" Value="M6,1 L1,6 L6,11 M1,6 H11 C20,6 20,17 11,17 H7"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Path.Style>
-                                </Path>
-                                <TextBlock Text="{Binding Selected.SkipLabel}" VerticalAlignment="Center" Margin="8,0,0,0"
-                                           FontSize="13" Foreground="{DynamicResource PlayerMuted}"/>
-                            </StackPanel>
-                        </Button>
+                        <StackPanel Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}"
+                                    HorizontalAlignment="{DynamicResource ToolsAlignment}" Margin="{DynamicResource ActionMargin}"
+                                    Orientation="Horizontal" DataContext="{Binding Selected}">
+                            <Button x:Name="SaveButton" Width="48" Height="46" Padding="0" Click="Heart"
+                                    ToolTip="{Binding SaveHint}" AutomationProperties.Name="Одобрить и сохранить MP3">
+                                <Path Style="{StaticResource ApproveIcon}"/>
+                            </Button>
+                            <Button Width="48" Height="46" Margin="8,0,0,0" Padding="0"
+                                    Command="{Binding DataContext.DecideCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding SkipAction}" IsEnabled="{Binding CanReject, FallbackValue=False}"
+                                    ToolTipService.ShowOnDisabled="True" ToolTip="{Binding SkipHint}" AutomationProperties.Name="{Binding SkipLabel}">
+                                <Path Style="{StaticResource RejectIcon}"/>
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </Grid>
             </Border>
@@ -349,7 +351,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid Height="{DynamicResource TrackHeight}">
-                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="84"/></Grid.ColumnDefinitions>
                                 <Button x:Name="TrackAction" Click="Listen" IsEnabled="{Binding Available}"
                                         Focusable="False" Cursor="Hand" AutomationProperties.Name="{Binding Label}"
                                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
@@ -363,7 +365,7 @@
                                     <Grid TextElement.Foreground="{DynamicResource Ink}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="5*"/>
-                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="{DynamicResource TrackStateWidth}"/>
+                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="76"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Number, StringFormat=00}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Typography.NumeralAlignment="Tabular"/>
                                         <Grid Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center"
@@ -379,7 +381,31 @@
                                         <TextBlock Grid.Column="4" Text="{Binding State}" Margin="6,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                     </Grid>
                                 </Button>
-                                <Button Grid.Column="1" Click="Heart" Content="{Binding Heart}" Width="32" MaxHeight="32" Foreground="{DynamicResource Accent}" BorderThickness="0" Padding="0" FontSize="18" Background="Transparent" ToolTip="{Binding SaveHint}"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <StackPanel.Resources>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Setter Property="Width" Value="38"/>
+                                            <Setter Property="MaxHeight" Value="38"/>
+                                            <Setter Property="MinHeight" Value="0"/>
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Setter Property="BorderThickness" Value="0"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource Highlight}"/></Trigger>
+                                                <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource BorderBrush}"/></Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Resources>
+                                    <Button Click="Heart" ToolTip="{Binding SaveHint}" AutomationProperties.Name="Одобрить и сохранить MP3">
+                                        <Viewbox Width="22" StretchDirection="DownOnly"><Path Style="{StaticResource ApproveIcon}"/></Viewbox>
+                                    </Button>
+                                    <Button Command="{Binding DataContext.RejectRowCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                            CommandParameter="{Binding}" IsEnabled="{Binding CanReject}" ToolTipService.ShowOnDisabled="True"
+                                            ToolTip="{Binding RowSkipHint}" AutomationProperties.Name="{Binding SkipLabel}">
+                                        <Viewbox Width="22" StretchDirection="DownOnly"><Path Style="{StaticResource RejectIcon}"/></Viewbox>
+                                    </Button>
+                                </StackPanel>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

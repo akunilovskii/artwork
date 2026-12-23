@@ -20,11 +20,11 @@ public sealed partial class PlayerRow(MotherlandTrack track, int number, string?
     public string Artist => Track.Artist;
     public string Title => Track.Title;
     public bool Available => Track.Available;
-    public string Heart => LocalPath != null ? "♥" : "♡";
     public string SaveHint => LocalPath ?? "Одобрить и сохранить MP3 · 320 кбит/с";
     public bool CanReject => LocalPath == null;
     public string SkipAction => Choice == "skip" ? "reset" : "skip";
     public string SkipLabel => Choice == "skip" ? "Вернуть" : "Отклонить";
+    public string RowSkipHint => CanReject && Choice != "skip" ? "Отклонить" : SkipHint;
     public string SkipHint => !CanReject ? "Трек уже сохранён в папке музыки" : Choice == "skip" ? "Отменить отклонение" : "Отклонить и перейти к следующему треку";
     public string State => LocalPath != null ? "Одобрено" : !Available ? "Недоступен" : Choice == "skip" ? "Отклонено" : "";
 }
@@ -228,6 +228,24 @@ public partial class MotherlandViewModel : ObservableObject
         Selected = Rows.FirstOrDefault(t => t.Key == key) ?? Rows.FirstOrDefault();
         Page = Selected == null ? 1 : (Selected.Number - 1) / Size + 1;
         NotifyPage();
+    }
+
+    [RelayCommand]
+    private async Task RejectRowAsync(PlayerRow row)
+    {
+        if (_queue == null || !row.CanReject || !Rows.Contains(row)) return;
+        if (row.Key == Selected?.Key)
+        {
+            await DecideCommand.ExecuteAsync(row.SkipAction);
+            return;
+        }
+
+        int page = Page;
+        if (row.SkipAction == "reset") _queue.Decisions.Remove(row.Key);
+        else _queue.Decisions[row.Key] = "skip";
+        Refresh();
+        Page = Math.Min(page, PageCount);
+        Save();
     }
 
     [RelayCommand]
