@@ -69,7 +69,7 @@ var server = Artwork.Core.Services.PlayerSubscription.Parse(encoded).Single();
 Check(server.Name == "Test" && server.ToString() == "Test", "Parse a base64 subscription without displaying credentials");
 Check((await Artwork.Core.Services.PlayerSubscription.LoadAsync(sample)).Count == 1, "Accept an individual VLESS server");
 var legacy = Artwork.Core.Services.PlayerServer.RestoreProfile(server.ExportConfiguration());
-Check(legacy.Source == null && legacy.MaskedAddress == "vless://••••@127.0.0.1:1", "Show a masked endpoint for a legacy profile");
+Check(legacy.Source == null && legacy.Name == "127.0.0.1" && legacy.MaskedAddress == "vless://••••@127.0.0.1:1", "Show a masked endpoint for a legacy profile");
 const string subscription = "https://example.org/private?token=hidden";
 var chosen = Artwork.Core.Services.PlayerSubscription.Parse(encoded, subscription).Single();
 var restored = Artwork.Core.Services.PlayerServer.RestoreProfile(chosen.SaveProfile());

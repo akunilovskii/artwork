@@ -41,7 +41,11 @@ public sealed class PlayerServer(string name, string configuration, string? sour
 
         // Older profiles only contain the Xray configuration.
         var name = root["remarks"]?.ToString();
-        return new PlayerServer(string.IsNullOrWhiteSpace(name) ? "Сохранённый сервер" : name, data);
+        if (!string.IsNullOrWhiteSpace(name)) return new PlayerServer(name, data);
+        var legacy = new PlayerServer("Сохранённый сервер", data);
+        return Uri.TryCreate(legacy.MaskedAddress, UriKind.Absolute, out var endpoint)
+            ? new PlayerServer(endpoint.Host, data)
+            : legacy;
     }
 
     public string ExportConfiguration() => configuration;
