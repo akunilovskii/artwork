@@ -182,9 +182,9 @@ public partial class MotherlandView : UserControl
     {
         if (!e.WidthChanged) return;
         // Keep enough space for the search prompt alongside the sort and refresh buttons.
-        bool inline = e.NewSize.Width >= Filters.DesiredSize.Width + 436;
+        bool inline = e.NewSize.Width >= Filters.DesiredSize.Width + 410;
         DockPanel.SetDock(Filters, inline ? Dock.Left : Dock.Top);
-        SearchTools.Margin = inline ? new Thickness(6, 0, 0, 0) : new Thickness(0, 10, 0, 0);
+        SearchTools.Margin = inline ? new Thickness(12, 0, 0, 0) : new Thickness(0, 10, 0, 0);
     }
 
     private void ResizeTracks(object sender, SizeChangedEventArgs e)

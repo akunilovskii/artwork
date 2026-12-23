@@ -228,7 +228,7 @@
                 </Grid.RowDefinitions>
                 <TextBlock Text="Motherland / Лучшее" FontSize="23" FontWeight="SemiBold"/>
                 <DockPanel Grid.Row="1" SizeChanged="ArrangeToolbar" Margin="0,12,0,12">
-                    <StackPanel x:Name="Filters" Orientation="Horizontal">
+                    <StackPanel x:Name="Filters" Orientation="Horizontal" HorizontalAlignment="Left">
                         <Button Content="Все" Click="Filter" Tag="4" Margin="0,0,6,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -281,7 +281,7 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <Button Content="Недоступные" Click="Filter" Tag="2" Margin="0,0,6,0">
+                        <Button Content="Недоступные" Click="Filter" Tag="2">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Setter Property="Padding" Value="10,6"/>
@@ -296,9 +296,20 @@
                         </Button>
                     </StackPanel>
                     <Grid x:Name="SearchTools">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Path=(DockPanel.Dock), ElementName=Filters}" Value="Top">
+                                        <Setter Property="HorizontalAlignment" Value="Left"/>
+                                        <Setter Property="Width" Value="{Binding ActualWidth, ElementName=Filters}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBox x:Name="SearchBox" KeyDown="SearchAll" ToolTip="Enter для поиска по всему плейлисту" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="12,5" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
-                        <TextBlock Text="Поиск по трекам и исполнителям" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False">
+                        <TextBox x:Name="SearchBox" KeyDown="SearchAll" ToolTip="Enter для поиска по всему плейлисту" AutomationProperties.Name="Поиск по трекам и исполнителям" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="32,5,8,5" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" Margin="0,0,8,0"/>
+                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False"/>
+                        <TextBlock Text="Трек или исполнитель" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="34,0,16,0" Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False">
                             <TextBlock.Style><Style TargetType="TextBlock">
                                 <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                 <Setter Property="Visibility" Value="Collapsed"/>
