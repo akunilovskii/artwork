@@ -33,8 +33,9 @@ public partial class MotherlandView : UserControl
         };
         ConnectionForm.ConnectButton.Click += Connect;
         ConnectionForm.DirectButton.Click += Direct;
-        ConnectionForm.OpenVkButton.Click += (_, _) =>
+        ConnectionForm.OpenVkButton.Click += async (_, _) =>
         {
+            await RestoreBrowserAsync();
             if (Browser?.CoreWebView2 == null)
                 ConnectionForm.Message.Text = "VK недоступен. Проверь подключение.";
             else
@@ -181,7 +182,8 @@ public partial class MotherlandView : UserControl
 
     private async Task ShowCachedRowsAsync(MotherlandViewModel model)
     {
-        await model.MatchFilesAsync(true);
+        var matching = model.MatchFilesAsync(true);
+        if (model.Preparing) await matching;
         if (IsLoaded && model.Loaded > 0 && (model.Mode == 4 || model.Loaded >= model.Total))
         {
             model.Preparing = false;
@@ -192,8 +194,9 @@ public partial class MotherlandView : UserControl
                     using var process = System.Diagnostics.Process.GetCurrentProcess();
                     _firstRowsMs = (long)(DateTime.Now - process.StartTime).TotalMilliseconds;
                 }
-            }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+            }, System.Windows.Threading.DispatcherPriority.Loaded);
         }
+        await matching;
     }
 
     private void MusicChanged(object sender, FileSystemEventArgs e)
@@ -325,6 +328,13 @@ public partial class MotherlandView : UserControl
                 catch (TimeoutException) { }
             }
             if (!IsLoaded) { proxy?.Dispose(); return; }
+            if (_idleState == "released")
+            {
+                StopThumbnails();
+                _sources.Clear();
+                _releasedState = null;
+                _proxy?.Dispose();
+            }
             _proxy = proxy;
             model.VpnAvailable = proxy != null;
             model.VkAvailable = null;
@@ -337,119 +347,8 @@ public partial class MotherlandView : UserControl
                     ConnectionForm.SetActive(null);
                     ConnectionForm.Message.Text = "VPN отключён. Подключись заново.";
                 });
-            model.Connection = "Открываем VK…";
-            var port = proxy?.Port ?? 0;
-            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Artwork", "VKProxyProfile");
-            var flags = port == 0 ? "--no-proxy-server" : $"--proxy-server=http://127.0.0.1:{port} --disable-quic";
-            // Keep the hidden VK page off the GPU. WPF and the YouTube player use separate rendering paths.
-            flags += " --disable-gpu";
-            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: folder,
-                options: new CoreWebView2EnvironmentOptions(flags));
-            if (!IsLoaded || DataContext is not MotherlandViewModel) return;
-            var controller = await environment.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(Window.GetWindow(this)).Handle);
-            if (!IsLoaded || DataContext is not MotherlandViewModel) { controller.Close(); return; }
-            Browser = controller;
-            LayoutBrowser();
-            var core = Browser.CoreWebView2;
-            core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
-            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Image);
-            core.WebResourceRequested += (_, args) =>
-            {
-                if (!model.OpenConnection && core.Source.Split('?')[0] == Url &&
-                    args.ResourceContext == CoreWebView2WebResourceContext.Image)
-                    args.Response = environment.CreateWebResourceResponse(null, 204, "No Content", "");
-            };
-            core.IsMuted = model.LocalSong != null || Environment.GetCommandLineArgs().Contains("--preview");
-            model.Connection = port == 0 ? "VK напрямую" : "VK через Xray";
-            _artClient = CreateArtClient();
-            model.Status = "Подключаемся к VK…";
-            Browser.CoreWebView2.WebResourceResponseReceived += ObserveAudio;
-            Browser.CoreWebView2.IsDocumentPlayingAudioChanged += (core, _) =>
-            {
-                if (core is CoreWebView2 current && IsLoaded && model.LocalSong == null)
-                {
-                    PlayButton.Tag = current.IsDocumentPlayingAudio ? "playing" : null;
-                    if (!current.IsDocumentPlayingAudio) ScheduleIdle(current);
-                }
-            };
-            Browser.CoreWebView2.NavigationStarting += (_, _) => { BeginPlaylistLoad(); model.VkAvailable = null; if (model.LocalSong == null && _pendingResume == null) UpdatePosition(0, 0); };
-            Browser.CoreWebView2.WebMessageReceived += async (source, message) =>
-            {
-                if (!IsLoaded || DataContext is not MotherlandViewModel || source != Browser?.CoreWebView2 ||
-                    message.Source.Split('?')[0] != Url) return;
-                var json = message.WebMessageAsJson;
-                if (json == "\"ready\"") await ImportAsync();
-                else if (json.StartsWith('{'))
-                {
-                    using var data = JsonDocument.Parse(json);
-                    var root = data.RootElement;
-                    if (root.TryGetProperty("loadedTracks", out var count) && count.TryGetInt32(out var loaded) &&
-                        root.TryGetProperty("target", out var target) && target.TryGetInt32(out var wanted))
-                    {
-                        if (_playlistLoad != null) ShowPlaylistProgress($" · {Math.Min(loaded, wanted)} из {wanted}");
-                        return;
-                    }
-                    if (root.TryGetProperty("paused", out var paused))
-                    {
-                        if (paused.ValueKind == JsonValueKind.False) _playGraceUntil = 0;
-                        else if (Browser?.CoreWebView2 is { } idleCore) ScheduleIdle(idleCore);
-                    }
-                    if (model.LocalSong != null) return;
-                    if (root.TryGetProperty("ended", out var ended) && ended.ValueKind == JsonValueKind.String &&
-                        root.TryGetProperty("revision", out var revision) && revision.TryGetInt32(out var sequence))
-                    {
-                        if (_requested == null || _requested.Id != ended.GetString() || sequence != _playRevision) return;
-                        PlayButton.Tag = null;
-                        UpdatePosition(0, Timeline.Maximum);
-                        await model.AdvanceAfterEndAsync(_requested.Key,
-                            () => IsLoaded && source == Browser?.CoreWebView2 && sequence == _playRevision && model.LocalSong == null);
-                        return;
-                    }
-                    if (root.TryGetProperty("playingTitle", out var title) && title.ValueKind == JsonValueKind.String &&
-                        root.TryGetProperty("artist", out var artist) && artist.ValueKind == JsonValueKind.String)
-                    {
-                        var matches = model.Rows.Where(r => r.Title == title.GetString() && r.Artist == artist.GetString()).Take(2).ToList();
-                        if (matches.Count == 1 && matches[0].Key != model.Selected?.Key)
-                        {
-                            model.Selected = matches[0];
-                            _requested = matches[0].Track;
-                            model.PlaybackKey = _requested.Key;
-                        }
-                        return;
-                    }
-                    if (root.TryGetProperty("covers", out var covers) && covers.ValueKind == JsonValueKind.Array &&
-                        root.TryGetProperty("key", out var key) && key.ValueKind == JsonValueKind.String)
-                    {
-                        await DisplayCoverAsync(key.GetString(), covers);
-                        return;
-                    }
-                    if (root.TryGetProperty("position", out var time) && time.ValueKind == JsonValueKind.Number &&
-                        root.TryGetProperty("duration", out var length) && length.ValueKind == JsonValueKind.Number)
-                        await ApplyPositionAsync(time.GetDouble(), length.GetDouble());
-                }
-            };
-            var resume = model.Loaded == model.Total && model.VisibleRows.Any() && model.VisibleRows.All(row => row.Thumbnail != null)
-                ? model.Size : model.ResumeCount;
-            await Browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
-                 $"window.artworkResume = {resume};window.artworkInitialVolume = {model.Volume}/100;" + ReadScript("PlayerPage.js"));
-            Browser.CoreWebView2.NavigationCompleted += async (_, result) =>
-            {
-                if (!IsLoaded || DataContext is not MotherlandViewModel) return;
-                if (!result.IsSuccess) { EndPlaylistLoad(); model.VkAvailable = false; }
-                if (!result.IsSuccess) model.Status = $"VK недоступен ({result.WebErrorStatus})";
-                else
-                {
-                    await ApplyVolumeAsync();
-                    if (new Uri(Browser.CoreWebView2.Source).AbsolutePath != new Uri(Url).AbsolutePath)
-                    {
-                        model.VkAvailable = false;
-                        EndPlaylistLoad();
-                        if (SectionContent.Content == null) ShowLogin();
-                        model.Status = "Войди в VK, затем вернись к музыке.";
-                    }
-                }
-            };
+            await CreateBrowserAsync(model);
+            if (Browser == null) return;
             ConnectionForm.SetActive(server);
             Browser.CoreWebView2.Navigate(Url);
             if (remember)
@@ -466,6 +365,125 @@ public partial class MotherlandView : UserControl
             ConnectionForm.Message.Text = model.Status = "Не удалось запустить плеер. Проверь подключение.";
         }
         finally { ConnectionForm.IsEnabled = true; if (model.VkAvailable == false) EndPlaylistLoad(); }
+    }
+
+    private async Task CreateBrowserAsync(MotherlandViewModel model, int desiredRows = 0)
+    {
+        model.Connection = "Открываем VK…";
+        var port = _proxy?.Port ?? 0;
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Artwork", "VKProxyProfile");
+        var flags = port == 0 ? "--no-proxy-server" : $"--proxy-server=http://127.0.0.1:{port} --disable-quic";
+        // Keep the hidden VK page off the GPU. WPF and the YouTube player use separate rendering paths.
+        flags += " --disable-gpu";
+        var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: folder,
+            options: new CoreWebView2EnvironmentOptions(flags));
+        if (!IsLoaded || DataContext is not MotherlandViewModel) return;
+        var controller = await environment.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(Window.GetWindow(this)).Handle);
+        if (!IsLoaded || DataContext is not MotherlandViewModel) { controller.Close(); return; }
+        Browser = controller;
+        _idleState = "active";
+        LayoutBrowser();
+        var core = Browser.CoreWebView2;
+        core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+        core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Image);
+        core.WebResourceRequested += (_, args) =>
+        {
+            if (!model.OpenConnection && core.Source.Split('?')[0] == Url &&
+                args.ResourceContext == CoreWebView2WebResourceContext.Image)
+                args.Response = environment.CreateWebResourceResponse(null, 204, "No Content", "");
+        };
+        core.IsMuted = model.LocalSong != null || Environment.GetCommandLineArgs().Contains("--preview");
+        model.Connection = port == 0 ? "VK напрямую" : "VK через Xray";
+        _artClient ??= CreateArtClient();
+        model.Status = "Подключаемся к VK…";
+        Browser.CoreWebView2.WebResourceResponseReceived += ObserveAudio;
+        Browser.CoreWebView2.IsDocumentPlayingAudioChanged += (core, _) =>
+        {
+            if (core is CoreWebView2 current && IsLoaded && model.LocalSong == null)
+            {
+                PlayButton.Tag = current.IsDocumentPlayingAudio ? "playing" : null;
+                if (!current.IsDocumentPlayingAudio) ScheduleIdle(current);
+            }
+        };
+        Browser.CoreWebView2.NavigationStarting += (_, _) => { BeginPlaylistLoad(); model.VkAvailable = null; if (model.LocalSong == null && _pendingResume == null) UpdatePosition(0, 0); };
+        Browser.CoreWebView2.WebMessageReceived += async (source, message) =>
+        {
+            if (!IsLoaded || DataContext is not MotherlandViewModel || source != Browser?.CoreWebView2 ||
+                message.Source.Split('?')[0] != Url) return;
+            var json = message.WebMessageAsJson;
+            if (json == "\"ready\"") await ImportAsync();
+            else if (json.StartsWith('{'))
+            {
+                using var data = JsonDocument.Parse(json);
+                var root = data.RootElement;
+                if (root.TryGetProperty("loadedTracks", out var count) && count.TryGetInt32(out var loaded) &&
+                    root.TryGetProperty("target", out var target) && target.TryGetInt32(out var wanted))
+                {
+                    if (_playlistLoad != null) ShowPlaylistProgress($" · {Math.Min(loaded, wanted)} из {wanted}");
+                    return;
+                }
+                if (root.TryGetProperty("paused", out var paused))
+                {
+                    if (paused.ValueKind == JsonValueKind.False) _playGraceUntil = 0;
+                    else if (Browser?.CoreWebView2 is { } idleCore) ScheduleIdle(idleCore);
+                }
+                if (model.LocalSong != null) return;
+                if (root.TryGetProperty("ended", out var ended) && ended.ValueKind == JsonValueKind.String &&
+                    root.TryGetProperty("revision", out var revision) && revision.TryGetInt32(out var sequence))
+                {
+                    if (_requested == null || _requested.Id != ended.GetString() || sequence != _playRevision) return;
+                    PlayButton.Tag = null;
+                    UpdatePosition(0, Timeline.Maximum);
+                    await model.AdvanceAfterEndAsync(_requested.Key,
+                        () => IsLoaded && source == Browser?.CoreWebView2 && sequence == _playRevision && model.LocalSong == null);
+                    return;
+                }
+                if (root.TryGetProperty("playingTitle", out var title) && title.ValueKind == JsonValueKind.String &&
+                    root.TryGetProperty("artist", out var artist) && artist.ValueKind == JsonValueKind.String)
+                {
+                    var matches = model.Rows.Where(r => r.Title == title.GetString() && r.Artist == artist.GetString()).Take(2).ToList();
+                    if (matches.Count == 1 && matches[0].Key != model.Selected?.Key)
+                    {
+                        model.Selected = matches[0];
+                        _requested = matches[0].Track;
+                        model.PlaybackKey = _requested.Key;
+                    }
+                    return;
+                }
+                if (root.TryGetProperty("covers", out var covers) && covers.ValueKind == JsonValueKind.Array &&
+                    root.TryGetProperty("key", out var key) && key.ValueKind == JsonValueKind.String)
+                {
+                    await DisplayCoverAsync(key.GetString(), covers);
+                    return;
+                }
+                if (root.TryGetProperty("position", out var time) && time.ValueKind == JsonValueKind.Number &&
+                    root.TryGetProperty("duration", out var length) && length.ValueKind == JsonValueKind.Number)
+                    await ApplyPositionAsync(time.GetDouble(), length.GetDouble());
+            }
+        };
+        var resume = model.Loaded == model.Total && model.VisibleRows.Any() && model.VisibleRows.All(row => row.Thumbnail != null)
+            ? model.Size : model.ResumeCount;
+        resume = Math.Max(desiredRows, resume);
+        await Browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
+             $"window.artworkResume = {resume};window.artworkInitialVolume = {model.Volume}/100;" + ReadScript("PlayerPage.js"));
+        Browser.CoreWebView2.NavigationCompleted += async (_, result) =>
+        {
+            if (!IsLoaded || Browser != controller || DataContext is not MotherlandViewModel) return;
+            if (!result.IsSuccess) { EndPlaylistLoad(); model.VkAvailable = false; }
+            if (!result.IsSuccess) model.Status = $"VK недоступен ({result.WebErrorStatus})";
+            else
+            {
+                await ApplyVolumeAsync();
+                if (new Uri(Browser.CoreWebView2.Source).AbsolutePath != new Uri(Url).AbsolutePath)
+                {
+                    model.VkAvailable = false;
+                    EndPlaylistLoad();
+                    if (SectionContent.Content == null) ShowLogin();
+                    model.Status = "Войди в VK, затем вернись к музыке.";
+                }
+            }
+        };
     }
 
     private int _onlineRows;
@@ -565,6 +583,12 @@ public partial class MotherlandView : UserControl
 
     private async void Navigate(object sender, RoutedEventArgs e)
     {
+        if (_idleState == "released")
+        {
+            _fullRefresh = true;
+            await RestoreBrowserAsync(Model.Total);
+            return;
+        }
         if (Browser?.CoreWebView2 is not { } core) return;
         await WakeVkAsync(core);
         _fullRefresh = true;
@@ -601,6 +625,7 @@ public partial class MotherlandView : UserControl
 
     private async Task EnsureOnlineAsync(int target, string message)
     {
+        if (target > _onlineRows) await RestoreBrowserAsync(target);
         if (target <= _onlineRows || Browser?.CoreWebView2 == null || _playlistLoad != null) return;
         using var work = Operation(message);
         if (_pendingPage is { } previous)
@@ -787,6 +812,8 @@ public partial class MotherlandView : UserControl
         {
             if (id.Length == 0) { model.Status = "Трек недоступен в VK."; return; }
             var revision = ++_playRevision;
+            var desiredRows = model.PlaybackRow(id) is { } row ? model.RequiredRows([row]) : 0;
+            await RestoreBrowserAsync(desiredRows);
             if (_connecting != null) await _connecting.Task;
             if (!IsLoaded || revision != _playRevision || model.LocalSong != null || Browser?.CoreWebView2 == null) return;
             if (leavingLibrary) await ApplyVolumeAsync();

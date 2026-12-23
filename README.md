@@ -32,7 +32,9 @@ Click the heart on the current track to save the playing track to the same confi
 
 ## VK session and optional proxy
 
-The hidden VK viewport skips image responses and uses software rendering. The WPF player downloads its own visible covers. Once VK is idle, the app requests suspension after a short grace period. Playback, buffering and the visible login page keep the browser awake. A VK action wakes it again. Local status includes `firstRowsMs`, `onlineRows` and `suspended`. Memory varies with playlist depth and the installed WebView2 runtime.
+Motherland reads settings during startup and prepares cached tracks and local matches while WPF builds the window. If the snapshot is ready, the first page can appear before VK connects. Local status reports `firstRowsMs` from process start to the first populated layout. Cold starts and slow music folders can take longer than one second.
+
+The hidden VK viewport skips image responses and uses software rendering. WPF downloads visible covers separately. After about five idle seconds the player requests WebView2 suspension. After another 15 seconds of inactivity it closes the VK controller (`idleState` becomes `released`). Playback, buffering and the visible login page keep it awake. The cached list, playback position, browser profile and active Xray connection remain available. The VK indicator reflects the last connection check. The next action requiring VK recreates the browser and can take several seconds depending on the network. Memory use during playback or reconnect can exceed idle usage. Local status also reports `onlineRows` and `suspended`.
 
 WebView2 keeps the VK session in `C:\Users\alexa\AppData\Local\Artwork\VKProxyProfile` for direct and proxied playback. Open **Настройки** for the **ВКонтакте** and **VPN** sections. These show the current route, server and masked subscription address. Use **Открыть VK** for the embedded browser and **К настройкам** to return. **Отключить VPN** forgets the saved server and switches to direct playback. No VK token export is needed. Keep this directory private. Chrome has its own login.
 

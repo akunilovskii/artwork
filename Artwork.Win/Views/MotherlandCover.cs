@@ -78,6 +78,11 @@ public partial class MotherlandView
         _pageArtwork?.Cancel();
         if (DataContext is not MotherlandViewModel model) return;
         ApplyThumbnails(model.VisibleRows);
+        if (_idleState == "released" && model.VisibleRows.Any(row => row.Thumbnail == null))
+        {
+            await RestoreBrowserAsync(model.RequiredRows(model.VisibleRows));
+            return;
+        }
         if (_artClient == null || Browser?.CoreWebView2 == null || _onlineRows == 0) return;
         int needed = model.RequiredRows(model.VisibleRows);
         if (needed > _onlineRows && model.VisibleRows.Any(row => row.Thumbnail == null) &&

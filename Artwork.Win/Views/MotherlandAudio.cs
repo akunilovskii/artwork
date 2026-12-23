@@ -93,7 +93,7 @@ public partial class MotherlandView
             return new("Включи трек и дождись загрузки. Полная запись пока недоступна.");
         try
         {
-            var state = await RunVkAsync(StateScript);
+            var state = _idleState == "released" ? _releasedState ?? "{}" : await RunVkAsync(StateScript);
             using var json = JsonDocument.Parse(state);
             if (!json.RootElement.TryGetProperty("title", out var title) || title.GetString() != track.Title ||
                 !json.RootElement.TryGetProperty("artist", out var artist) || artist.GetString() != track.Artist)

@@ -1,7 +1,5 @@
-using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
-using Artwork.Core.Configuration;
 using Artwork.Core.Services;
 using Artwork.Services;
 using Artwork.Win.Services;
@@ -13,20 +11,25 @@ namespace Artwork.Win;
 public partial class App : Application
 {
     private ServiceProvider? _services;
-
-    protected override void OnStartup(StartupEventArgs e)
+    private readonly Task<SettingsStore> _settings = Task.Run(() =>
     {
-        base.OnStartup(e);
-
-        var settingsStore = new SettingsStore(new JsonSerializerOptions
+        var store = new SettingsStore(new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true,
             WriteIndented = true
         });
-        AppSettings settings;
-        try { settings = settingsStore.Load(); }
+        store.Load();
+        return store;
+    });
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        SettingsStore settingsStore;
+        try { settingsStore = await _settings; }
         catch (Exception)
         {
             MessageBox.Show("Не удалось прочитать настройки Artwork. Проверь доступ к файлу и профиль Windows.", "Artwork");
@@ -34,6 +37,8 @@ public partial class App : Application
             return;
         }
 
+        var settings = settingsStore.Current;
+        var snapshot = e.Args.Contains("--motherland") ? MotherlandViewModel.ReadSnapshotAsync(settings.MusicFolder) : null;
         var registrations = new ServiceCollection();
         registrations.AddSingleton(settingsStore);
         registrations.AddSingleton<ISettingsStore>(settingsStore);
@@ -60,6 +65,8 @@ public partial class App : Application
             _services.GetRequiredService<MainWindowViewModel>().ShowMotherlandCommand.Execute(null);
         else
             _services.GetRequiredService<MainWindowViewModel>().ShowLibraryCommand.Execute(null);
+        if (snapshot?.IsCompletedSuccessfully == true)
+            _services.GetRequiredService<MainWindowViewModel>().Motherland.Open(snapshot.Result);
         mainWindow.Show();
         if (signIn)
             _services.GetRequiredService<SettingsViewModel>().AuthorizeYouTubeCommand.Execute(null);

@@ -220,12 +220,31 @@ public partial class MotherlandViewModel : ObservableObject
         _dialogs = dialogs;
     }
 
-    public void Open()
+    internal static Task<MotherlandQueue?> ReadSnapshotAsync(string folder) => Task.Run<MotherlandQueue?>(() =>
+    {
+        try
+        {
+            var queue = MotherlandQueue.Load(PathName);
+            if (queue.Tracks.Count == 0) return queue;
+            var index = LocalMusicIndex.Scan(folder);
+            foreach (var track in queue.Tracks)
+                if (index.Find(track) is { } path) queue.LocalFiles[track.Key] = path;
+            return queue;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+            System.Text.Json.JsonException or InvalidDataException)
+        {
+            // Let the normal open path handle an unavailable cache.
+            return null;
+        }
+    });
+
+    public void Open(MotherlandQueue? snapshot = null)
     {
         if (_queue != null) return;
         try
         {
-            _queue = MotherlandQueue.Load(PathName);
+            _queue = snapshot ?? MotherlandQueue.Load(PathName);
             var oldFile = Path.Combine(Path.GetDirectoryName(PathName)!, "Motherland.json");
             if (!File.Exists(PathName) && File.Exists(oldFile))
                 _queue.Decisions = MotherlandQueue.Load(oldFile).Decisions;
@@ -239,6 +258,7 @@ public partial class MotherlandViewModel : ObservableObject
             }
             Volume = Preferences.Volume.Value;
             _queue.Volume = null;
+            if (snapshot != null && Loaded > 0 && (Mode == 4 || Loaded == Total)) Preparing = false;
         }
         catch (Exception ex) { Status = ex.Message; }
     }
