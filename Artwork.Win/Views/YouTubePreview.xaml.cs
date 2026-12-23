@@ -58,7 +58,8 @@ public partial class MotherlandView
 public partial class YouTubePreview : UserControl
 {
     private readonly string _videoId;
-    private readonly int _volume;
+    private int _volume;
+    private bool _ready;
     private bool _closed;
 
     internal YouTubePreview(SongItem song, int volume)
@@ -72,6 +73,17 @@ public partial class YouTubePreview : UserControl
     }
 
     internal event Action? Closed;
+
+    internal void SetVolume(int volume)
+    {
+        _volume = Math.Clamp(volume, 0, 100);
+        if (_closed || !_ready || Player.CoreWebView2 is not { } core) return;
+        try { core.PostWebMessageAsJson(_volume.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            ShowFallback();
+        }
+    }
 
     private void FitVideo(object sender, SizeChangedEventArgs e)
     {
@@ -111,7 +123,13 @@ public partial class YouTubePreview : UserControl
             const string page = "https://io.github.akunilovskii.artwork/player";
             core.WebMessageReceived += (_, args) =>
             {
-                if (!_closed && args.Source == page && args.WebMessageAsJson == "\"error\"") ShowFallback();
+                if (_closed || args.Source != page) return;
+                if (args.WebMessageAsJson == "\"error\"") ShowFallback();
+                else if (args.WebMessageAsJson == "\"ready\"")
+                {
+                    _ready = true;
+                    SetVolume(_volume);
+                }
             };
             core.NewWindowRequested += (_, args) => { args.Handled = true; Dispatcher.InvokeAsync(() => { if (!_closed) OpenVideo(); }); };
             core.NavigationCompleted += (_, args) =>
@@ -123,13 +141,22 @@ public partial class YouTubePreview : UserControl
                 <style>html,body,#player{margin:0;width:100%;height:100%;overflow:hidden;background:black}</style></head>
                 <body><div id="player"></div>
                 <script>
-                let player, error;
+                let player, error, started = false;
+                window.chrome.webview.addEventListener('message', ({data}) => {
+                  if (!Number.isInteger(data)) return;
+                  player.setVolume(data);
+                  if (data > 0 && player.isMuted()) player.unMute();
+                  if (!started) {
+                    started = true;
+                    player.playVideo();
+                  }
+                });
                 function onYouTubeIframeAPIReady() {
                   player = new YT.Player('player', {
                     videoId: '{{_videoId}}',
                     playerVars: {autoplay:0, playsinline:1, origin:location.origin},
                     events: {
-                      onReady:e=>{e.target.setVolume({{_volume}});e.target.playVideo();},
+                      onReady:()=>window.chrome.webview.postMessage("ready"),
                       onError:e=>{error=e.data;window.chrome.webview.postMessage("error");}
                     }
                   });
@@ -150,6 +177,7 @@ public partial class YouTubePreview : UserControl
 
     private void ShowFallback()
     {
+        _ready = false;
         Player.Visibility = Visibility.Hidden;
         Fallback.Visibility = Visibility.Visible;
     }

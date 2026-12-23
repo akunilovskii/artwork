@@ -722,9 +722,20 @@ public partial class MotherlandView : UserControl
         catch (InvalidOperationException) { }
     }
 
+    private bool _vkVolumePending;
+
+    private void ScrollVolume(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        Model.Volume = Math.Clamp(Model.Volume + 2 * Math.Sign(e.Delta), 0, 100);
+        e.Handled = true;
+    }
+
     private async void AdjustVolume(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
+        _preview?.SetVolume((int)Math.Round(e.NewValue));
         if (_localPlayer != null) { _localPlayer.Volume = e.NewValue / 100; return; }
+        // Avoid waking a suspended VK tab while adjusting the YouTube preview.
+        if (_preview != null) { _vkVolumePending = true; return; }
         if (IsLoaded && Browser?.CoreWebView2 != null) await ApplyVolumeAsync();
     }
 
@@ -817,7 +828,11 @@ public partial class MotherlandView : UserControl
             await RestoreBrowserAsync(desiredRows);
             if (_connecting != null) await _connecting.Task;
             if (!IsLoaded || revision != _playRevision || model.LocalSong != null || Browser?.CoreWebView2 == null) return;
-            if (leavingLibrary) await ApplyVolumeAsync();
+            if (leavingLibrary || _vkVolumePending)
+            {
+                _vkVolumePending = false;
+                await ApplyVolumeAsync();
+            }
             if (model.PlaybackRow(id) is { } target)
                 await EnsureOnlineAsync(model.RequiredRows([target]), "Загружаем трек из VK…");
             if (!IsLoaded || revision != _playRevision || model.LocalSong != null) return;
