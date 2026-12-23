@@ -164,6 +164,7 @@
                         <Button x:Name="PrimaryPlay" Style="{StaticResource Listen}" Click="PlayPrimary" ToolTip="Слушать файл из медиатеки"
                                 AutomationProperties.Name="{Binding Title, StringFormat='Слушать файл {0}'}">
                             <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" Style="{StaticResource TrackDuration}"/>
                                 <Grid Width="38" Height="38" Margin="0,0,12,0">
                                     <Border Background="{DynamicResource Highlight}" CornerRadius="{DynamicResource ControlCornerRadius}">
                                         <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="19"/>
@@ -186,6 +187,7 @@
                         <Button Grid.Column="1" x:Name="Remote" Tag="YouTube" Style="{StaticResource Listen}" Click="PlayRemote" ToolTip="Слушать на YouTube"
                                 AutomationProperties.Name="{Binding RemoteTitle, StringFormat='Слушать на YouTube {0}'}">
                             <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding RemoteDuration}" Style="{StaticResource TrackDuration}"/>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding RemoteTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RemoteTitle}"/>
                                     <TextBlock Text="{Binding RemoteArtist}" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding RemoteArtist}"/>

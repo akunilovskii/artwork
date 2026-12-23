@@ -8,8 +8,18 @@ namespace Artwork.Win.ViewModels;
 
 public sealed record SongItem(int Number, string Title, string Artist, string Detail, object? Cover, string? LocalPath = null,
     string? PlaylistStatus = null, bool? InPlaylist = null, string? RemoteTitle = null,
-    string? RemoteArtist = null, string? VideoId = null, bool Review = false, YouTubeCandidateItem? Candidate = null, double Seconds = 0)
+    string? RemoteArtist = null, string? VideoId = null, bool Review = false, YouTubeCandidateItem? Candidate = null, double Seconds = 0, double RemoteSeconds = 0)
 {
+    public string Duration => FormatDuration(Seconds);
+    public string RemoteDuration => FormatDuration(RemoteSeconds);
+
+    internal static string FormatDuration(double seconds)
+    {
+        if (!double.IsFinite(seconds) || seconds <= 0) return "";
+        var total = (int)seconds;
+        return total >= 3600 ? $"{total / 3600}:{total / 60 % 60:00}:{total % 60:00}" : $"{total / 60}:{total % 60:00}";
+    }
+
     public bool CanPreview => VideoId is { Length: 11 } && VideoId.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
     public static SongItem FromVideo(int number, string id, string title, string channel)
@@ -67,7 +77,7 @@ internal sealed class FolderSongs
                 if (!string.IsNullOrWhiteSpace(file.Tag.JoinedPerformers)) artist = file.Tag.JoinedPerformers;
                 var time = file.Properties.Duration;
                 seconds = time.TotalSeconds;
-                if (time.TotalSeconds > 0) detail = $"{(int)time.TotalMinutes}:{time.Seconds:00}";
+                if (time.TotalSeconds > 0) detail = SongItem.FormatDuration(seconds);
                 if (file.Tag.Pictures.FirstOrDefault() is { } picture)
                 {
                     using var stream = new MemoryStream(picture.Data.Data);

@@ -14,7 +14,8 @@
         const lines = row.innerText.split('\n').map(x => x.trim()).filter(Boolean);
         const field = name => row.querySelector('[data-testid=MusicTrackRow_' + name + ']')?.textContent.trim();
         const Title = field('Title') || lines[0];
-        const Artist = field('Authors') || lines.slice(1, id && /^(\d+):(\d{2})$/.test(lines.at(-1)) ? -1 : undefined).join(' ').replace(/ , /g, ', ');
+        const timePattern = /^(?:(\d+):)?(\d+):(\d{2})$/;
+        const Artist = field('Authors') || lines.slice(1, id && timePattern.test(lines.at(-1)) ? -1 : undefined).join(' ').replace(/ , /g, ', ');
         if (!Title || !Artist) continue;
         const Available = row.ariaDisabled === 'false' && !!id;
         if (!action) {
@@ -34,8 +35,8 @@
             play.click();
             return true;
         }
-        const duration = (field('Duration') || lines.at(-1))?.match(/(\d+):(\d{2})/);
-        const Seconds = duration ? Number(duration[1])*60 + Number(duration[2]) : 0;
+        const duration = (field('Duration') || lines.at(-1))?.match(timePattern);
+        const Seconds = duration ? Number(duration[1] || 0) * 3600 + Number(duration[2]) * 60 + Number(duration[3]) : 0;
         rows.push({ Id: id || '', Title, Artist, Available, Seconds });
     }
     if (action) return false;

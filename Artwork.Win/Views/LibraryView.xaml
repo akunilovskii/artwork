@@ -371,7 +371,7 @@
                                             CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"/>
                                     <Button Click="ListenVersion" AutomationProperties.Name="Прослушать версию" HorizontalContentAlignment="Stretch" ToolTip="Прослушать эту версию на YouTube" Padding="10,5">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" Style="{StaticResource TrackDuration}"/>
                                             <Path Data="M0,0 L10,6 0,12 Z" Fill="{DynamicResource YouTubePlay}" Margin="2,0,12,0" VerticalAlignment="Center"/>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>

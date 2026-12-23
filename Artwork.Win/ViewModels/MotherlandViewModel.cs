@@ -19,6 +19,7 @@ public sealed partial class PlayerRow(MotherlandTrack track, int number, string?
     public string Label => Track.Label;
     public string Artist => Track.Artist;
     public string Title => Track.Title;
+    public string Duration => SongItem.FormatDuration(Track.Seconds);
     public bool Available => Track.Available;
     public string SaveHint => LocalPath != null ? "Управление треком в медиатеке и YouTube Music" : "Одобрить и сохранить MP3 · 320 кбит/с";
     public bool CanReject => LocalPath == null;

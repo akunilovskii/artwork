@@ -18,6 +18,7 @@ public partial class YouTubeViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ScanViewModel _library;
     private readonly Dictionary<string, YouTubeCandidateItem> _matches = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> _videoSeconds = new(StringComparer.Ordinal);
     private PlaylistIndex? _index;
     private SongItem[] _rows = [];
     private int _folderRevision;
@@ -216,12 +217,13 @@ public partial class YouTubeViewModel : ObservableObject
             {
                 var results = await _workflow.SearchVersionsAsync(_settingsStore.Current, VersionQuery.Trim(), target.VideoId, search.Token);
                 if (search.IsCancellationRequested) return;
+                foreach (var video in results) _videoSeconds[video.Id] = video.Duration.TotalSeconds;
                 Versions = results.Where(v => _index?.ByVideo(v.Id) == null)
                     .OrderByDescending(v => YouTubeService.ContainsEquivalentPhrase(v.Title, target.Title))
                     .ThenBy(v => target.Seconds > 0 ? Math.Abs(v.Duration.TotalSeconds - target.Seconds) : 0)
                     .Select((v, i) => SongItem.FromVideo(i + 1, v.Id, v.Title, v.Channel) with
                     {
-                        Detail = $"{(int)v.Duration.TotalMinutes}:{v.Duration.Seconds:00}", Seconds = v.Duration.TotalSeconds
+                        Seconds = v.Duration.TotalSeconds
                     }).Where(song => song.CanPreview).ToArray();
                 VersionMessage = Versions.Length == 0 ? "Других версий вне плейлиста нет среди результатов. Измени запрос." : "";
             }
@@ -303,6 +305,7 @@ public partial class YouTubeViewModel : ObservableObject
             PlaylistStatus = status, InPlaylist = ready ? entry != null : null,
             RemoteTitle = entry?.Title ?? candidate?.RemoteTitle,
             RemoteArtist = entry?.Channel ?? candidate?.RemoteArtist,
+            RemoteSeconds = videoId == null ? 0 : _videoSeconds.GetValueOrDefault(videoId),
             VideoId = videoId,
             Review = uncertain && !verified,
             Candidate = candidate
@@ -387,6 +390,7 @@ public partial class YouTubeViewModel : ObservableObject
             var files = Library.Items.ToDictionary(item => Path.GetFileName(item.LocalPath!), StringComparer.OrdinalIgnoreCase);
             foreach (var candidate in results)
             {
+                if (candidate.RemoteSeconds > 0) _videoSeconds[candidate.RemoteUri] = candidate.RemoteSeconds;
                 Register(candidate);
                 if (candidate.CanSelect && files.TryGetValue(candidate.File, out var song) && song.LocalPath is { } path)
                     _settingsStore.Current.YouTubeSuggestions[path] = new(candidate.LocalArtist, candidate.LocalTitle,
@@ -508,6 +512,25 @@ public partial class YouTubeViewModel : ObservableObject
     internal Task RemoveEntryAsync(YouTubePlaylistEntry entry, CancellationToken token) =>
         _workflow.RemoveEntryAsync(_settingsStore.Current, entry, token);
 
+    private async Task LoadDurationsAsync(IReadOnlyList<YouTubePlaylistEntry> tracks, CancellationToken token)
+    {
+        var settings = _settingsStore.Current;
+        var suggestions = Library.Items.Select(song => settings.YouTubeSuggestions.GetValueOrDefault(song.LocalPath!)?.Id);
+        var ids = tracks.Select(track => track.VideoId).Concat(suggestions.OfType<string>())
+            .Where(id => !_videoSeconds.ContainsKey(id)).ToArray();
+        if (ids.Length == 0) return;
+        // Optional metadata must never prevent playlist comparison.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            var durations = await _workflow.GetDurationsAsync(settings, ids, timeout.Token);
+            foreach (var (id, time) in durations) _videoSeconds[id] = time.TotalSeconds;
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested && ex is OperationCanceledException or
+            System.Net.Http.HttpRequestException or InvalidOperationException or System.Text.Json.JsonException or FormatException) { }
+    }
+
     internal async Task LoadSongsAsync()
     {
         CloseVersions();
@@ -515,9 +538,13 @@ public partial class YouTubeViewModel : ObservableObject
         var loading = Songs.LoadAsync(SelectedPlaylist == null ? null : async token =>
         {
             var tracks = await _workflow.GetTracksAsync(_settingsStore.Current, token);
+            await LoadDurationsAsync(tracks, token);
             token.ThrowIfCancellationRequested();
             _index = new PlaylistIndex(tracks);
-            return tracks.Select((track, i) => SongItem.FromVideo(i + 1, track.VideoId, track.Title, track.Channel)).ToArray();
+            return tracks.Select((track, i) => SongItem.FromVideo(i + 1, track.VideoId, track.Title, track.Channel) with
+            {
+                Seconds = _videoSeconds.GetValueOrDefault(track.VideoId)
+            }).ToArray();
         });
         UpdateComparison();
         await loading;

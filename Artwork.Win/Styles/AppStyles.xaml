@@ -14,6 +14,16 @@
     </ControlTemplate>
     <Thickness x:Key="PageContentMargin">20</Thickness>
     <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+    <Style x:Key="TrackDuration" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextAlignment" Value="Right"/>
+        <Setter Property="Margin" Value="6,0,2,0"/>
+        <Setter Property="MinWidth" Value="32"/>
+    </Style>
     <Style x:Key="SliderRail" TargetType="RepeatButton">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="Template">

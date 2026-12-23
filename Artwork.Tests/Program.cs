@@ -227,11 +227,15 @@ try { await testService.ReplaceVersionAsync(entry, "other", CancellationToken.No
 catch (InvalidOperationException) { }
 Check(fake.Deletes == 2 && fake.Inserts == 2, "Keep original on unexpected insert position");
 
-using var searchClient = new HttpClient(new SearchTestHandler());
+using var searchHandler = new SearchTestHandler();
+using var searchClient = new HttpClient(searchHandler);
 var search = new YouTubeService(searchClient, new());
+var lengths = await search.GetDurationsAsync(Enumerable.Range(0, 50).Select(i => $"id{i}").Append("single").Append("single"), CancellationToken.None);
+Check(searchHandler.BatchSizes.SequenceEqual([50, 1]) && lengths["single"].TotalSeconds == 219,
+    "Deduplicate YouTube duration requests and batch up to 50 IDs");
 Check(await search.FindTrackAsync("xypervoid", "starmilk", 289) is { NeedsReview: true, VideoId: "release" },
     "Read the artist from the release credit and require review");
-Check(await search.FindTrackAsync("xvostik", "метро", 219.48) is { NeedsReview: false, VideoId: "single" },
+Check(await search.FindTrackAsync("xvostik", "метро", 219.48) is { NeedsReview: false, VideoId: "single", Seconds: 219 },
     "Prefer the exact title, artist and duration over another version");
 Check(await search.FindTrackAsync("kё", "Где ты", 275.2) is { NeedsReview: false, VideoId: "album" },
     "Match punctuation differences on an artist channel");
@@ -245,8 +249,11 @@ Check(!YouTubeService.HasReleaseCredit(credits.RootElement, "xypervoid", "starmi
 
 sealed class SearchTestHandler : HttpMessageHandler
 {
+    public List<int> BatchSizes { get; } = [];
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        if (request.RequestUri!.AbsolutePath == "/youtube/v3/videos")
+            BatchSizes.Add(request.RequestUri.Query.Split("&id=").Last().Split(',').Length);
         var body = request.RequestUri!.AbsolutePath switch
         {
             "/token" => """{"access_token":"test"}""",

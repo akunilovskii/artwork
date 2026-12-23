@@ -7,6 +7,7 @@ public sealed record VideoOption(string Id, string Title, string Channel, TimeSp
 
 public interface IYouTubeWorkflowService
 {
+    Task<Dictionary<string, TimeSpan>> GetDurationsAsync(AppSettings settings, IEnumerable<string> ids, CancellationToken token);
     Task<IReadOnlyList<VideoOption>> SearchVersionsAsync(AppSettings settings, string query, string? excludedId, CancellationToken token);
     Task ReplaceVersionAsync(AppSettings settings, YouTubePlaylistEntry original, string newId, CancellationToken token);
 
@@ -36,6 +37,9 @@ public interface IYouTubeWorkflowService
 
 public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWorkflowService
 {
+    public Task<Dictionary<string, TimeSpan>> GetDurationsAsync(AppSettings settings, IEnumerable<string> ids, CancellationToken token) =>
+        CreateService(settings).GetDurationsAsync(ids, token);
+
     public Task<IReadOnlyList<VideoOption>> SearchVersionsAsync(AppSettings settings, string query, string? excludedId, CancellationToken token)
     {
         ValidateCredentials(settings);
@@ -115,6 +119,7 @@ public sealed class YouTubeWorkflowService(HttpClient httpClient) : IYouTubeWork
                     LocalArtist = local.Artist,
                     LocalTitle = local.Title,
                     RemoteArtist = match?.Channel ?? string.Empty,
+                    RemoteSeconds = match?.Seconds ?? 0,
                     RemoteTitle = match?.Title ?? string.Empty,
                     RemoteUri = match?.VideoId ?? string.Empty,
                     Status = match is null ? "Не найдено" : string.Empty

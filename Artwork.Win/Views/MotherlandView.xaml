@@ -337,12 +337,13 @@
                       TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="5*"/><ColumnDefinition Width="{DynamicResource ArtistWidth}"/>
+                        <ColumnDefinition Width="5*"/><ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="56"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="№" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Border Grid.Column="1" Width="{DynamicResource ThumbnailSize}" Margin="0,0,10,0"/>
                     <TextBlock Grid.Column="2" Text="Название трека" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="3" Text="Исполнитель" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="4" Text="Время" HorizontalAlignment="Right" Margin="0,0,8,0" VerticalAlignment="Center"/>
                 </Grid>
                 <ListBox x:Name="Tracks" SizeChanged="ResizeTracks" Grid.Row="3" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding Selected, Mode=OneWay}"
                          SelectionChanged="Reveal" BorderThickness="0" AlternationCount="200000"
@@ -386,7 +387,7 @@
                                     <Grid TextElement.Foreground="{DynamicResource Ink}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="5*"/>
-                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/>
+                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="56"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Number, StringFormat=00}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Typography.NumeralAlignment="Tabular"/>
                                         <Grid Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center"
@@ -397,6 +398,7 @@
                                                 <Rectangle.Fill><ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/></Rectangle.Fill>
                                             </Rectangle>
                                         </Grid>
+                                        <TextBlock Grid.Column="4" Text="{Binding Duration}" Style="{StaticResource TrackDuration}" Margin="0,0,8,0"/>
                                         <views:ScrollingTitle Grid.Column="2" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center">
                                             <TextBlock FontWeight="SemiBold" Text="{Binding Title}"/>
                                         </views:ScrollingTitle>

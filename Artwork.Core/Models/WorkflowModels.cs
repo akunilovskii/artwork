@@ -42,6 +42,7 @@ public sealed class YouTubeCandidateItem : INotifyPropertyChanged
     public string LocalArtist { get; set; } = string.Empty;
     public string LocalTitle { get; set; } = string.Empty;
     public string RemoteArtist { get; set; } = string.Empty;
+    public double RemoteSeconds { get; set; }
     public string RemoteTitle { get; set; } = string.Empty;
     public string Status
     {

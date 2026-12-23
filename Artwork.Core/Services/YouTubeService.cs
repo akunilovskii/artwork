@@ -24,7 +24,7 @@ public interface IYouTubeService
         CancellationToken cancellationToken = default);
 }
 
-public sealed record YouTubeTrackMatch(string VideoId, string Title, string Channel, bool NeedsReview);
+public sealed record YouTubeTrackMatch(string VideoId, string Title, string Channel, bool NeedsReview, double Seconds = 0);
 public sealed record YouTubePlaylistAddProgress(int Completed, int Total, string Message);
 public sealed record YouTubePlaylistAddResult(
     string VideoId,
@@ -139,15 +139,28 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
             .Select(item => (Id: item.GetProperty("id").GetProperty("videoId").GetString()!, Info: item.GetProperty("snippet")))
             .Where(item => item.Id != excludedId).DistinctBy(item => item.Id).ToArray();
         if (videos.Length == 0) return [];
-        var ids = string.Join(",", videos.Select(v => v.Id));
-        using var details = await GetAsync($"{ApiBaseUrl}/videos?part=contentDetails&fields=items(id,contentDetails/duration)&id={ids}", token);
-        var lengths = details.RootElement.GetProperty("items").EnumerateArray()
-            .Where(v => v.TryGetProperty("contentDetails", out var info) && info.TryGetProperty("duration", out _))
-            .ToDictionary(v => v.GetProperty("id").GetString()!,
-                v => System.Xml.XmlConvert.ToTimeSpan(v.GetProperty("contentDetails").GetProperty("duration").GetString()!));
+        var lengths = await GetDurationsAsync(videos.Select(v => v.Id), token);
         return videos.Where(v => lengths.GetValueOrDefault(v.Id) > TimeSpan.Zero)
             .Select(v => new VideoOption(v.Id, WebUtility.HtmlDecode(v.Info.GetProperty("title").GetString()) ?? "",
                 WebUtility.HtmlDecode(v.Info.GetProperty("channelTitle").GetString()) ?? "", lengths[v.Id])).ToArray();
+    }
+
+    internal async Task<Dictionary<string, TimeSpan>> GetDurationsAsync(IEnumerable<string> videoIds, CancellationToken token)
+    {
+        var lengths = new Dictionary<string, TimeSpan>(StringComparer.Ordinal);
+        foreach (var batch in videoIds.Distinct(StringComparer.Ordinal).Chunk(50))
+        {
+            var ids = string.Join(",", batch.Select(Uri.EscapeDataString));
+            using var details = await GetAsync($"{ApiBaseUrl}/videos?part=contentDetails&fields=items(id,contentDetails/duration)&id={ids}", token);
+            foreach (var video in details.RootElement.GetProperty("items").EnumerateArray())
+            {
+                if (!video.TryGetProperty("contentDetails", out var info) || !info.TryGetProperty("duration", out var value) ||
+                    value.GetString() is not { } duration) continue;
+                var time = System.Xml.XmlConvert.ToTimeSpan(duration);
+                if (time > TimeSpan.Zero) lengths[video.GetProperty("id").GetString()!] = time;
+            }
+        }
+        return lengths;
     }
 
     internal async Task ReplaceVersionAsync(YouTubePlaylistEntry original, string newId, CancellationToken token)
@@ -239,11 +252,11 @@ public sealed class YouTubeService(HttpClient httpClient, AppSettings settings) 
                 var difference = Math.Abs(duration - seconds);
                 if (difference <= 2)
                 {
-                    if (score > 0) return match;
-                    suggestion ??= match;
+                    if (score > 0) return match with { Seconds = duration };
+                    suggestion ??= match with { Seconds = duration };
                 }
                 else if (score >= 100 && difference <= 15)
-                    suggestion ??= match with { NeedsReview = true };
+                    suggestion ??= match with { NeedsReview = true, Seconds = duration };
             }
         }
         return suggestion;
