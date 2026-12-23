@@ -8,7 +8,7 @@ namespace Artwork.Win.ViewModels;
 
 public sealed record SongItem(int Number, string Title, string Artist, string Detail, object? Cover, string? LocalPath = null,
     string? PlaylistStatus = null, bool? InPlaylist = null, string? RemoteTitle = null,
-    string? RemoteArtist = null, string? VideoId = null, bool Review = false, YouTubeCandidateItem? Candidate = null, double Seconds = 0, bool Verified = false)
+    string? RemoteArtist = null, string? VideoId = null, bool Review = false, YouTubeCandidateItem? Candidate = null, double Seconds = 0)
 {
     public bool CanPreview => VideoId is { Length: 11 } && VideoId.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 

@@ -137,14 +137,13 @@ public partial class YouTubeViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ToggleVerification(SongItem song)
+    private void ConfirmMatch(SongItem song)
     {
-        if (!CanEdit || song.LocalPath is not { } path || !song.CanPreview || !_rows.Contains(song) ||
-            (!song.Review && !song.Verified)) return;
+        if (!CanEdit || song.LocalPath is not { } path || !song.CanPreview || !song.Review ||
+            !_rows.Contains(song)) return;
         var matches = _settingsStore.Current.VerifiedMatches;
         matches.TryGetValue(path, out var previous);
-        if (song.Verified) matches.Remove(path);
-        else matches[path] = new(song.Artist, song.Title, song.VideoId!, song.Seconds);
+        matches[path] = new(song.Artist, song.Title, song.VideoId!, song.Seconds);
         try { _settingsStore.SaveState(); }
         catch (Exception)
         {
@@ -154,7 +153,6 @@ public partial class YouTubeViewModel : ObservableObject
             return;
         }
         UpdateComparison();
-        _dialogs.Notify(song.Verified ? "Трек вернулся на проверку" : "Совпадение подтверждено");
     }
 
     private SongItem Compare(SongItem song)
@@ -190,7 +188,7 @@ public partial class YouTubeViewModel : ObservableObject
             PlaylistStatus = status, InPlaylist = ready ? entry != null : null,
             RemoteTitle = entry?.Title ?? candidate?.RemoteTitle,
             RemoteArtist = entry?.Channel ?? candidate?.RemoteArtist,
-            VideoId = videoId, Verified = verified,
+            VideoId = videoId,
             Review = uncertain && !verified,
             Candidate = candidate
         };

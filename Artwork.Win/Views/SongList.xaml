@@ -12,31 +12,22 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid Background="Transparent">
-                            <Border x:Name="Tint" Background="{TemplateBinding Foreground}" Opacity=".065"
-                                    CornerRadius="{StaticResource ControlCornerRadius}"/>
-                            <StackPanel Orientation="Horizontal" Margin="9,6">
-                                <Grid Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0">
-                                    <Ellipse x:Name="Ring" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.3"/>
-                                    <Path x:Name="Tick" Data="M4,7.5 L6.5,10 11,5.5" Stroke="{TemplateBinding Foreground}"
-                                          StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                                </Grid>
-                                <TextBlock x:Name="Label" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/>
-                            </StackPanel>
-                        </Grid>
+                        <StackPanel Orientation="Horizontal" Background="Transparent" Height="34">
+                            <TextBlock x:Name="Label" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                       VerticalAlignment="Center"/>
+                            <Path Data="M1,6 L5,10 13,2" Margin="7,0,6,0" VerticalAlignment="Center"
+                                  Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </StackPanel>
                         <ControlTemplate.Triggers>
-                            <DataTrigger Binding="{Binding Verified}" Value="True">
-                                <Setter TargetName="Ring" Property="Fill" Value="{DynamicResource Connected}"/>
-                                <Setter TargetName="Tick" Property="Stroke" Value="{DynamicResource SurfaceBrush}"/>
-                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Tint" Property="Opacity" Value=".13"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Connected}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Label" Property="TextDecorations" Value="Underline"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Tint" Property="Opacity" Value=".21"/>
+                                <Setter Property="Opacity" Value=".65"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value=".5"/>
@@ -217,7 +208,7 @@
                                     <TextBlock x:Name="StateText" FontSize="12" VerticalAlignment="Center" Text="{Binding PlaylistStatus}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                                     <Button x:Name="Verify" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center"
                                             Style="{StaticResource ReviewAction}" Content="Проверить"
-                                            Command="{Binding DataContext.ToggleVerificationCommand, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
+                                            Command="{Binding DataContext.ConfirmMatchCommand, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
                                             IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
                                             CommandParameter="{Binding}" ToolTip="Подтвердить совпадение" AutomationProperties.Name="Подтвердить совпадение"/>
                                     <CheckBox HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand" Visibility="Collapsed" x:Name="SelectTrack"
@@ -294,14 +285,6 @@
                             <Setter TargetName="StateText" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Verify" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="Verify" Property="ToolTip" Value="{Binding PlaylistStatus, StringFormat='{}{0} · Подтвердить совпадение'}"/>
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding Verified}" Value="True">
-                            <Setter TargetName="StateText" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="Verify" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="Verify" Property="Content" Value="Проверено"/>
-                            <Setter TargetName="Verify" Property="Foreground" Value="{DynamicResource Connected}"/>
-                            <Setter TargetName="Verify" Property="ToolTip" Value="{Binding PlaylistStatus, StringFormat='{}{0} · Вернуть на проверку'}"/>
-                            <Setter TargetName="Verify" Property="AutomationProperties.Name" Value="Вернуть на проверку"/>
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
