@@ -4,6 +4,7 @@ using Artwork.Win.Services;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shell;
 using Artwork.Win.ViewModels;
 
 namespace Artwork.Win;
@@ -17,6 +18,11 @@ public partial class MainWindow : Window
     {
         _store = store;
         InitializeComponent();
+
+        // With glass disabled, WindowChrome passes the value to CreateRoundRectRgn as a diameter.
+        var radius = (CornerRadius)FindResource("ControlCornerRadius");
+        WindowChrome.GetWindowChrome(this).CornerRadius = new CornerRadius(2 * radius.TopLeft);
+
         SizeChanged += (_, _) => Resources["WideHeader"] = ActualWidth >= 1110 ? Visibility.Visible : Visibility.Collapsed;
         DataContext = viewModel;
         Resources["CompactDisc"] = CreateDisc();

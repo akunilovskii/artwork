@@ -14,7 +14,7 @@
         WindowStartupLocation="CenterScreen">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="0"
-                      UseAeroCaptionButtons="False" CornerRadius="{StaticResource ControlCornerRadius}"/>
+                      UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
     <Window.Resources>
         <Style x:Key="ServiceIcon" TargetType="Button">
