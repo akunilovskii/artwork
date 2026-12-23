@@ -40,7 +40,6 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         Brush("Ink", "#171D2B", "#F1F4FB");
         Brush("SecondaryTextBrush", "#555F73", "#B6BFD1");
         Brush("Hover", "#E7EDFA", "#2B3343");
-        Brush("FilePlayBrush", "#17191D", "#414B60");
         Brush("PrimaryBrush", "#3255D9", "#385BD8");
         Brush("Accent", "#274EC6", "#95ACFF");
         Brush("Highlight", "#DFE8FF", "#253761");
