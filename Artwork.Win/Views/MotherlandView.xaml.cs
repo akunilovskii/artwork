@@ -225,7 +225,7 @@ public partial class MotherlandView : UserControl
         double pitch = (list.ActualHeight - 5) / rows;
         double gap = pitch < 31 ? 0 : 3;
         double height = archive ? Math.Clamp(Math.Floor(pitch) - gap - 1, 37, 50) : Math.Max(18, pitch - gap - 1);
-        list.Resources["ThumbnailSize"] = Math.Clamp(Math.Floor(height - 6), 16, 40);
+        Playlist.Resources["ThumbnailSize"] = Math.Clamp(Math.Floor(height - 6), 16, 40);
         list.Resources["TrackHeight"] = height;
         list.Resources["TrackMargin"] = new Thickness(0, 0, 0, gap);
     }

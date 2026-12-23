@@ -211,6 +211,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
@@ -327,7 +328,19 @@
                         </StackPanel>
                     </Grid>
                 </DockPanel>
-                <ListBox x:Name="Tracks" SizeChanged="ResizeTracks" Grid.Row="2" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding Selected, Mode=OneWay}"
+                <Grid Grid.Row="2" x:Name="TrackHeaders" Height="24" Margin="0,-4,84,2"
+                      Visibility="{DynamicResource StudioVisibility}" TextElement.FontSize="12" TextElement.FontWeight="SemiBold"
+                      TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="5*"/><ColumnDefinition Width="{DynamicResource ArtistWidth}"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="№" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Grid.Column="1" Width="{DynamicResource ThumbnailSize}" Margin="0,0,10,0"/>
+                    <TextBlock Grid.Column="2" Text="Название трека" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="3" Text="Исполнитель" VerticalAlignment="Center"/>
+                </Grid>
+                <ListBox x:Name="Tracks" SizeChanged="ResizeTracks" Grid.Row="3" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding Selected, Mode=OneWay}"
                          SelectionChanged="Reveal" BorderThickness="0" AlternationCount="200000"
                          Background="Transparent" Foreground="{DynamicResource Ink}" ScrollViewer.CanContentScroll="False" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel>
@@ -343,6 +356,7 @@
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Available}" Value="False"><Setter TargetName="Line" Property="Opacity" Value=".65"/></DataTrigger>
                                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Line" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
                                             <Trigger Property="IsSelected" Value="True"><Setter TargetName="Line" Property="Background" Value="{DynamicResource Highlight}"/></Trigger>
                                         </ControlTemplate.Triggers>
@@ -356,7 +370,7 @@
                             <Grid Height="{DynamicResource TrackHeight}">
                                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="84"/></Grid.ColumnDefinitions>
                                 <Button x:Name="TrackAction" Click="Listen" IsEnabled="{Binding Available}"
-                                        Focusable="False" Cursor="Hand" AutomationProperties.Name="{Binding Label}"
+                                        Focusable="False" Cursor="Hand" AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding State}"
                                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
@@ -368,7 +382,7 @@
                                     <Grid TextElement.Foreground="{DynamicResource Ink}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="5*"/>
-                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="76"/>
+                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Number, StringFormat=00}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Typography.NumeralAlignment="Tabular"/>
                                         <Grid Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center"
@@ -383,7 +397,6 @@
                                             <TextBlock FontWeight="SemiBold" Text="{Binding Title}"/>
                                         </views:ScrollingTitle>
                                         <TextBlock Grid.Column="{DynamicResource DetailColumn}" Margin="{DynamicResource ArtistMargin}" FontSize="13" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Artist}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding State}" Margin="6,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                     </Grid>
                                 </Button>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
@@ -415,7 +428,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Grid.Row="2" Text="Нет подходящих треков" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Grid.Row="3" Text="Нет подходящих треков" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock.Style><Style TargetType="TextBlock">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers>
@@ -424,7 +437,7 @@
                         </Style.Triggers>
                     </Style></TextBlock.Style>
                 </TextBlock>
-                <Grid Grid.Row="3" Margin="0,11,0,7">
+                <Grid Grid.Row="4" Margin="0,11,0,7">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
                     </Grid.ColumnDefinitions>
