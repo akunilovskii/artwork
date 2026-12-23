@@ -36,37 +36,6 @@
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{DynamicResource PlayerStroke}"
                 Background="{DynamicResource PlayerBackground}" TextElement.Foreground="{DynamicResource PlayerInk}">
             <Border.Resources>
-                <Style x:Key="SliderRail" TargetType="RepeatButton">
-                    <Setter Property="Focusable" Value="False"/>
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="RepeatButton">
-                                <Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}"/></Grid>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-                <ControlTemplate x:Key="PlayerSlider" TargetType="Slider">
-                    <Grid Height="26" Background="Transparent">
-                        <Track x:Name="PART_Track">
-                            <Track.DecreaseRepeatButton>
-                                <RepeatButton Command="Slider.DecreaseLarge" Background="{TemplateBinding Foreground}" Style="{StaticResource SliderRail}"/>
-                            </Track.DecreaseRepeatButton>
-                            <Track.IncreaseRepeatButton>
-                                <RepeatButton Command="Slider.IncreaseLarge" Background="{DynamicResource PlayerMuted}" Opacity=".28" Style="{StaticResource SliderRail}"/>
-                            </Track.IncreaseRepeatButton>
-                            <Track.Thumb>
-                                <Thumb Width="11" Height="11">
-                                    <Thumb.Template>
-                                        <ControlTemplate TargetType="Thumb">
-                                            <Ellipse Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}"/>
-                                        </ControlTemplate>
-                                    </Thumb.Template>
-                                </Thumb>
-                            </Track.Thumb>
-                        </Track>
-                    </Grid>
-                </ControlTemplate>
                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                     <Setter Property="Padding" Value="11,9"/>
                     <Setter Property="VerticalAlignment" Value="Center"/>
@@ -156,7 +125,7 @@
                                TextElement.Foreground="{DynamicResource PlayerMuted}" TextElement.FontSize="12" TextElement.FontFamily="Consolas">
                         <TextBlock x:Name="ElapsedLabel" VerticalAlignment="Center" Text="0:00"/>
                         <TextBlock x:Name="DurationLabel" DockPanel.Dock="Right" VerticalAlignment="Center" Text="0:00"/>
-                        <Slider x:Name="Timeline" Template="{StaticResource PlayerSlider}" Margin="8,0"
+                        <Slider x:Name="Timeline" Template="{StaticResource CompactSlider}" Background="{DynamicResource PlayerMuted}" Margin="8,0"
                                 Foreground="{DynamicResource PlayerAccent}" Cursor="Hand" IsEnabled="False"
                                 ToolTip="Перемотка" ToolTipService.InitialShowDelay="0" MouseMove="PreviewPosition" AutomationProperties.Name="Позиция в треке"
                                 IsMoveToPointEnabled="True" SmallChange="5" LargeChange="15"
@@ -193,7 +162,7 @@
                         <Slider Minimum="0" Maximum="100" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 Foreground="{DynamicResource PlayerMuted}" Width="{DynamicResource VolumeWidth}" Margin="9,0"
                                 ToolTip="Громкость" VerticalAlignment="Center" ValueChanged="AdjustVolume"
-                                IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="10" Template="{StaticResource PlayerSlider}"/>
+                                IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="10" Template="{StaticResource CompactSlider}" Background="{DynamicResource PlayerMuted}"/>
                         <TextBlock Text="{Binding Volume}" FontSize="12" FontFamily="Consolas" Width="22" Foreground="{DynamicResource PlayerMuted}" VerticalAlignment="Center" TextAlignment="Right"/>
                     </StackPanel>
                     <StackPanel Grid.Column="{DynamicResource ActionsColumn}" Grid.Row="{DynamicResource ActionsRow}"

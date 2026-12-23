@@ -35,15 +35,25 @@ public partial class MotherlandView
             case "settings-check" when Environment.GetCommandLineArgs().Contains("--preview") &&
                 SectionContent.Content is SettingsViewModel form && FindChild<SettingsView>(SectionContent) is { } settings:
                 var initial = settings.SaveButton.IsEnabled;
-                bool summary = settings.Mp3Summary.IsVisible && settings.YouTubeSummary.IsVisible &&
+                bool summary = settings.FolderSummary.IsVisible && !settings.FolderEditor.IsVisible && settings.Mp3Summary.IsVisible && settings.YouTubeSummary.IsVisible &&
                     !settings.Mp3Editor.IsVisible && !settings.YouTubeEditor.IsVisible;
+                var savedFolder = form.MusicFolder;
+                form.ToggleFolderEditorCommand.Execute(null);
                 form.ToggleMp3EditorCommand.Execute(null);
                 form.ToggleYouTubeEditorCommand.Execute(null);
                 settings.UpdateLayout();
-                bool editing = settings.Mp3Editor.IsVisible && settings.YouTubeEditor.IsVisible &&
+                bool editing = settings.FolderEditor.IsVisible && !settings.FolderSummary.IsVisible && settings.Mp3Editor.IsVisible && settings.YouTubeEditor.IsVisible &&
                     !settings.Mp3Summary.IsVisible && !settings.YouTubeSummary.IsVisible;
                 bool paired = settings.ClientInput.TranslatePoint(new Point(), settings).Y ==
                     settings.SecretInput.TranslatePoint(new Point(), settings).Y;
+                var quality = form.JpegQuality;
+                var size = form.ArtworkSize;
+                settings.QualityInput.SetCurrentValue(Slider.ValueProperty, quality == 90 ? 85d : 90d);
+                form.StepArtworkSizeCommand.Execute(size == 4096 ? "down" : "up");
+                form.MusicFolder = "preview";
+                form.ToggleFolderEditorCommand.Execute(null);
+                bool controls = form.MusicFolder == savedFolder && form.JpegQuality != quality &&
+                    form.ArtworkSize != size && settings.SaveButton.IsEnabled;
                 var original = form.FilenamePattern;
                 form.FilenamePattern += " ";
                 var changed = settings.SaveButton.IsEnabled;
@@ -57,7 +67,7 @@ public partial class MotherlandView
                 settings.SizeInput.Text = "abc";
                 form.ToggleMp3EditorCommand.Execute(null);
                 settings.UpdateLayout();
-                bool canceled = settings.SizeInput.Text == form.ArtworkSize.ToString() && form.FilenamePattern == original;
+                bool canceled = form.ArtworkSize == size && form.JpegQuality == quality && settings.SizeInput.Text == form.ArtworkSize.ToString() && form.FilenamePattern == original;
                 var restored = settings.SaveButton.IsEnabled;
                 var scroll = settings.Scroller;
                 scroll.ScrollToTop();
@@ -71,7 +81,7 @@ public partial class MotherlandView
                     settings.UpdateLayout();
                     offsets.Add(scroll.VerticalOffset);
                 }
-                return new { initial, changed, restored, summary, editing, paired, isolated, canceled, scroll.ScrollableHeight, offsets };
+                return new { initial, changed, restored, summary, editing, paired, isolated, controls, canceled, scroll.ScrollableHeight, offsets };
             case "service" when value is "Folder" or "YouTube" or "VK" or "VPN":
                 if (shell.FindName(value) is not Button button) return new { error = "Icon unavailable" };
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -180,7 +190,7 @@ public partial class MotherlandView
             case "import": await ImportAsync(); break;
             case "refresh": Browser.CoreWebView2?.Navigate(Url); break;
             case "snapshot": return Snapshot();
-            case "layout" when value is "library" or "settings" or "youtube" or "dialog" or "connection" or "sync" or "empty":
+            case "layout" when value is "settings-edit" or "library" or "settings" or "youtube" or "dialog" or "connection" or "sync" or "empty":
                 return LayoutPreview(value);
             case "size" when value is "compact" or "normal":
                 var window = Window.GetWindow(this);
@@ -301,12 +311,20 @@ public partial class MotherlandView
         };
     }
 
+    private sealed class PreviewSettings(bool editing) : Artwork.Core.Configuration.AppSettings
+    {
+        public bool EditingFolder => editing;
+        public bool EditingMp3 => editing;
+        public bool EditingYouTube => editing;
+        public string ScanStatus => "";
+    }
+
     private object LayoutPreview(string page)
     {
         FrameworkElement view = page switch
         {
             "connection" => PreviewConnection(),
-            "settings" => new SettingsView(),
+            "settings" or "settings-edit" => new SettingsView(),
             "sync" => new LibraryView { DataContext = PreviewSongs(true) },
             "empty" => new LibraryView { DataContext = PreviewSongs(empty: true) },
             "library" or "youtube" => new LibraryView { DataContext = PreviewSongs() },
@@ -314,6 +332,11 @@ public partial class MotherlandView
         };
         if (view is SettingsView settings)
         {
+            settings.DataContext = new PreviewSettings(page == "settings-edit")
+            {
+                MusicFolder = @"D:\Music\Indie", YouTubeEnabled = true, YouTubeClientId = "example.apps.googleusercontent.com",
+                YouTubeClientSecret = "sample", YouTubeRefreshToken = "sample", JpegQuality = 70
+            };
             settings.SaveButton.IsEnabled = false;
             settings.Connections.Content = PreviewConnection();
         }

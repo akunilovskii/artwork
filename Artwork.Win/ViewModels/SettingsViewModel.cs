@@ -22,6 +22,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string musicFolder = string.Empty;
     [ObservableProperty] private int artworkSize;
     [ObservableProperty] private int jpegQuality;
+    [ObservableProperty] private bool editingFolder;
     [ObservableProperty] private bool editingMp3;
     [ObservableProperty] private bool editingYouTube;
     [ObservableProperty] private bool youTubeEnabled;
@@ -43,9 +44,22 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void ToggleFolderEditor()
+    {
+        if (EditingFolder) MusicFolder = _settingsStore.Current.MusicFolder;
+        EditingFolder = !EditingFolder;
+    }
+
+    [RelayCommand]
+    private void StepArtworkSize(string direction)
+    {
+        ArtworkSize = Math.Clamp(ArtworkSize + (direction == "up" ? 50 : -50), 64, 4096);
+    }
+
+    [RelayCommand]
     private void BrowseMusicFolder()
     {
-        var selected = _dialogs.SelectFolder("Select music folder", MusicFolder);
+        var selected = _dialogs.SelectFolder("Выбери папку музыки", MusicFolder);
         if (selected is not null)
         {
             MusicFolder = selected;
@@ -75,7 +89,7 @@ public partial class SettingsViewModel : ObservableObject
 
         CopyToSettings();
         _settingsStore.Save();
-        EditingYouTube = EditingMp3 = false;
+        EditingFolder = EditingYouTube = EditingMp3 = false;
         SaveCommand.NotifyCanExecuteChanged();
         _dialogs.Notify(SavedMessage);
     }
@@ -156,13 +170,13 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (ArtworkSize is < 64 or > 4096)
         {
-            _dialogs.ShowMessage("Settings", "Artwork size must be between 64 and 4096.");
+            _dialogs.ShowMessage("Обложка", "Укажи размер от 64 до 4096 пикселей.");
             return false;
         }
 
         if (JpegQuality is < 1 or > 100)
         {
-            _dialogs.ShowMessage("Settings", "JPEG quality must be between 1 and 100.");
+            _dialogs.ShowMessage("Обложка", "Выбери качество JPEG от 1 до 100 %.");
             return false;
         }
 
