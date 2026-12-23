@@ -267,8 +267,8 @@
         <Grid DockPanel.Dock="Top" Height="27" Margin="0,0,0,2" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="226"/></Grid.ColumnDefinitions>
             <TextBlock Text="№" Margin="14,0,0,0" VerticalAlignment="Center"/>
-            <TextBlock Margin="86,0,0,0" Text="На компьютере" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Margin="52,0,0,0" Text="YouTube Music" VerticalAlignment="Center"/>
+            <TextBlock Margin="36,0,0,0" Text="На компьютере" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Margin="10,0,0,0" Text="YouTube Music" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Margin="8,0,0,0" Text="Статус" VerticalAlignment="Center"/>
             <Grid.Style>
                 <Style TargetType="Grid">

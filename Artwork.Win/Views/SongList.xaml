@@ -10,31 +10,48 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid Background="Transparent">
-                            <ContentPresenter x:Name="Details" Margin="0,8,46,8" VerticalAlignment="Center"/>
-                            <Border x:Name="PlayTile" Width="32" Height="32" Margin="0,0,10,0" HorizontalAlignment="Right"
-                                    CornerRadius="{StaticResource ControlCornerRadius}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
-                                <Path x:Name="Triangle" Data="M1,1 L11,7 1,13 Z" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                      Stroke="{DynamicResource Ink}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        <DockPanel Background="Transparent">
+                            <TextBlock x:Name="Number" Text="{Binding Number, StringFormat=00}" Width="36" TextAlignment="Center"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" VerticalAlignment="Center"/>
+                            <Border x:Name="PlayTile" Width="60" Height="30" Margin="0,0,10,0" VerticalAlignment="Center"
+                                    CornerRadius="{StaticResource ControlCornerRadius}" Background="{DynamicResource FilePlayBrush}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <Path x:Name="Triangle" Data="M1,1 L9,6 1,11 Z" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="White" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="SourceLabel" Text="ФАЙЛ" FontWeight="SemiBold" FontSize="11"
+                                               Foreground="White" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
                             </Border>
-                        </Grid>
+                            <ContentPresenter Margin="0,8,8,8" VerticalAlignment="Center"/>
+                        </DockPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="Tag" Value="YouTube">
-                                <Setter TargetName="PlayTile" Property="HorizontalAlignment" Value="Left"/>
-                                <Setter TargetName="PlayTile" Property="Margin" Value="10,0,0,0"/>
-                                <Setter TargetName="Details" Property="Margin" Value="52,8,8,8"/>
+                                <Setter TargetName="Number" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PlayTile" Property="Margin" Value="10,0,10,0"/>
+                                <Setter TargetName="PlayTile" Property="Background" Value="#D52E1E"/>
+                                <Setter TargetName="PlayTile" Property="Width" Value="46"/>
+                                <Setter TargetName="SourceLabel" Property="Text" Value="YT"/>
                             </Trigger>
+                            <DataTrigger Binding="{Binding LocalPath}" Value="{x:Null}">
+                                <Setter TargetName="PlayTile" Property="Background" Value="#D52E1E"/>
+                                <Setter TargetName="PlayTile" Property="Width" Value="46"/>
+                                <Setter TargetName="SourceLabel" Property="Text" Value="YT"/>
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="PlayTile" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-                                <Setter TargetName="PlayTile" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-                                <Setter TargetName="Triangle" Property="Stroke" Value="White"/>
                                 <Setter TargetName="Triangle" Property="Fill" Value="White"/>
+                                <Setter TargetName="PlayTile" Property="RenderTransformOrigin" Value=".5,.5"/>
+                                <Setter TargetName="PlayTile" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleX="1.06" ScaleY="1.06"/></Setter.Value>
+                                </Setter>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="PlayTile" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Triangle" Property="Fill" Value="White"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="PlayTile" Property="Opacity" Value=".65"/>
+                                <Setter TargetName="PlayTile" Property="Opacity" Value=".7"/>
+                                <Setter TargetName="PlayTile" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleX=".95" ScaleY=".95"/></Setter.Value>
+                                </Setter>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -68,7 +85,6 @@
                         <Button x:Name="PrimaryPlay" Style="{StaticResource Listen}" Click="PlayPrimary" ToolTip="Слушать файл из медиатеки"
                                 AutomationProperties.Name="{Binding Title, StringFormat='Слушать файл {0}'}">
                             <DockPanel>
-                                <TextBlock Text="{Binding Number, StringFormat=00}" Foreground="{DynamicResource SecondaryTextBrush}" Width="36" FontSize="12" TextAlignment="Center" VerticalAlignment="Center"/>
                                 <Grid Width="38" Height="38" Margin="0,0,12,0">
                                     <Border Background="{DynamicResource Highlight}" CornerRadius="{DynamicResource ControlCornerRadius}">
                                         <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="19"/>
