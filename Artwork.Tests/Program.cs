@@ -46,6 +46,20 @@ var blocked = new MotherlandTrack("", "Три", "Group", false);
 queue.Merge([first, second, blocked, first]);
 Check(queue.Filter(0).SequenceEqual([first, second]), "Preserve order and remove duplicates");
 Check(queue.Filter(2).Single() == blocked, "Keep unavailable tracks");
+var playback = new MotherlandQueue
+{
+    Tracks = [new("a", "шестеренки", "ясно.", true), new("b", "МАМА", "УЙМА", true),
+        blocked, new("c", "цапля", "марево", true)],
+    Decisions = { ["b"] = "skip" }
+};
+string? NextUnrated(string key, bool forward = true) =>
+    playback.NextPlayableKey(key, playback.Filter(0).Select(t => t.Key), forward);
+Check(NextUnrated("a") == "c", "Skip rejected and unavailable VK tracks on natural completion");
+Check(NextUnrated("c", false) == "a", "Respect reverse order during autoplay");
+Check(NextUnrated("c") == null, "Stop at the end of the filtered queue");
+playback.LocalFiles["a"] = "saved.mp3";
+Check(NextUnrated("a") == "c", "Advance from an approved track that left the filtered queue");
+Check(playback.NextPlayableKey("a", ["b", "c"], true) == "b", "Keep rejected tracks playable in the full playlist");
 var preferences = JsonSerializer.Deserialize<Artwork.Core.Configuration.AppSettings>("{}")!;
 Check(preferences.FilterMode == 4, "Open legacy settings with all tracks");
 var legacyConnection = JsonSerializer.Deserialize<Artwork.Core.Configuration.AppSettings>("""{"YouTubeEnabled":false}""")!;

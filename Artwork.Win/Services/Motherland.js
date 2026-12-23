@@ -1,4 +1,4 @@
-((action, startOnly = false) => {
+((action, startOnly = false, revision = 0) => {
     if (location.hostname !== 'vk.ru' || location.pathname !== '/music/playlist/-34035188_71224328') return null;
     const rows = [];
     if (!action) window.artworkCovers = new Map();
@@ -24,6 +24,7 @@
         }
         if (action && action === id && Available) {
             if (!play) return false;
+            window.artworkRequest?.(id, revision);
             if (startOnly) {
                 const media = navigator.mediaSession?.metadata;
                 const playing = [...document.querySelectorAll('button,[role=button]')]

@@ -316,6 +316,16 @@ public partial class MotherlandView : UserControl
                         return;
                     }
                     if (model.LocalSong != null) return;
+                    if (root.TryGetProperty("ended", out var ended) && ended.ValueKind == JsonValueKind.String &&
+                        root.TryGetProperty("revision", out var revision) && revision.TryGetInt32(out var sequence))
+                    {
+                        if (_requested == null || _requested.Id != ended.GetString() || sequence != _playRevision) return;
+                        PlayButton.Tag = null;
+                        UpdatePosition(0, Timeline.Maximum);
+                        await model.AdvanceAfterEndAsync(_requested.Key,
+                            () => IsLoaded && source == Browser?.CoreWebView2 && sequence == _playRevision && model.LocalSong == null);
+                        return;
+                    }
                     if (root.TryGetProperty("playingTitle", out var title) && title.ValueKind == JsonValueKind.String &&
                         root.TryGetProperty("artist", out var artist) && artist.ValueKind == JsonValueKind.String)
                     {
@@ -324,6 +334,7 @@ public partial class MotherlandView : UserControl
                         {
                             model.Selected = matches[0];
                             _requested = matches[0].Track;
+                            model.PlaybackKey = _requested.Key;
                         }
                         return;
                     }
@@ -628,6 +639,7 @@ public partial class MotherlandView : UserControl
         finally { if (model.VkAvailable == false) EndPlaylistLoad(); }
     }
 
+    private int _playRevision;
     private DateTime _lastClick;
 
     private async void Listen(object sender, RoutedEventArgs e)
@@ -656,10 +668,13 @@ public partial class MotherlandView : UserControl
         {
             if (id.Length == 0) { model.Status = "Трек недоступен в VK."; return; }
             _requested = model.Selected?.Track;
+            model.PlaybackKey = _requested?.Key;
             _seekWhenReady = _pendingResume?.VkKey == id ? _pendingResume : null;
             _pendingResume = null;
             startOnly |= _seekWhenReady != null;
-            var result = await Browser.ExecuteScriptAsync(Script + $"({JsonSerializer.Serialize(id)}, {JsonSerializer.Serialize(startOnly)})");
+            var revision = ++_playRevision;
+            var result = await Browser.ExecuteScriptAsync(Script + $"({JsonSerializer.Serialize(id)}, {JsonSerializer.Serialize(startOnly)}, {revision})");
+            if (revision != _playRevision) return;
             model.Status = result == "true" ? "" :
                 "Трека нет в загруженной части. Обнови список.";
         }

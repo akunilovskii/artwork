@@ -40,6 +40,7 @@ public partial class MotherlandView
         if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell)
             shell.YouTube.DisplaySongs.Current = song;
         _requested = null;
+        Model.PlaybackKey = null;
         ResetCover();
         if (song.Cover is BitmapSource thumbnail) CoverImage.Source = thumbnail;
         UpdatePosition(0, 0);

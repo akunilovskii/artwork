@@ -286,11 +286,21 @@ public partial class MotherlandViewModel : ObservableObject
 
     partial void OnSelectedChanged(PlayerRow? value)
     {
-        if (_queue == null || value == null) return;
+        if (_queue == null || value == null || value.Number == 0) return;
         Page = (value.Number - 1) / Size + 1;
         if (Mode is not (0 or 4) || _queue.Current == value.Key) return;
         _queue.Current = value.Key;
         Save();
+    }
+
+    internal string? PlaybackKey { get; set; }
+
+    internal PlayerRow? PlaybackRow(string key)
+    {
+        var row = Rows.FirstOrDefault(t => t.Key == key);
+        if (row != null || _queue == null) return row;
+        var track = _queue.Tracks.FirstOrDefault(t => t.Key == key);
+        return track == null ? null : new PlayerRow(track, 0, _queue.Decisions.GetValueOrDefault(key), _queue.LocalFiles.GetValueOrDefault(key));
     }
 
     private void Refresh()
@@ -300,8 +310,8 @@ public partial class MotherlandViewModel : ObservableObject
         var tracks = _queue.Filter(Mode).Where(t => t.Label.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase));
         Rows = (NewestFirst ? tracks : tracks.Reverse())
             .Select((t, i) => new PlayerRow(t, i + 1, _queue.Decisions.GetValueOrDefault(t.Key), _queue.LocalFiles.GetValueOrDefault(t.Key))).ToList();
-        Selected = Rows.FirstOrDefault(t => t.Key == key) ?? Rows.FirstOrDefault();
-        int page = Selected == null ? 1 : (Selected.Number - 1) / Size + 1;
+        Selected = (PlaybackKey != null ? PlaybackRow(PlaybackKey) : null) ?? Rows.FirstOrDefault(t => t.Key == key) ?? Rows.FirstOrDefault();
+        int page = Selected == null ? 1 : Selected.Number == 0 ? Math.Min(Page, PageCount) : (Selected.Number - 1) / Size + 1;
         if (Page == page) NotifyPage();
         else Page = page;
     }
@@ -334,7 +344,7 @@ public partial class MotherlandViewModel : ObservableObject
         if (choice != "reset") await LoadNextIfNeeded(index);
         var next = Mode is 0 or 4 && choice != "reset"
             ? Rows.Skip(index + 1).FirstOrDefault(t => t.Available) : null;
-        if (next != null) _queue.Current = next.Key;
+        if (next != null) PlaybackKey = _queue.Current = next.Key;
         Refresh();
         Save();
         if (next != null && Play != null) await Play(next.Id);
@@ -347,20 +357,25 @@ public partial class MotherlandViewModel : ObservableObject
             await LoadThrough(Math.Min(Total, Loaded + Size));
     }
 
+    internal Task AdvanceAfterEndAsync(string key, Func<bool> stillCurrent) =>
+        MoveFromAsync(key, false, stillCurrent);
+
     [RelayCommand]
     private async Task MoveAsync(string direction)
     {
-        if (LocalSong != null)
-        {
-            LocalTransport?.Invoke(direction);
-            return;
-        }
-        if (Selected == null || Play == null) return;
-        var index = Rows.IndexOf(Selected);
-        if (direction != "back") await LoadNextIfNeeded(index);
-        var candidates = direction == "back" ? Rows.Take(index).Reverse() : Rows.Skip(index + 1);
-        var next = candidates.FirstOrDefault(track => track.Available);
-        if (next == null) { Status = "Дальше нет доступных треков."; return; }
+        if (LocalSong != null) LocalTransport?.Invoke(direction);
+        else if (Selected != null) await MoveFromAsync(Selected.Key, direction == "back");
+    }
+
+    private async Task MoveFromAsync(string key, bool back, Func<bool>? stillCurrent = null)
+    {
+        if (_queue == null || Play == null) return;
+        var index = Rows.FindIndex(row => row.Key == key);
+        if (!back && index >= 0) await LoadNextIfNeeded(index);
+        if (LocalSong != null || stillCurrent?.Invoke() == false || Play == null) return;
+        var nextKey = _queue.NextPlayableKey(key, Rows.Select(row => row.Key), back ? !NewestFirst : NewestFirst);
+        var next = Rows.FirstOrDefault(row => row.Key == nextKey);
+        if (next == null) { Status = back ? "Начало списка" : "Конец списка"; return; }
         Selected = next;
         await Play(next.Id);
     }

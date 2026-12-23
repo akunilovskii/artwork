@@ -55,8 +55,9 @@ public partial class MotherlandView
     private void RestoreVkSelection()
     {
         if (_pendingResume is not { VkKey: { } key } bookmark) return;
-        var row = Model.Rows.FirstOrDefault(item => item.Key == key && item.Available);
-        if (row == null) return;
+        var row = Model.PlaybackRow(key);
+        if (row?.Available != true) return;
+        Model.PlaybackKey = key;
         Model.Selected = row;
         UpdatePosition(bookmark.Seconds, bookmark.Duration);
     }

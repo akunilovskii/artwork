@@ -34,7 +34,7 @@
     };
     window.loadArtworkPage(wanted);
 
-    // The VK player can use a detached audio element. Change only its local volume.
+    // VK can use a detached audio element, so listen on the element itself.
     const play = HTMLMediaElement.prototype.play;
     let audio;
     let level = 0.65;
@@ -60,7 +60,16 @@
         selection = track;
         reportArtwork();
     };
-    const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause', 'ended'];
+    let request;
+    window.artworkRequest = (id, revision) => { request = { id, revision }; };
+    function finishTrack(event) {
+        if (event.target !== audio || !request) return;
+        // Keep VK's unfiltered autoplay handler from advancing before the app picks a row.
+        event.stopImmediatePropagation();
+        window.chrome.webview.postMessage({ ended: request.id, revision: request.revision });
+        request = null;
+    }
+    const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause'];
     function reportPosition() {
         const media = navigator.mediaSession?.metadata;
         if (media?.title && !audio.paused && audio.currentTime > 0) {
@@ -89,7 +98,9 @@
         if (this instanceof HTMLAudioElement) {
             if (audio !== this) {
                 for (const event of events) audio?.removeEventListener(event, reportPosition);
+                audio?.removeEventListener('ended', finishTrack, true);
                 audio = this;
+                audio.addEventListener('ended', finishTrack, true);
                 for (const event of events) audio.addEventListener(event, reportPosition);
                 reportPosition();
             }

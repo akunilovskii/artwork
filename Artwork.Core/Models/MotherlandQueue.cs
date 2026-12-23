@@ -68,6 +68,21 @@ public sealed class MotherlandQueue
         _ => t.Available && !LocalFiles.ContainsKey(t.Key) && Decisions.GetValueOrDefault(t.Key) != "skip"
     });
 
+    public string? NextPlayableKey(string currentKey, IEnumerable<string> visibleKeys, bool newestFirst)
+    {
+        // An approval can remove the playing song from the filtered view before it ends.
+        var visible = visibleKeys.ToHashSet();
+        int index = Tracks.FindIndex(t => t.Key == currentKey);
+        if (index < 0) return null;
+        int step = newestFirst ? 1 : -1;
+        for (int i = index + step; i >= 0 && i < Tracks.Count; i += step)
+        {
+            var track = Tracks[i];
+            if (track.Available && visible.Contains(track.Key)) return track.Key;
+        }
+        return null;
+    }
+
     public static MotherlandQueue Load(string path)
     {
         if (!File.Exists(path)) return new();
