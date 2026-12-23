@@ -352,7 +352,7 @@
                                     <Grid TextElement.Foreground="{DynamicResource Ink}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="5*"/>
-                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="{DynamicResource TrackStateWidth}"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Number, StringFormat=00}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Typography.NumeralAlignment="Tabular"/>
                                         <Grid Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center"
@@ -365,7 +365,7 @@
                                         </Grid>
                                         <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="{DynamicResource DetailColumn}" Margin="{DynamicResource ArtistMargin}" FontSize="13" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Artist}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding State}" Margin="6,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding State}" Margin="6,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                     </Grid>
                                 </Button>
                                 <Button Grid.Column="1" Click="Heart" Content="{Binding Heart}" Width="32" MaxHeight="32" Foreground="{DynamicResource Accent}" BorderThickness="0" Padding="0" FontSize="18" Background="Transparent" ToolTip="{Binding SaveHint}"/>
