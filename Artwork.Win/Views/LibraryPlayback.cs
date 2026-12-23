@@ -26,6 +26,7 @@ public partial class MotherlandView
 
     private async void PlayFile(int index, double? resume = null)
     {
+        _preview?.Close();
         var song = _localQueue[index];
         if (song.LocalPath == null || !File.Exists(song.LocalPath))
         {
@@ -146,6 +147,7 @@ public partial class MotherlandView
         CompositionTarget.Rendering -= RenderLocalTime;
         if (playing)
         {
+            _preview?.Close();
             _nextPositionUpdate = TimeSpan.Zero;
             _localPlayer?.Play();
             CompositionTarget.Rendering += RenderLocalTime;

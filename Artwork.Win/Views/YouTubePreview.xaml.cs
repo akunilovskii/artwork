@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using Artwork.Win.ViewModels;
 using Microsoft.Web.WebView2.Core;
 
@@ -12,32 +13,46 @@ public partial class MotherlandView
 
     private async void PreviewYouTube(SongItem song)
     {
-        if (_preview != null || !song.CanPreview) return;
-        var dialog = new YouTubePreview(song, (int)Model.Volume) { Owner = Window.GetWindow(this) };
-        _preview = dialog;
+        if (!song.CanPreview || FindChild<LibraryView>(SectionContent) is not { IsVisible: true } library) return;
+        _preview?.Close();
+        var preview = new YouTubePreview(song, (int)Model.Volume);
+        _preview = preview;
+        preview.Closed += () =>
+        {
+            if (_preview != preview) return;
+            _preview = null;
+            library.PreviewDock.Content = null;
+            if (_localPlayer == null && Browser?.CoreWebView2 is { } core)
+                core.IsMuted = Environment.GetCommandLineArgs().Contains("--preview");
+        };
         try
         {
-            await System.Windows.Threading.Dispatcher.Yield();
-            if (!IsLoaded) return;
             if (_localPlayer != null) SetLocalPlaying(false);
             else if (Browser?.CoreWebView2 is { } vk)
             {
                 if (!vk.IsSuspended) await RunVkAsync(PauseScript);
+                if (_preview != preview) return;
                 if (vk.IsDocumentPlayingAudio) vk.IsMuted = true;
             }
-            if (IsLoaded) dialog.ShowDialog();
+            if (!library.IsVisible || _preview != preview)
+            {
+                preview.Close();
+                return;
+            }
+            library.PreviewDock.Content = preview;
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
+            if (_preview == preview && FindChild<SongList>(library)?.Songs is { } rows)
+                rows.ScrollIntoView(song);
         }
-        catch (InvalidOperationException) { Model.Status = "Не удалось открыть YouTube"; }
-        finally
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
-            _preview = null;
-            if (_localPlayer == null && Browser?.CoreWebView2 is { } core)
-                core.IsMuted = Environment.GetCommandLineArgs().Contains("--preview");
+            preview.Close();
+            Model.Status = "Не удалось открыть YouTube";
         }
     }
 }
 
-public partial class YouTubePreview : Window
+public partial class YouTubePreview : UserControl
 {
     private readonly string _videoId;
     private readonly int _volume;
@@ -50,11 +65,26 @@ public partial class YouTubePreview : Window
         _volume = Math.Clamp(volume, 0, 100);
         DataContext = Tuple.Create(song.RemoteTitle ?? song.Title, song.RemoteArtist ?? song.Artist);
         Loaded += LoadPlayer;
-        Closed += (_, _) => { _closed = true; Player.Dispose(); };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) Close(); };
+        Unloaded += (_, _) => Close();
+    }
+
+    internal event Action? Closed;
+
+    private void Dismiss(object sender, RoutedEventArgs e) => Close();
+
+    internal void Close()
+    {
+        if (_closed) return;
+        _closed = true;
+        Player.Dispose();
+        Closed?.Invoke();
     }
 
     private async void LoadPlayer(object sender, RoutedEventArgs e)
     {
+        Loaded -= LoadPlayer;
+        if (_closed) return;
         try
         {
             var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -72,7 +102,7 @@ public partial class YouTubePreview : Window
             {
                 if (!_closed && args.Source == page && args.WebMessageAsJson == "\"error\"") ShowFallback();
             };
-            core.NewWindowRequested += (_, args) => { args.Handled = true; OpenVideo(); };
+            core.NewWindowRequested += (_, args) => { args.Handled = true; Dispatcher.InvokeAsync(() => { if (!_closed) OpenVideo(); }); };
             core.NavigationCompleted += (_, args) =>
             {
                 if (!args.IsSuccess && !_closed) ShowFallback();
@@ -118,18 +148,24 @@ public partial class YouTubePreview : Window
 
     private void OpenVideo()
     {
+        if (OpenExternal(_videoId)) Close();
+        else ShowFallback();
+    }
+
+    internal static bool OpenExternal(string videoId)
+    {
         try
         {
-            Process.Start(new ProcessStartInfo($"https://www.youtube.com/watch?v={_videoId}") { UseShellExecute = true });
-            Close();
+            Process.Start(new ProcessStartInfo($"https://www.youtube.com/watch?v={videoId}") { UseShellExecute = true });
+            return true;
         }
-        catch (System.ComponentModel.Win32Exception) { ShowFallback(); }
+        catch (System.ComponentModel.Win32Exception) { return false; }
     }
 
     internal async Task<object> StateAsync()
     {
         if (Player.CoreWebView2 is not { } core) return new { open = true, ready = false };
         var state = await core.ExecuteScriptAsync("({time:player?.getCurrentTime?.(),volume:player?.getVolume?.(),playing:player?.getPlayerState?.()===1,error})");
-        return new { open = true, state, muted = core.IsMuted };
+        return new { open = true, embedded = IsVisible, width = Player.ActualWidth, height = Player.ActualHeight, state, muted = core.IsMuted };
     }
 }

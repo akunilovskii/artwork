@@ -31,6 +31,17 @@ public partial class SongList : UserControl
         if (sender is Button { DataContext: SongItem song }) Listen(song, true);
     }
 
+    private void OpenYouTube(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: SongItem { CanPreview: true } song } &&
+            Window.GetWindow(this)?.DataContext is MainWindowViewModel shell)
+        {
+            if (YouTubePreview.OpenExternal(song.VideoId!))
+                MotherlandView.FindChild<YouTubePreview>(Window.GetWindow(this))?.Close();
+            else shell.Motherland.Status = "Не удалось открыть браузер";
+        }
+    }
+
     private void Listen(SongItem song, bool remote)
     {
         if (Window.GetWindow(this)?.DataContext is not MainWindowViewModel shell) return;

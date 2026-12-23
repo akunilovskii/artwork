@@ -801,6 +801,7 @@ public partial class MotherlandView : UserControl
     private async Task PlayTrack(string id, bool startOnly)
     {
         var model = Model;
+        _preview?.Close();
         using var play = Operation("Открываем трек…");
         var leavingLibrary = model.LocalSong != null;
         if (leavingLibrary)
