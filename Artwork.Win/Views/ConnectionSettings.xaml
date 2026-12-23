@@ -3,12 +3,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Foreground="{DynamicResource Ink}">
     <StackPanel>
-        <Border x:Name="VkSection" Style="{StaticResource ShellCardStyle}" Padding="18">
+        <Border x:Name="VkSection" Style="{StaticResource ShellCardStyle}" Padding="16,12">
             <DockPanel>
-                <Border Width="44" Height="44" Background="{DynamicResource PrimaryBrush}" CornerRadius="9" Margin="0,0,14,0">
+                <Border Width="38" Height="38" Background="{DynamicResource PrimaryBrush}" CornerRadius="9" Margin="0,0,12,0">
                     <TextBlock Text="VK" FontSize="19" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
-                <Button DockPanel.Dock="Right" x:Name="OpenVkButton" Content="Открыть VK" MinWidth="126" VerticalAlignment="Center" ToolTip="Открыть страницу VK для входа в аккаунт"/>
+                <Button DockPanel.Dock="Right" x:Name="OpenVkButton" Content="Открыть VK" MinWidth="108" VerticalAlignment="Center" ToolTip="Открыть страницу VK для входа в аккаунт"/>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="ВКонтакте" FontSize="17" FontWeight="SemiBold"/>
                     <TextBlock Margin="0,3,0,0" FontSize="13">
@@ -31,77 +31,75 @@
                 </StackPanel>
             </DockPanel>
         </Border>
-        <Border x:Name="VpnSection" Style="{StaticResource ShellCardStyle}" Margin="0,12,0,0" Padding="18">
+        <Border x:Name="VpnSection" Style="{StaticResource ShellCardStyle}" Margin="0,10,0,0" Padding="16,12">
             <StackPanel>
                 <DockPanel>
-                    <Border Width="44" Height="44" CornerRadius="9" Background="{DynamicResource Highlight}" Margin="0,0,14,0">
+                    <Border Width="38" Height="38" CornerRadius="9" Background="{DynamicResource Highlight}" Margin="0,0,12,0">
                         <Path Data="M12,2 L21,5 V11 Q21,18 12,23 Q3,18 3,11 V5 Z M8,12 L11,15 L16,9"
                               Stroke="{DynamicResource Accent}" StrokeThickness="1.8" StrokeLineJoin="Round"
                               HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Width="22" Height="24"/>
                     </Border>
-                    <Button DockPanel.Dock="Right" x:Name="EditButton" Content="Изменить" MinWidth="126" VerticalAlignment="Center" Visibility="Collapsed" Click="ToggleEdit"/>
+                    <Button DockPanel.Dock="Right" x:Name="DirectButton" VerticalAlignment="Center" Margin="8,0,0,0"
+                            Content="Отключить VPN" Visibility="{Binding Visibility, ElementName=EditButton}"
+                            ToolTip="Забыть сохранённый сервер и подключиться напрямую"/>
+                    <Button DockPanel.Dock="Right" x:Name="EditButton" Content="Изменить" MinWidth="108" VerticalAlignment="Center" Visibility="Collapsed" Click="ToggleEdit"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="VPN" FontSize="17" FontWeight="SemiBold"/>
-                        <TextBlock Text="Только для VK в этом плеере" Margin="0,3,0,0" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        <TextBlock Text="Только для VK в плеере" Margin="0,3,0,0" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}"/>
                     </StackPanel>
                 </DockPanel>
-                <StackPanel x:Name="Summary" Visibility="Collapsed" Margin="0,18,0,0">
-                    <Border Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="7" Padding="16,12">
+                <StackPanel x:Name="Summary" Visibility="Collapsed" Margin="0,10,0,0">
+                    <Border Background="{DynamicResource SubtleSurfaceBrush}" CornerRadius="7" Padding="12,9">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="154"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <TextBlock Text="Статус" Foreground="{DynamicResource SecondaryTextBrush}"/>
                             <TextBlock Grid.Column="1" Text="VPN подключён" Foreground="{DynamicResource Connected}" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Row="1" Text="Сервер" Margin="0,10,0,0" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="ActiveName" Margin="0,10,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                            <TextBlock Grid.Row="2" x:Name="AddressLabel" Margin="0,10,0,0" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ActiveAddress" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Row="1" Text="Сервер" Margin="0,6,0,0" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="ActiveName" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Row="2" x:Name="AddressLabel" Margin="0,6,0,0" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ActiveAddress" Margin="0,6,0,0" TextWrapping="Wrap"/>
                         </Grid>
                     </Border>
                 </StackPanel>
                 <StackPanel x:Name="Editor">
-                    <TextBlock Text="Ссылка на подписку Happ или ключ VLESS" FontWeight="SemiBold" Margin="0,22,0,8"/>
+                    <TextBlock Text="Ссылка на подписку Happ или ключ VLESS" FontWeight="SemiBold" Margin="0,12,0,6"/>
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" x:Name="LoadButton" IsEnabled="False" Content="Загрузить" MinWidth="126" Margin="10,0,0,0" Click="LoadServers"/>
+                        <Button DockPanel.Dock="Right" x:Name="LoadButton" IsEnabled="False" Content="Загрузить" MinWidth="108" Margin="10,0,0,0" Click="LoadServers"/>
                         <Grid>
                             <PasswordBox x:Name="SourceCode" Height="40" VerticalContentAlignment="Center" PasswordChanged="InputChanged" AutomationProperties.Name="Ссылка на подписку Happ или ключ VLESS"/>
                             <TextBlock x:Name="Hint" Text="https://…  или  vless://…" Margin="12,0" IsHitTestVisible="False" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
                         </Grid>
                     </DockPanel>
-                    <TextBlock Text="Сервер" FontWeight="SemiBold" Margin="0,18,0,8"/>
-                    <Grid>
-                        <ComboBox x:Name="Servers" Height="40" IsEnabled="{Binding HasItems, RelativeSource={RelativeSource Self}}" VerticalContentAlignment="Center" AutomationProperties.Name="Сервер"/>
-                        <TextBlock Text="Сначала загрузи список серверов" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource SecondaryTextBrush}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasItems, ElementName=Servers}" Value="True">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Grid>
-                </StackPanel>
-                <TextBlock x:Name="Message" MinHeight="18" TextWrapping="Wrap" Margin="0,6,0,12" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrush}" Padding="0,16,0,0">
+                    <TextBlock Text="Сервер" FontWeight="SemiBold" Margin="0,12,0,6"/>
                     <DockPanel>
-                        <Button x:Name="DirectButton" HorizontalAlignment="Left" Content="Отключить VPN" ToolTip="Забыть сохранённый сервер и подключиться напрямую">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Connection}" Value="VK напрямую">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Button x:Name="ConnectButton" Visibility="{Binding Visibility, ElementName=Editor}" Content="Подключить и запомнить" HorizontalAlignment="Right"
+                        <Button DockPanel.Dock="Right" x:Name="ConnectButton" Content="Подключить и запомнить" Margin="10,0,0,0"
                                 IsEnabled="{Binding HasItems, ElementName=Servers}" Style="{StaticResource PrimaryButtonStyle}"/>
+                        <Grid>
+                            <ComboBox x:Name="Servers" Height="40" IsEnabled="{Binding HasItems, RelativeSource={RelativeSource Self}}" VerticalContentAlignment="Center" AutomationProperties.Name="Сервер"/>
+                            <TextBlock Text="Выбери сервер" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource SecondaryTextBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasItems, ElementName=Servers}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
                     </DockPanel>
-                </Border>
+                </StackPanel>
+                <TextBlock x:Name="Message" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </StackPanel>
         </Border>
     </StackPanel>

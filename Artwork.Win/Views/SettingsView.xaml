@@ -10,40 +10,57 @@
     <DockPanel MaxWidth="898" Margin="16,14,4,10">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,18,14">
             <TextBlock Text="Настройки" Style="{StaticResource PageTitleStyle}" Margin="0" VerticalAlignment="Center"/>
-            <Button Margin="16,0,0,0" Content="Сохранить" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButtonStyle}"/>
+            <Button Margin="16,0,0,0" x:Name="SaveButton" Content="Сохранить" Command="{Binding SaveCommand}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding (Validation.HasError), ElementName=SizeInput}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                            <DataTrigger Binding="{Binding (Validation.HasError), ElementName=QualityInput}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
             <ContentControl Style="{StaticResource HeaderNotice}"/>
         </DockPanel>
-        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+        <ScrollViewer x:Name="Scroller" PreviewMouseWheel="ScrollPage" Background="Transparent" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
             <StackPanel Margin="0,0,18,0">
-                <Border x:Name="FolderSection" Style="{StaticResource ShellCardStyle}" Padding="18">
+                <Border x:Name="FolderSection" Style="{StaticResource ShellCardStyle}" Padding="16,12">
                     <StackPanel>
-                        <TextBlock Text="Папка музыки" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10"/>
                         <DockPanel>
+                            <TextBlock Text="Папка музыки" Style="{StaticResource SectionTitleStyle}" Margin="0,0,14,0" VerticalAlignment="Center"/>
                             <Button DockPanel.Dock="Right" Content="Обзор…" Command="{Binding BrowseMusicFolderCommand}" Margin="10,0,0,0"/>
                             <TextBox Text="{Binding MusicFolder, Mode=OneWay}" IsReadOnly="True" VerticalContentAlignment="Center" ToolTip="{Binding MusicFolder}"/>
                         </DockPanel>
-                        <TextBlock Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
-                                   Text="Здесь сохраняются MP3. Медиатека и YouTube Music читают файлы из этой папки без подпапок."/>
+                        <TextBlock Margin="0,6,0,0" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
+                                   Text="Сюда сохраняются MP3. Медиатека читает только эту папку, без подпапок."/>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource ShellCardStyle}" Margin="0,12,0,0" Padding="18">
+                <Border Style="{StaticResource ShellCardStyle}" Margin="0,10,0,0" Padding="16,12">
                     <StackPanel>
                         <TextBlock Text="Теги и обложки MP3" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8"/>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Проверить MP3" Command="{Binding CheckFilesCommand}" Margin="10,0,0,0"/>
                             <TextBlock Text="Шаблон имени" Style="{StaticResource FieldLabelStyle}"/>
-                            <TextBox Text="{Binding FilenamePattern, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
+                            <TextBox x:Name="PatternInput" Text="{Binding FilenamePattern, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
                         </DockPanel>
-                        <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" FontSize="13"
-                                   Text="Шаблон помогает прочитать исполнителя и название из имени файла, если нет тегов. Имена файлов сохраняются."/>
-                        <TextBlock Text="{Binding ScanStatus}" Foreground="{DynamicResource Accent}" TextWrapping="Wrap"/>
+                        <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" FontSize="13"
+                                   Text="Если тегов нет, исполнитель и название берутся из имени файла."/>
+                        <TextBlock Text="{Binding ScanStatus}" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" Margin="0,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <Expander Header="Параметры обработки" Margin="0,6,0,0">
                             <StackPanel Margin="10,6">
                                 <WrapPanel>
                                     <TextBlock Text="Размер обложки, px" Style="{StaticResource FieldLabelStyle}"/>
-                                    <TextBox Width="76" Text="{Binding ArtworkSize}" Margin="0,0,16,0"/>
+                                    <TextBox x:Name="SizeInput" Width="76" Text="{Binding ArtworkSize, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0"/>
                                     <TextBlock Text="Качество JPEG, %" Style="{StaticResource FieldLabelStyle}"/>
-                                    <TextBox Width="68" Text="{Binding JpegQuality}"/>
+                                    <TextBox x:Name="QualityInput" Width="68" Text="{Binding JpegQuality, UpdateSourceTrigger=PropertyChanged}"/>
                                 </WrapPanel>
                                 <CheckBox Content="Сохранять исходный альбом" IsChecked="{Binding KeepExistingAlbum}" Margin="0,6,0,0"/>
                                 <CheckBox Content="Исполнитель альбома: Various Artists" IsChecked="{Binding AlbumArtistVariousArtists}"/>
@@ -51,12 +68,12 @@
                         </Expander>
                     </StackPanel>
                 </Border>
-                <Border x:Name="YouTubeSection" Style="{StaticResource ShellCardStyle}" Margin="0,12,0,0" Padding="18">
+                <Border x:Name="YouTubeSection" Style="{StaticResource ShellCardStyle}" Margin="0,10,0,0" Padding="16,12">
                     <StackPanel>
-                        <TextBlock Text="YouTube Music" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8"/>
                         <DockPanel>
+                            <TextBlock Text="YouTube Music" Style="{StaticResource SectionTitleStyle}" Margin="0,0,18,0" VerticalAlignment="Center"/>
                             <Button DockPanel.Dock="Right" Content="Войти в YouTube" Command="{Binding AuthorizeYouTubeCommand}" IsEnabled="{Binding YouTubeEnabled}"/>
-                            <CheckBox Content="Синхронизация с YouTube Music" IsChecked="{Binding YouTubeEnabled}" VerticalAlignment="Center"/>
+                            <CheckBox Content="Синхронизация" IsChecked="{Binding YouTubeEnabled}" VerticalAlignment="Center"/>
                         </DockPanel>
                         <Expander Header="Параметры подключения" Margin="0,10,0,0">
                             <Grid Margin="10,6">
@@ -89,7 +106,7 @@
                         </Expander>
                     </StackPanel>
                 </Border>
-                <ContentControl x:Name="Connections" Margin="0,12,0,4" HorizontalContentAlignment="Stretch"
+                <ContentControl x:Name="Connections" Margin="0,10,0,4" HorizontalContentAlignment="Stretch"
                                 Content="{Binding ConnectionForm, RelativeSource={RelativeSource AncestorType=views:MotherlandView}}"/>
             </StackPanel>
         </ScrollViewer>

@@ -36,7 +36,8 @@ public partial class SettingsViewModel : ObservableObject
         _dialogs = dialogs;
         _httpClientFactory = httpClientFactory;
         LoadFromSettings();
-        settingsStore.SettingsChanged += (_, _) => LoadFromSettings();
+        // Playlist selection also writes the store. Keep unsaved form edits intact.
+        PropertyChanged += (_, _) => SaveCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand]
@@ -51,7 +52,18 @@ public partial class SettingsViewModel : ObservableObject
 
     internal const string SavedMessage = "Настройки сохранены";
 
-    [RelayCommand]
+    private bool CanSave()
+    {
+        var saved = _settingsStore.Current;
+        return !IsBusy && (MusicFolder != saved.MusicFolder || FilenamePattern != saved.FilenamePattern ||
+            KeepExistingAlbum != saved.KeepExistingAlbum || AlbumArtistVariousArtists != saved.AlbumArtistVariousArtists ||
+            ArtworkSize != saved.ArtworkSize || JpegQuality != saved.JpegQuality ||
+            YouTubeEnabled != saved.YouTubeEnabled || YouTubeClientId != saved.YouTubeClientId ||
+            YouTubeClientSecret != saved.YouTubeClientSecret || YouTubeRefreshToken != saved.YouTubeRefreshToken ||
+            YouTubeRedirectUri != saved.YouTubeRedirectUri);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save()
     {
         if (!Validate())
@@ -61,6 +73,7 @@ public partial class SettingsViewModel : ObservableObject
 
         CopyToSettings();
         _settingsStore.Save();
+        SaveCommand.NotifyCanExecuteChanged();
         _dialogs.Notify(SavedMessage);
     }
 

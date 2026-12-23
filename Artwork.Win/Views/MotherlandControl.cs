@@ -32,6 +32,27 @@ public partial class MotherlandView
         switch (parts[0])
         {
             case "status": break;
+            case "settings-check" when Environment.GetCommandLineArgs().Contains("--preview") &&
+                SectionContent.Content is SettingsViewModel form && FindChild<SettingsView>(SectionContent) is { } settings:
+                var initial = settings.SaveButton.IsEnabled;
+                var original = form.FilenamePattern;
+                form.FilenamePattern += " ";
+                var changed = settings.SaveButton.IsEnabled;
+                form.FilenamePattern = original;
+                var restored = settings.SaveButton.IsEnabled;
+                var scroll = settings.Scroller;
+                scroll.ScrollToTop();
+                settings.UpdateLayout();
+                var offsets = new List<double>();
+                foreach (var target in new UIElement[] { settings.PatternInput, ConnectionForm.OpenVkButton,
+                    ConnectionForm.VpnSection, settings.YouTubeSection })
+                {
+                    target.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
+                        Environment.TickCount, -120) { RoutedEvent = PreviewMouseWheelEvent });
+                    settings.UpdateLayout();
+                    offsets.Add(scroll.VerticalOffset);
+                }
+                return new { initial, changed, restored, scroll.ScrollableHeight, offsets };
             case "service" when value is "Folder" or "YouTube" or "VK" or "VPN":
                 if (shell.FindName(value) is not Button button) return new { error = "Icon unavailable" };
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -271,7 +292,11 @@ public partial class MotherlandView
             "library" or "youtube" => new LibraryView { DataContext = PreviewSongs() },
             _ => PreviewDialog()
         };
-        if (view is SettingsView settings) settings.Connections.Content = PreviewConnection();
+        if (view is SettingsView settings)
+        {
+            settings.SaveButton.IsEnabled = false;
+            settings.Connections.Content = PreviewConnection();
+        }
         var root = new System.Windows.Controls.Border
         {
             Child = view,
