@@ -303,7 +303,7 @@ public partial class MotherlandView
         var playlist = new Artwork.Core.Models.PlaylistOption("preview", "Russian Indie 2026");
         return new
         {
-            Songs = songs, MusicFolder = "Музыка", FolderStatus = "Доступна", FolderAvailable = true,
+            Songs = songs, MusicFolder = @"D:\Music\Various Artists\Russian Indie 2026", FolderStatus = "Доступна", FolderAvailable = true,
             DisplaySongs = display, Library = songs, MissingCount = 9, ReviewCount = 5, FoundCount = 9,
             SelectedCount = 4, ExactCount = 4, CanChoosePlaylist = true, CanSort = true, CanFind = true, CanAdd = true, CanEdit = true,
             Scope = empty ? PlaylistView.Playlist : PlaylistView.Library, PlaylistNotice = (string?)null,
