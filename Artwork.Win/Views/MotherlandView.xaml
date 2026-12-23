@@ -5,6 +5,15 @@
     Loaded="Open" Unloaded="Close">
     <Grid>
         <DockPanel>
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding OpenConnection}" Value="True">
+                            <Setter Property="Visibility" Value="Hidden"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
             <Border DockPanel.Dock="{DynamicResource PlayerDock}" Width="{DynamicResource PlayerWidth}"
                     Background="{DynamicResource PlayerBackground}" TextElement.Foreground="{DynamicResource PlayerInk}">
                 <Border.Resources>
@@ -433,29 +442,17 @@
                 </StackPanel>
             </Grid>
         </DockPanel>
-        <Border x:Name="Private" Margin="18" Background="{DynamicResource AppCanvasBrush}" IsVisibleChanged="ConnectionVisibilityChanged"
-                Visibility="{Binding OpenConnection, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="К музыке" Command="{Binding DataContext.ShowMotherlandCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                    <TextBlock Text="VK | VPN" FontSize="22" FontWeight="SemiBold"/>
+        <Grid x:Name="Private" Background="{DynamicResource AppCanvasBrush}" IsVisibleChanged="ConnectionVisibilityChanged"
+              Visibility="{Binding OpenConnection, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <views:ConnectionSettings x:Name="ConnectionForm"/>
+            <DockPanel x:Name="LoginPanel" Visibility="Collapsed" Margin="18">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                    <Button DockPanel.Dock="Right" Content="К настройкам" Click="HideLogin"/>
+                    <Button DockPanel.Dock="Right" Content="Открыть подборку" Click="Navigate" Margin="0,0,10,0"/>
+                    <TextBlock Text="ВКонтакте" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </DockPanel>
-                <StackPanel Grid.Row="1" Margin="0,12">
-                    <TextBlock Text="Вставь ссылку на подписку Happ (https://…) или ключ vless://… и нажми «Загрузить». Подключение действует только для VK." TextWrapping="Wrap"/>
-                    <DockPanel Margin="0,10">
-                        <Button DockPanel.Dock="Right" x:Name="LoadButton" Content="Загрузить" Click="LoadServers" Margin="8,0,0,0"/>
-                        <PasswordBox x:Name="SourceCode" VerticalContentAlignment="Center" AutomationProperties.Name="Ссылка на подписку или VLESS"/>
-                    </DockPanel>
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Открыть VK" Click="Navigate"/>
-                        <Button DockPanel.Dock="Right" x:Name="DirectButton" Content="Напрямую" Click="Direct" Margin="0,0,8,0"/>
-                        <Button DockPanel.Dock="Right" x:Name="ConnectButton" Content="Подключить и запомнить" Click="Connect" Margin="8,0" Style="{StaticResource PrimaryButtonStyle}"/>
-                        <ComboBox x:Name="Servers" VerticalContentAlignment="Center" AutomationProperties.Name="Сервер"/>
-                    </DockPanel>
-                </StackPanel>
-                <DockPanel Grid.Row="2"><TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Margin="0,0,0,6"/><Grid x:Name="Host"/></DockPanel>
-            </Grid>
-        </Border>
+                <Grid x:Name="Host"/>
+            </DockPanel>
+        </Grid>
     </Grid>
 </UserControl>

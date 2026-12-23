@@ -32,6 +32,9 @@ public partial class MotherlandView
         switch (parts[0])
         {
             case "status": break;
+            case "connection":
+                ((MainWindowViewModel)shell.DataContext).ShowConnectionCommand.Execute(null);
+                return new { settings = ConnectionForm.IsVisible, login = LoginPanel.IsVisible };
             case "seek" when Timeline.IsEnabled && int.TryParse(value, out var seconds) && seconds >= 0 && seconds <= Timeline.Maximum:
                 Timeline.Value = seconds;
                 break;
@@ -80,7 +83,7 @@ public partial class MotherlandView
             case "import": await ImportAsync(); break;
             case "refresh": Browser.CoreWebView2?.Navigate(Url); break;
             case "snapshot": return Snapshot();
-            case "layout" when value is "library" or "settings" or "youtube" or "dialog":
+            case "layout" when value is "library" or "settings" or "youtube" or "dialog" or "connection":
                 return LayoutPreview(value);
             case "size" when value is "compact" or "normal":
                 var window = Window.GetWindow(this);
@@ -121,6 +124,7 @@ public partial class MotherlandView
     {
         FrameworkElement view = page switch
         {
+            "connection" => new ConnectionSettings { DataContext = new { Connection = "VK через Xray" } },
             "library" => new ScanView(),
             "settings" => new SettingsView(),
             "youtube" => new YouTubeView(),
@@ -142,7 +146,7 @@ public partial class MotherlandView
     // Render WPF only. The native browser surface and account dialogs stay out of the image.
     private object Snapshot()
     {
-        if (SourceCode.IsVisible || Host.IsVisible) return new { error = "Private panel open" };
+        if (Private.IsVisible) return new { error = "Private panel open" };
         var root = (FrameworkElement)Window.GetWindow(this).Content;
         return Render(root);
     }

@@ -18,7 +18,19 @@ public partial class MotherlandView : UserControl
     private MotherlandViewModel Model => (MotherlandViewModel)DataContext;
     private static readonly string Script = ReadScript();
 
-    public MotherlandView() => InitializeComponent();
+    public MotherlandView()
+    {
+        InitializeComponent();
+        ConnectionForm.ConnectButton.Click += Connect;
+        ConnectionForm.DirectButton.Click += Direct;
+        ConnectionForm.OpenVkButton.Click += (_, _) =>
+        {
+            if (Browser?.CoreWebView2 == null)
+                ConnectionForm.Message.Text = "VK недоступен. Проверь подключение.";
+            else
+                ShowLogin();
+        };
+    }
 
     private static string ReadScript(string file = "Motherland.js")
     {
@@ -141,8 +153,23 @@ public partial class MotherlandView : UserControl
 
     private void ConnectionVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (Private.IsVisible) SourceCode.Focus();
-        else SourceCode.Clear();
+        if (Private.IsVisible) return;
+        ConnectionForm.SourceCode.Clear();
+        SetLoginVisible(false);
+    }
+
+    private void ShowLogin()
+    {
+        Model.OpenConnection = true;
+        SetLoginVisible(true);
+    }
+
+    private void HideLogin(object sender, RoutedEventArgs e) => SetLoginVisible(false);
+
+    private void SetLoginVisible(bool visible)
+    {
+        ConnectionForm.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
+        LoginPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ArrangeToolbar(object sender, SizeChangedEventArgs e)
@@ -174,29 +201,9 @@ public partial class MotherlandView : UserControl
         Navigate(sender, e);
     }
 
-    private async void LoadServers(object sender, RoutedEventArgs e)
-    {
-        var model = Model;
-        LoadButton.IsEnabled = false;
-        Servers.ItemsSource = null;
-        try
-        {
-            var loading = PlayerSubscription.LoadAsync(SourceCode.Password);
-            SourceCode.Clear();
-            var servers = await loading;
-            if (!IsLoaded || DataContext is not MotherlandViewModel) return;
-            Servers.ItemsSource = servers;
-            Servers.SelectedIndex = servers.Count == 0 ? -1 : 0;
-            model.Status = servers.Count == 0 ? "Нет доступных серверов." :
-                $"Серверов найдено {servers.Count}. Выбери сервер.";
-        }
-        catch { model.Status = "Не удалось прочитать подписку."; }
-        finally { LoadButton.IsEnabled = true; }
-    }
-
     private async void Connect(object sender, RoutedEventArgs e)
     {
-        if (Servers.SelectedItem is PlayerServer server) await SwitchAsync(server, true);
+        if (ConnectionForm.Servers.SelectedItem is PlayerServer server) await SwitchAsync(server, true);
         else Model.Status = "Вставь ссылку и нажми «Загрузить».";
     }
 
@@ -205,7 +212,8 @@ public partial class MotherlandView : UserControl
     private async Task SwitchAsync(PlayerServer? server, bool remember = false)
     {
         var model = Model;
-        ConnectButton.IsEnabled = DirectButton.IsEnabled = false;
+        ConnectionForm.IsEnabled = false;
+        ConnectionForm.Message.Text = "Подключаемся…";
         try
         {
             var proxy = server == null ? null : await server.ConnectAsync();
@@ -287,11 +295,12 @@ public partial class MotherlandView : UserControl
                     await ApplyVolumeAsync();
                     if (Browser.Source.AbsolutePath != new Uri(Url).AbsolutePath)
                     {
-                        model.OpenConnection = true;
+                        ShowLogin();
                         model.Status = "Войди в VK, затем вернись к музыке.";
                     }
                 }
             };
+            ConnectionForm.Message.Text = "";
             Browser.CoreWebView2.Navigate(Url);
             if (remember)
             {
@@ -303,9 +312,9 @@ public partial class MotherlandView : UserControl
         catch
         {
             if (model.Connection == "Открываем VK…") { StopPlayer(); model.Connection = "Нет связи"; }
-            model.Status = "Не удалось запустить плеер. Проверь подключение.";
+            ConnectionForm.Message.Text = model.Status = "Не удалось запустить плеер. Проверь подключение.";
         }
-        finally { ConnectButton.IsEnabled = DirectButton.IsEnabled = true; }
+        finally { ConnectionForm.IsEnabled = true; }
     }
 
     private void StopPlayer()
