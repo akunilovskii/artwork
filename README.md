@@ -8,7 +8,7 @@ Use **Настройки** and **Войти в YouTube** to grant access with a 
 
 ## Appearance
 
-Open the appearance menu in the top bar to switch between **Эфир** (single list with an inset right-hand player card) and **Фонотека** (two columns with a bottom player). A contrasting outline defines the sides and bottom of the window. Both layouts share matte surfaces, compact rounded controls and a cobalt selection color. The sun or moon toggles the light and dark themes independently. Windows saves both choices in `C:\Users\alexa\AppData\Local\Artwork\Appearance.txt`. Changing skins keeps playback active and recalculates the page around the current selection or first visible row. The window saves its normal dimensions and maximized state on close in `C:\Users\alexa\AppData\Local\Artwork\WindowSize.json`. Restored dimensions are limited to the available work area.
+Open the appearance menu in the top bar to switch between **Эфир** (single list with an inset right-hand player card) and **Фонотека** (two columns with a bottom player). The window shares the button corner radius and becomes square when maximized. Its outline covers all four edges in dark mode and the sides and bottom in light mode. Both layouts share matte surfaces, compact rounded controls and a cobalt selection color. The sun or moon toggles the light and dark themes independently. Windows saves both choices in `C:\Users\alexa\AppData\Local\Artwork\Appearance.txt`. Changing skins keeps playback active and recalculates the page around the current selection or first visible row. The window saves its normal dimensions and maximized state on close in `C:\Users\alexa\AppData\Local\Artwork\WindowSize.json`. Restored dimensions are limited to the available work area.
 
 ## Motherland / Лучшее
 
@@ -46,7 +46,7 @@ Install the .NET 10 SDK on Windows and Microsoft Edge WebView2 Runtime. The fram
 dotnet build Artwork.Win -c Release
 dotnet run --project Artwork.Tests -c Release
 dotnet run --project Artwork.Tests -c Release -- --xray
-dotnet publish Artwork.Win -c Release --no-self-contained -o build\Player
+dotnet publish Artwork.Win -c Release --no-self-contained -o build\Desktop
 ```
 
 The optional Xray test uses the local Happ installation and a dummy loopback server. For this installation, preserve the library choices at `C:\Users\alexa\AppData\Local\Artwork\MotherlandBest.json` and keep the application settings at `C:\Users\alexa\AppData\Roaming\Artwork\settings.json` private. Close Artwork before restoring either file. WebView2 session data stays under `C:\Users\alexa\AppData\Local\Artwork`. Sign in again after moving computers. The queue contains metadata only. Back up music separately.

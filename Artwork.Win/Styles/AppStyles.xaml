@@ -4,6 +4,7 @@
 
     <SolidColorBrush x:Key="YouTubeBrush" Color="#E62117" />
     <Thickness x:Key="PageContentMargin">20</Thickness>
+    <CornerRadius x:Key="ButtonRadius">7</CornerRadius>
 
     <Style x:Key="PageTitleStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="23" />

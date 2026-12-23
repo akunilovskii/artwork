@@ -61,6 +61,7 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         Brush("SubtleSurfaceBrush", "#F9FAFC", "#20242D");
         Brush("BorderBrush", "#D7DDE7", "#363C48");
         Brush("WindowEdge", "#8E9BB0", "#68758C");
+        resources["WindowStroke"] = new Thickness(1, Dark ? 1 : 0, 1, 1);
         Brush("Ink", "#171D2B", "#F1F4FB");
         Brush("SecondaryTextBrush", "#555F73", "#B6BFD1");
         Brush("Hover", "#E7EDFA", "#2B3343");
@@ -107,7 +108,6 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["ArtistWidth"] = Archive ? new GridLength(0) : new GridLength(4, GridUnitType.Star);
         resources["ArtistMargin"] = Archive ? new Thickness(0, 19, 0, 0) : new Thickness();
         resources["TitleMargin"] = Archive ? new Thickness(0, 0, 10, 19) : new Thickness(0, 0, 10, 0);
-        resources["ButtonRadius"] = new CornerRadius(7);
         resources["StudioVisibility"] = Archive ? Visibility.Collapsed : Visibility.Visible;
         resources["TrackColumns"] = Archive ? 2 : 1;
         resources["TrackMargin"] = Archive ? new Thickness() : new Thickness(0, 0, 0, 3);
