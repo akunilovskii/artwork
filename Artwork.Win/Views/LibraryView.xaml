@@ -205,14 +205,15 @@
         <Border DockPanel.Dock="Top" Margin="0,9,0,6" Padding="4" CornerRadius="{StaticResource ControlCornerRadius}"
                 Background="{DynamicResource LibraryBar}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
             <Grid x:Name="Toolbar" SizeChanged="ArrangeCommands">
-                <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <ContentControl x:Name="TrackSearch" Height="32" Content="{Binding DisplaySongs}" ContentTemplate="{StaticResource SongSearch}"
+                <ContentControl x:Name="TrackSearch" HorizontalAlignment="Left" Height="32" Content="{Binding DisplaySongs}" ContentTemplate="{StaticResource SongSearch}"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-                <StackPanel x:Name="Commands" SizeChanged="ArrangeCommands" Grid.Column="1" Orientation="Horizontal" Height="32" Margin="8,0,0,0" HorizontalAlignment="Right">
+                <StackPanel x:Name="Commands" SizeChanged="ArrangeCommands" Grid.Column="2" Orientation="Horizontal" Height="32" Margin="8,0,0,0" HorizontalAlignment="Right">
                     <Button Command="{Binding DiscoverCommand}" IsEnabled="{Binding CanFind}" Style="{StaticResource LibraryAction}" AutomationProperties.Name="Найти совпадения"
                             ToolTipService.ShowOnDisabled="True" ToolTip="{Binding FindHint}">
                         <StackPanel Orientation="Horizontal">
@@ -252,83 +253,83 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
+                <DockPanel x:Name="Filters" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,6,0,0">
+                    <Button DockPanel.Dock="Right" Content="&#xE8CB;" FontFamily="Segoe MDL2 Assets" Width="34" Height="32" Padding="0"
+                            ToolTip="Применить порядок медиатеки в YouTube" AutomationProperties.Name="Упорядочить плейлист"
+                            Command="{Binding SortCommand}" IsEnabled="{Binding CanSort}"/>
+                    <WrapPanel VerticalAlignment="Center" TextElement.FontSize="13">
+                        <Button CommandParameter="{x:Static vm:PlaylistView.Library}" Margin="0,0,3,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Scope}" Value="Library">
+                                            <Setter Property="Background" Value="{DynamicResource Highlight}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Все"/>
+                                <TextBlock Text="{Binding Library.Items.Length}" Margin="7,0,0,0" Opacity=".85" />
+                            </StackPanel>
+                        </Button>
+                        <Button CommandParameter="{x:Static vm:PlaylistView.Missing}" Margin="0,0,3,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Scope}" Value="Missing">
+                                            <Setter Property="Background" Value="{DynamicResource Highlight}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Нет в плейлисте"/>
+                                <TextBlock Text="{Binding MissingCount}" Margin="7,0,0,0" Opacity=".85" Visibility="{Binding Songs.IsLoaded, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            </StackPanel>
+                        </Button>
+                        <Button CommandParameter="{x:Static vm:PlaylistView.Review}" Margin="0,0,3,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Scope}" Value="Review">
+                                            <Setter Property="Background" Value="{DynamicResource Highlight}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Проверить"/>
+                                <TextBlock Text="{Binding ReviewCount}" Margin="7,0,0,0" Opacity=".85" Visibility="{Binding Songs.IsLoaded, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            </StackPanel>
+                        </Button>
+                        <Button CommandParameter="{x:Static vm:PlaylistView.Playlist}" Margin="0,0,3,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Scope}" Value="Playlist">
+                                            <Setter Property="Background" Value="{DynamicResource Highlight}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="YouTube Music"/>
+                                <TextBlock Text="{Binding Songs.Items.Length}" Margin="7,0,0,0" Opacity=".85" Visibility="{Binding Songs.IsLoaded, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </DockPanel>
             </Grid>
         </Border>
-        <DockPanel DockPanel.Dock="Top">
-            <Button DockPanel.Dock="Right" Content="&#xE8CB;" FontFamily="Segoe MDL2 Assets" Width="34" Padding="0"
-                    ToolTip="Применить порядок медиатеки в YouTube" AutomationProperties.Name="Упорядочить плейлист"
-                    Command="{Binding SortCommand}" IsEnabled="{Binding CanSort}"/>
-            <WrapPanel TextElement.FontSize="13">
-                <Button CommandParameter="{x:Static vm:PlaylistView.Library}" Margin="0,0,3,0">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Scope}" Value="Library">
-                                    <Setter Property="Background" Value="{DynamicResource Highlight}"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
-                                    <Setter Property="FontWeight" Value="SemiBold"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Все"/>
-                        <TextBlock Text="{Binding Library.Items.Length}" Margin="7,0,0,0" Opacity=".85" />
-                    </StackPanel>
-                </Button>
-                <Button CommandParameter="{x:Static vm:PlaylistView.Missing}" Margin="0,0,3,0">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Scope}" Value="Missing">
-                                    <Setter Property="Background" Value="{DynamicResource Highlight}"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
-                                    <Setter Property="FontWeight" Value="SemiBold"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Нет в плейлисте"/>
-                        <TextBlock Text="{Binding MissingCount}" Margin="7,0,0,0" Opacity=".85" Visibility="{Binding Songs.IsLoaded, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    </StackPanel>
-                </Button>
-                <Button CommandParameter="{x:Static vm:PlaylistView.Review}" Margin="0,0,3,0">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Scope}" Value="Review">
-                                    <Setter Property="Background" Value="{DynamicResource Highlight}"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
-                                    <Setter Property="FontWeight" Value="SemiBold"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Проверить"/>
-                        <TextBlock Text="{Binding ReviewCount}" Margin="7,0,0,0" Opacity=".85" Visibility="{Binding Songs.IsLoaded, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    </StackPanel>
-                </Button>
-                <Button CommandParameter="{x:Static vm:PlaylistView.Playlist}" Margin="0,0,3,0">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Scope}" Value="Playlist">
-                                    <Setter Property="Background" Value="{DynamicResource Highlight}"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
-                                    <Setter Property="FontWeight" Value="SemiBold"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="YouTube Music"/>
-                        <TextBlock Text="{Binding Songs.Items.Length}" Margin="7,0,0,0" Opacity=".85" Visibility="{Binding Songs.IsLoaded, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    </StackPanel>
-                </Button>
-            </WrapPanel>
-        </DockPanel>
         <Grid DockPanel.Dock="Top" Height="3" Margin="0,3,0,0">
             <ProgressBar Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsProgressIndeterminate}" Foreground="{DynamicResource Accent}"
                          Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>

@@ -22,10 +22,17 @@ public partial class LibraryView : UserControl
     {
         var available = Toolbar.ActualWidth - Commands.ActualWidth - 8;
         var inline = available >= 194;
-        Grid.SetColumnSpan(TrackSearch, inline ? 1 : 2);
+        var wide = available >= 770;
+        var searchSpace = inline ? available : Toolbar.ActualWidth;
+        TrackSearch.Width = wide ? Math.Min(300, available - 560) : Math.Clamp(searchSpace, 0, 300);
+        Grid.SetColumnSpan(TrackSearch, inline ? 1 : 3);
+        Grid.SetRow(Filters, wide ? 0 : 2);
+        Grid.SetColumn(Filters, wide ? 1 : 0);
+        Grid.SetColumnSpan(Filters, wide ? 1 : 3);
+        Filters.Margin = wide ? new Thickness(12, 0, 0, 0) : new Thickness(0, 6, 0, 0);
         Grid.SetRow(Commands, inline ? 0 : 1);
-        Grid.SetColumn(Commands, inline ? 1 : 0);
-        Grid.SetColumnSpan(Commands, inline ? 1 : 2);
+        Grid.SetColumn(Commands, inline ? 2 : 0);
+        Grid.SetColumnSpan(Commands, inline ? 1 : 3);
         Commands.Margin = inline ? new Thickness(8, 0, 0, 0) : new Thickness(0, 8, 0, 0);
     }
 }
