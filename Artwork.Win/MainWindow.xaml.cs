@@ -115,9 +115,11 @@ public partial class MainWindow : Window
 
     internal void SetAppearance(Appearance look, bool save = true)
     {
+        var layoutChanged = Look.Archive != look.Archive;
         Look = look;
         look.Apply();
         _ = ((MainWindowViewModel)DataContext).Motherland.SetLayoutAsync(look.Archive);
+        if (layoutChanged) Views.MotherlandView.FindChild<Views.MotherlandView>(this)?.RefreshPanelCover();
         SkinName.Text = look.Archive ? "Фонотека" : "Эфир";
         ArchiveItem.FontWeight = look.Archive ? FontWeights.Bold : FontWeights.Normal;
         StudioItem.FontWeight = look.Archive ? FontWeights.Normal : FontWeights.Bold;

@@ -17,19 +17,23 @@ public class ArtworkLookupService : IArtworkLookupService
         this.httpClient = httpClient;
     }
 
-    public async Task<string?> SearchForCoverArtAsync(string artist, string title)
+    public Task<string?> SearchForCoverArtAsync(string artist, string title) =>
+        SearchForCoverArtAsync(artist, title, null, CancellationToken.None);
+
+    public async Task<string?> SearchForCoverArtAsync(string artist, string title, double? seconds, CancellationToken token)
     {
         var term = Uri.EscapeDataString($"{artist} {title}");
         var url = $"https://itunes.apple.com/search?term={term}&entity=song&limit=5";
-        using var response = await httpClient.GetAsync(url);
+        if (seconds.HasValue) url += "&country=ru";
+        using var response = await httpClient.GetAsync(url, token);
         if (!response.IsSuccessStatusCode)
         {
             throw new HttpRequestException(
                 $"iTunes artwork lookup failed with HTTP {(int)response.StatusCode} ({response.ReasonPhrase}).");
         }
 
-        await using var responseStream = await response.Content.ReadAsStreamAsync();
-        using var doc = await JsonDocument.ParseAsync(responseStream);
+        await using var responseStream = await response.Content.ReadAsStreamAsync(token);
+        using var doc = await JsonDocument.ParseAsync(responseStream, cancellationToken: token);
         var root = doc.RootElement;
 
         if (!root.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
@@ -39,7 +43,7 @@ public class ArtworkLookupService : IArtworkLookupService
 
         foreach (var result in results.EnumerateArray())
         {
-            if (IsMatchingTrack(result, artist, title))
+            if (IsMatchingTrack(result, artist, title, seconds))
             {
                 var artworkUrl = GetArtworkUrl(result);
                 if (!string.IsNullOrEmpty(artworkUrl))
@@ -50,10 +54,17 @@ public class ArtworkLookupService : IArtworkLookupService
         return null;
     }
 
-    private static bool IsMatchingTrack(JsonElement result, string artist, string title)
+    private static bool IsMatchingTrack(JsonElement result, string artist, string title, double? seconds)
     {
         var resultArtist = result.TryGetProperty("artistName", out var an) ? (an.GetString() ?? string.Empty) : string.Empty;
         var resultTrack = result.TryGetProperty("trackName", out var tn) ? (tn.GetString() ?? string.Empty) : string.Empty;
+
+        if (seconds.HasValue)
+        {
+            return seconds > 0 && result.TryGetProperty("trackTimeMillis", out var duration) &&
+                   duration.TryGetDouble(out var milliseconds) && Math.Abs(milliseconds / 1000 - seconds.Value) <= 3 &&
+                   Normalize(resultArtist) == Normalize(artist) && Normalize(resultTrack) == Normalize(title);
+        }
 
         return Normalize(resultArtist).Contains(Normalize(artist)) &&
                Normalize(resultTrack).Contains(Normalize(title));

@@ -229,6 +229,13 @@ Check(fake.Deletes == 2 && fake.Inserts == 2, "Keep original on unexpected inser
 
 using var searchHandler = new SearchTestHandler();
 using var searchClient = new HttpClient(searchHandler);
+var covers = new Artwork.Services.ArtworkLookupService(searchClient);
+Check(await covers.SearchForCoverArtAsync("Artist", "Title", 180, CancellationToken.None) ==
+    "https://is1.mzstatic.com/600x600bb.jpg", "Choose exact panel artwork over a live version");
+Check(await covers.SearchForCoverArtAsync("Artist", "Title", 190, CancellationToken.None) == null,
+    "Reject artwork when duration differs");
+Check(await covers.SearchForCoverArtAsync("Art", "Title", 180, CancellationToken.None) == null,
+    "Reject partial artist match for panel artwork");
 var search = new YouTubeService(searchClient, new());
 var lengths = await search.GetDurationsAsync(Enumerable.Range(0, 50).Select(i => $"id{i}").Append("single").Append("single"), CancellationToken.None);
 Check(searchHandler.BatchSizes.SequenceEqual([50, 1]) && lengths["single"].TotalSeconds == 219,
@@ -256,6 +263,12 @@ sealed class SearchTestHandler : HttpMessageHandler
             BatchSizes.Add(request.RequestUri.Query.Split("&id=").Last().Split(',').Length);
         var body = request.RequestUri!.AbsolutePath switch
         {
+            "/search" => """
+                {"results":[
+                  {"artistName":"Artist","trackName":"Title Live","trackTimeMillis":180000,"artworkUrl100":"wrong"},
+                  {"artistName":"Artist","trackName":"Title","trackTimeMillis":180500,"artworkUrl100":"https://is1.mzstatic.com/100x100bb.jpg"}
+                ]}
+                """,
             "/token" => """{"access_token":"test"}""",
             "/youtube/v3/search" => """
                 {"items":[

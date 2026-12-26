@@ -14,6 +14,14 @@ public partial class MotherlandView
     private string? _coverKey;
     private int _coverWidth;
     private byte[]? _coverBytes;
+    private BitmapSource? _vkCover;
+    private CancellationTokenSource? _panelRequest;
+    private readonly Dictionary<string, BitmapSource> _panelCovers = [];
+    private static readonly HttpClient Catalog = new(new HttpClientHandler { AllowAutoRedirect = false, MaxConnectionsPerServer = 2 })
+    {
+        Timeout = TimeSpan.FromSeconds(7), MaxResponseContentBufferSize = 5_000_000
+    };
+    private static readonly Artwork.Services.ArtworkLookupService Lookup = new(Catalog);
 
     private async void OnSelectionChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -31,6 +39,8 @@ public partial class MotherlandView
     {
         _coverRequest?.Cancel();
         _coverRequest = null;
+        _panelRequest?.Cancel();
+        _vkCover = null;
         _coverKey = null;
         _coverWidth = 0;
         _coverBytes = null;
@@ -132,9 +142,15 @@ public partial class MotherlandView
             uri.Scheme != "https" || !uri.IsDefaultPort ||
             !CoverHosts
                 .Any(suffix => uri.IdnHost.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))) return null;
+        return await DownloadImageAsync(_artClient, uri, maxWidth, token);
+    }
+
+    private static async Task<(BitmapSource Image, int Width, byte[] Bytes)?> DownloadImageAsync(
+        HttpClient client, Uri uri, int maxWidth, CancellationToken token)
+    {
         try
         {
-            var bytes = await _artClient.GetByteArrayAsync(uri, token).ConfigureAwait(false);
+            var bytes = await client.GetByteArrayAsync(uri, token).ConfigureAwait(false);
             using var stream = new MemoryStream(bytes);
             var frame = BitmapFrame.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
             var width = frame.PixelWidth;
@@ -159,7 +175,7 @@ public partial class MotherlandView
     {
         // Capture only artwork associated with this track, even if playback advances mid-export.
         var thumbnail = row.Thumbnail;
-        var image = row.Key == _coverKey && _coverBytes != null ? CoverImage.Source as BitmapSource : null;
+        var image = row.Key == _coverKey ? _vkCover : null;
         var original = image == null ? null : _coverBytes;
         if (image == null && Browser?.CoreWebView2 != null)
         {
@@ -198,15 +214,83 @@ public partial class MotherlandView
             foreach (var item in covers.EnumerateArray().Take(6))
             {
                 if (item.ValueKind != JsonValueKind.String) continue;
-                var result = await FetchImageAsync(item.GetString(), 480, request.Token);
+                var result = await FetchImageAsync(item.GetString(), 600, request.Token);
                 if (request.IsCancellationRequested || key != _coverKey) return;
                 if (result is not { } cover || cover.Width < _coverWidth) continue;
-                CoverImage.Source = cover.Image;
+                _vkCover = cover.Image;
                 _coverWidth = cover.Width;
                 _coverBytes = cover.Bytes;
+                RefreshPanelCover();
                 return;
             }
         }
         finally { if (_coverRequest == request) _coverRequest = null; }
+    }
+
+    internal async void RefreshPanelCover()
+    {
+        _panelRequest?.Cancel();
+        if (_vkCover is not { } reference || Model.LocalSong != null || Model.Selected is not { } row ||
+            row.Key != _coverKey) return;
+        if (System.Windows.Window.GetWindow(this) is not MainWindow { Look.Archive: false } ||
+            _coverWidth >= 480 || row.Track.Seconds <= 0)
+        {
+            CoverImage.Source = reference;
+            return;
+        }
+        if (_panelCovers.TryGetValue(row.Key, out var cached))
+        {
+            CoverImage.Source = cached;
+            return;
+        }
+
+        CoverImage.Source = reference;
+        using var request = new CancellationTokenSource();
+        _panelRequest = request;
+        try
+        {
+            await Task.Delay(450, request.Token);
+            var image = await FindPanelCoverAsync(row.Artist, row.Title, row.Track.Seconds, reference, request.Token);
+            if (image == null || request.IsCancellationRequested || _vkCover != reference || row.Key != _coverKey) return;
+            if (_panelCovers.Count >= 8) _panelCovers.Remove(_panelCovers.Keys.First());
+            _panelCovers[row.Key] = image;
+            CoverImage.Source = image;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or
+            JsonException or InvalidOperationException or NotSupportedException or ArgumentException or
+            FormatException or System.Runtime.InteropServices.COMException)
+        {
+            // Catalog failures leave the VK cover in place.
+        }
+        finally { if (_panelRequest == request) _panelRequest = null; }
+    }
+
+    private static async Task<BitmapSource?> FindPanelCoverAsync(string artist, string title, double seconds,
+        BitmapSource reference, CancellationToken token)
+    {
+        var url = await Lookup.SearchForCoverArtAsync(artist, title, seconds, token).ConfigureAwait(false);
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort ||
+            !uri.IdnHost.EndsWith(".mzstatic.com", StringComparison.OrdinalIgnoreCase)) return null;
+        var result = await DownloadImageAsync(Catalog, uri, 600, token).ConfigureAwait(false);
+        if (result is not { } cover || cover.Width < 480 || cover.Image.PixelHeight < 480) return null;
+
+        // Compare spatial color samples to avoid switching to a compilation or alternate sleeve.
+        var original = SampleCover(reference);
+        var candidate = SampleCover(cover.Image);
+        var difference = 0;
+        for (int i = 0; i < original.Length; i++)
+            difference += Math.Abs(original[i] - candidate[i]);
+        return difference <= 22 * original.Length ? cover.Image : null;
+    }
+
+    private static byte[] SampleCover(BitmapSource source)
+    {
+        const int size = 12;
+        var scaled = new TransformedBitmap(source,
+            new System.Windows.Media.ScaleTransform((double)size / source.PixelWidth, (double)size / source.PixelHeight));
+        var rgb = new FormatConvertedBitmap(scaled, System.Windows.Media.PixelFormats.Bgr24, null, 0);
+        var pixels = new byte[size * size * 3];
+        rgb.CopyPixels(new System.Windows.Int32Rect(0, 0, size, size), pixels, size * 3, 0);
+        return pixels;
     }
 }
