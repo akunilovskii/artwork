@@ -24,8 +24,12 @@ public partial class App : Application
         return store;
     });
 
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
     protected override async void OnStartup(StartupEventArgs e)
     {
+        SetCurrentProcessExplicitAppUserModelID("Artwork.Motherland.Desktop");
         base.OnStartup(e);
 
         SettingsStore settingsStore;

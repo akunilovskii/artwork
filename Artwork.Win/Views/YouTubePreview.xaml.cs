@@ -17,6 +17,8 @@ public partial class MotherlandView
         _preview?.Close();
         var preview = new YouTubePreview(song, (int)Model.Volume);
         _preview = preview;
+        preview.TransportChanged += UpdateTaskbar;
+        UpdateTaskbar();
         void LibraryVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args)
         {
             if (!library.IsVisible) preview.Close();
@@ -26,6 +28,8 @@ public partial class MotherlandView
         {
             if (_preview != preview) return;
             _preview = null;
+            preview.TransportChanged -= UpdateTaskbar;
+            UpdateTaskbar();
             library.IsVisibleChanged -= LibraryVisibilityChanged;
             PreviewDock.Content = null;
             if (_localPlayer == null && Browser?.CoreWebView2 is { } core)
@@ -73,6 +77,16 @@ public partial class YouTubePreview : UserControl
     }
 
     internal event Action? Closed;
+    internal event Action? TransportChanged;
+    internal bool Ready => _ready && !_closed;
+    internal bool Playing { get; private set; }
+
+    internal void Transport(bool restart)
+    {
+        if (!Ready) return;
+        try { Player.CoreWebView2?.PostWebMessageAsString(restart ? "restart" : "toggle"); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { ShowFallback(); }
+    }
 
     internal void SetVolume(int volume)
     {
@@ -129,6 +143,12 @@ public partial class YouTubePreview : UserControl
                 {
                     _ready = true;
                     SetVolume(_volume);
+                    TransportChanged?.Invoke();
+                }
+                else if (args.WebMessageAsJson is "true" or "false")
+                {
+                    Playing = args.WebMessageAsJson == "true";
+                    TransportChanged?.Invoke();
                 }
             };
             core.NewWindowRequested += (_, args) => { args.Handled = true; Dispatcher.InvokeAsync(() => { if (!_closed) OpenVideo(); }); };
@@ -143,6 +163,11 @@ public partial class YouTubePreview : UserControl
                 <script>
                 let player, error, started = false;
                 window.chrome.webview.addEventListener('message', ({data}) => {
+                  if (data === 'toggle') {
+                    if (player.getPlayerState() === 1) player.pauseVideo(); else player.playVideo();
+                    return;
+                  }
+                  if (data === 'restart') { player.seekTo(0, true); player.playVideo(); return; }
                   if (!Number.isInteger(data)) return;
                   player.setVolume(data);
                   if (data > 0 && player.isMuted()) player.unMute();
@@ -157,6 +182,7 @@ public partial class YouTubePreview : UserControl
                     playerVars: {autoplay:0, playsinline:1, origin:location.origin},
                     events: {
                       onReady:()=>window.chrome.webview.postMessage("ready"),
+                      onStateChange:e=>window.chrome.webview.postMessage(e.data === 1),
                       onError:e=>{error=e.data;window.chrome.webview.postMessage("error");}
                     }
                   });
@@ -178,6 +204,7 @@ public partial class YouTubePreview : UserControl
     private void ShowFallback()
     {
         _ready = false;
+        TransportChanged?.Invoke();
         Player.Visibility = Visibility.Hidden;
         Fallback.Visibility = Visibility.Visible;
     }

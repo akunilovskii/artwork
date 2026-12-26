@@ -82,6 +82,8 @@ public partial class MotherlandView
                     offsets.Add(scroll.VerticalOffset);
                 }
                 return new { initial, changed, restored, summary, editing, paired, isolated, controls, canceled, scroll.ScrollableHeight, offsets };
+            case "taskbar-check" when Environment.GetCommandLineArgs().Contains("--preview") && _flyout != null:
+                return new { shown = await _flyout.PreviewAsync(), buttons = _taskbarControls?.ThumbButtonInfos.Select(item => item.Description) };
             case "service" when value is "Folder" or "YouTube" or "VK" or "VPN":
                 if (shell.FindName(value) is not Button button) return new { error = "Icon unavailable" };
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

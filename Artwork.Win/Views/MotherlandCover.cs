@@ -22,6 +22,7 @@ public partial class MotherlandView
             if (Model.LocalSong != null) StopLibrary();
             WatchMusic(Model);
         }
+        if (e.PropertyName == nameof(MotherlandViewModel.NowPlaying)) UpdateTaskbar();
         if (e.PropertyName == nameof(MotherlandViewModel.Selected)) await RequestCoverAsync();
         if (e.PropertyName == nameof(MotherlandViewModel.VisibleRows)) await LoadThumbnailsAsync();
     }

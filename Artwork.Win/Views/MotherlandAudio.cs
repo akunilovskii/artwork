@@ -44,7 +44,7 @@ public partial class MotherlandView
         catch (Exception) { /* VK may discard a buffered response when skipping. */ }
     }
 
-    private async void SaveAudio(object sender, RoutedEventArgs e)
+    private async void SaveAudio()
     {
         if (!SaveButton.IsEnabled || Window.GetWindow(this)?.DataContext is not MainWindowViewModel shell) return;
         SaveButton.IsEnabled = false;

@@ -6,7 +6,7 @@
         xmlns:views="clr-namespace:Artwork.Win.Views"
         xmlns:viewModels="clr-namespace:Artwork.Win.ViewModels"
         mc:Ignorable="d"
-        Title="Artwork" FontSize="14" Foreground="{DynamicResource Ink}" Background="{DynamicResource AppCanvasBrush}"
+        Title="Artwork" Icon="Waveform.ico" FontSize="14" Foreground="{DynamicResource Ink}" Background="{DynamicResource AppCanvasBrush}"
         Width="1280"
         Height="800"
         MinWidth="960"

@@ -1,4 +1,6 @@
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using Artwork.Core.Configuration;
 using Artwork.Win.Services;
 using System.Windows;
@@ -28,6 +30,39 @@ public partial class MainWindow : Window
         _ = LoadDiscAsync();
         SetAppearance(Appearance.Parse(store.Current.Appearance), false);
         RestoreSize();
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetIconicThumbnail(IntPtr window, IntPtr bitmap, uint flags);
+
+    [DllImport("gdi32.dll")]
+    private static extern bool DeleteObject(IntPtr handle);
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var source = (HwndSource)PresentationSource.FromVisual(this);
+        source.AddHook(ThumbnailMessage);
+        int enabled = 1;
+        DwmSetWindowAttribute(source.Handle, 7, ref enabled, sizeof(int)); // DWMWA_FORCE_ICONIC_REPRESENTATION
+        DwmSetWindowAttribute(source.Handle, 10, ref enabled, sizeof(int)); // DWMWA_HAS_ICONIC_BITMAP
+    }
+
+    private static IntPtr ThumbnailMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int RequestThumbnail = 0x0323;
+        if (message != RequestThumbnail) return IntPtr.Zero;
+        int width = (int)((lParam.ToInt64() >> 16) & 0xffff);
+        if (width == 0) return IntPtr.Zero;
+        using var strip = new System.Drawing.Bitmap(Math.Min(width, 220), 2);
+        var bitmap = strip.GetHbitmap(System.Drawing.Color.FromArgb(30, 32, 40));
+        if (bitmap == IntPtr.Zero) return IntPtr.Zero;
+        try { handled = DwmSetIconicThumbnail(hwnd, bitmap, 0) == 0; }
+        finally { DeleteObject(bitmap); }
+        return IntPtr.Zero;
     }
 
     private void OpenService(object sender, RoutedEventArgs e)

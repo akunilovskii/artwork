@@ -144,6 +144,7 @@ public partial class MotherlandView
     {
         _localPlaying = playing;
         PlayButton.Tag = playing ? "playing" : null;
+        UpdateTaskbar();
         CompositionTarget.Rendering -= RenderLocalTime;
         if (playing)
         {

@@ -58,6 +58,7 @@ public partial class MotherlandView : UserControl
         _active = true;
         var model = Model;
         Application.Current.Exit += OnExit;
+        AttachTaskbar();
         model.Open();
         _ = RestoreThumbnailsAsync();
         WatchMusic(model);
@@ -236,7 +237,7 @@ public partial class MotherlandView : UserControl
             Model.Status = "Включи этот трек перед сохранением.";
             return;
         }
-        SaveAudio(sender, e);
+        SaveAudio();
     }
 
     private async void ShowLogin()
@@ -403,6 +404,7 @@ public partial class MotherlandView : UserControl
             if (core is CoreWebView2 current && IsLoaded && model.LocalSong == null)
             {
                 PlayButton.Tag = current.IsDocumentPlayingAudio ? "playing" : null;
+                UpdateTaskbar();
                 if (!current.IsDocumentPlayingAudio) ScheduleIdle(current);
             }
         };
@@ -434,6 +436,7 @@ public partial class MotherlandView : UserControl
                 {
                     if (_requested == null || _requested.Id != ended.GetString() || sequence != _playRevision) return;
                     PlayButton.Tag = null;
+                    UpdateTaskbar();
                     UpdatePosition(0, Timeline.Maximum);
                     await model.AdvanceAfterEndAsync(_requested.Key,
                         () => IsLoaded && source == Browser?.CoreWebView2 && sequence == _playRevision && model.LocalSong == null);
@@ -559,6 +562,7 @@ public partial class MotherlandView : UserControl
         await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
         if (IsLoaded || !_active) return;
         _active = false;
+        DetachTaskbar();
         ReleaseLocal();
         _watcher?.Dispose();
         _watcher = null;
@@ -843,6 +847,7 @@ public partial class MotherlandView : UserControl
             }
             model.Selected = current;
             _requested = current.Track;
+            UpdateTaskbar();
             model.PlaybackKey = _requested?.Key;
             _seekWhenReady = _pendingResume?.VkKey == id ? _pendingResume : null;
             _pendingResume = null;

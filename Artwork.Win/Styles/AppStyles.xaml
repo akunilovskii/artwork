@@ -14,6 +14,11 @@
     </ControlTemplate>
     <Thickness x:Key="PageContentMargin">20</Thickness>
     <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+    <Geometry x:Key="RestartGlyph">M4,9 A9,9 0 1 1 4,16 M4,3 L4,9 10,9</Geometry>
+    <Geometry x:Key="ApproveGlyph">M12,21 C9,18 2,14 2,8 C2,2 9,1 12,6 C15,1 22,2 22,8 C22,14 15,18 12,21 Z</Geometry>
+    <Geometry x:Key="RejectGlyph">M10.8,4.6 C7,1 2,3 2,8 C2,13 6,16 10.7,20 L8.9,13 L12,11 L8.7,8 Z M13.6,4.6 C17,1 22,3 22,8 C22,13 18,16 13.4,20 L12,14 L15.6,11.4 L12,8 Z</Geometry>
+    <Geometry x:Key="PlayGlyph">M2,2 Q2,-1 5,1 L20,10 Q22,11 20,13 L5,22 Q2,24 2,21 Z</Geometry>
+    <Geometry x:Key="PauseGlyph">M0,1 Q0,0 1,0 H5 Q6,0 6,1 V21 Q6,22 5,22 H1 Q0,22 0,21 Z M12,1 Q12,0 13,0 H17 Q18,0 18,1 V21 Q18,22 17,22 H13 Q12,22 12,21 Z</Geometry>
     <Style x:Key="TrackDuration" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
         <Setter Property="FontSize" Value="12"/>

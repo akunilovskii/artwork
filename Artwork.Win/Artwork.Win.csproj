@@ -13,6 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Resource Include="Waveform.ico" />
     <EmbeddedResource Include="Services\Motherland.js" />
     <EmbeddedResource Include="Services\PlayerPage.js" />
     <ProjectReference Include="..\Artwork.Core\Artwork.Core.csproj" />
