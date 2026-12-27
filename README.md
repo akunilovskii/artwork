@@ -12,8 +12,8 @@ Each row has three separate hover areas. Click the source you want to hear.
 
 | Area | Action |
 | --- | --- |
-| Local file, blue play icon | Click or press Enter on the focused row to play from the local queue. |
-| YouTube recording, red play icon | Click or press Ctrl+Enter to pause the current source and preview the video in the player panel. |
+| Local recording with its file artwork | Click or press Enter on the focused row to play from the local queue. |
+| YouTube recording with its video thumbnail | Click or press Ctrl+Enter to pause the current source and preview the video in the player panel. |
 | Status and actions | Confirm a match, search for another version, open the video in your browser or manage removal. |
 
 The **Продолжительность** column in **Эфир** and the time beside the hearts in **Фонотека** show VK track length. In **Медиатека**, compare the right-aligned durations of the file and video. Different lengths can indicate an edit, a live recording or extra video footage. A blank duration means the source supplied no usable length. Artwork requests YouTube durations in groups of up to 50 IDs and caches them in memory for the session.
@@ -37,7 +37,9 @@ Use **Настройки** and **Войти в YouTube** to grant access with a 
 
 ### Confirm or replace a version
 
-- **Same recording.** Click **Подтвердить** or its check mark. The checkbox at the start of a row selects that candidate for playlist addition. The header checkbox selects or clears all eligible matches in the current filter and search results, including those requiring review. A dash indicates partial selection. Hidden selections remain included in the Add count. **Выбрать точные** targets only exact matches when both kinds are visible. The row leaves **Проверить** and shows its normal status. Artwork remembers the file path, artist, title, duration and video ID. Confirmation alone leaves the playlist unchanged.
+Each 58-DIP row starts with a checkbox. It is disabled until there is a match ready to add. Confirm uncertain versions first. Tracks already in the playlist cannot be selected for addition. The header checkbox selects or clears only eligible matches in the current filter and search results. A dash indicates partial selection. Hidden selections remain included in the Add count. Click either recording to listen. YouTube thumbnails are loaded from the video ID and may differ from local covers. The source cards separate the configured folder from the playlist. Search, filters and commands share one toolbar that wraps on smaller windows.
+
+- **Same recording.** Click **Подтвердить** or its check mark. The row leaves **Проверить** and shows its normal status. Artwork remembers the file path, artist, title, duration and video ID. Confirmation alone leaves the playlist unchanged.
 - **Different recording.** Click the magnifier in the actions cell. Edit the query in **Другие версии** and press Enter or click **Искать**. Artwork examines up to 15 results, excludes the current video and existing playlist entries, then prioritizes title matches and similar durations. Click a result to listen.
 - **Missing track.** Click **Выбрать** to save a suggestion, then select it for **Добавить**.
 - **Existing playlist entry.** Click **Выбрать** and confirm the replacement. Artwork inserts the new video at the original position, checks the result and verifies the old entry before removing it. Duplicate assignments block replacement. If the operation stops partway through, refresh the playlist and check for both versions before retrying. The local file stays intact.

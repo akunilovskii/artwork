@@ -49,6 +49,7 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         Brush("Highlight", "#DFE8FF", "#253761");
         Brush("Warning", "#935500", "#FFC367");
         Brush("ErrorInk", "#B53030", "#FF8885");
+        Brush("MatchFound", "#0B706F", "#72DDD5");
         Brush("Connected", "#166B49", "#7BD7AC");
         resources["DetailsRow"] = Archive ? 0 : 1;
         resources["DetailsMargin"] = Archive ? new Thickness(76, 0, 18, 0) : new Thickness(8, 18, 8, 0);

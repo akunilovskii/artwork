@@ -22,10 +22,14 @@ public sealed record SongItem(int Number, string Title, string Artist, string De
 
     public bool CanPreview => VideoId is { Length: 11 } && VideoId.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
+    public bool ReadyToAdd => !Review && InPlaylist == false && CanPreview && Candidate?.CanSelect == true;
+    public string? RemoteCover => CanPreview ? Thumbnail(VideoId!) : null;
+    private static string Thumbnail(string id) => $"https://i.ytimg.com/vi/{id}/mqdefault.jpg";
+
     public static SongItem FromVideo(int number, string id, string title, string channel)
     {
         var artist = channel.EndsWith(" - Topic", StringComparison.Ordinal) ? channel[..^8] : channel;
-        var image = Regex.IsMatch(id, @"^[a-zA-Z0-9_-]{11}$") ? $"https://i.ytimg.com/vi/{id}/default.jpg" : null;
+        var image = Regex.IsMatch(id, @"^[a-zA-Z0-9_-]{11}$") ? Thumbnail(id) : null;
         return new SongItem(number, title, artist, "", image, VideoId: id);
     }
 }

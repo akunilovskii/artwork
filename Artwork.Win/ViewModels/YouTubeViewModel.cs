@@ -45,8 +45,7 @@ public partial class YouTubeViewModel : ObservableObject
     public int SelectedCount => Selected.Count();
     private SongItem[] _selectable = [];
     private bool _changingSelection;
-    public bool HasSelectable => _selectable.Length > 0;
-    public bool ShowExact => _selectable.Any(row => row.Review) && _selectable.Any(row => !row.Review);
+    public bool CanSelectVisible => CanEdit && _selectable.Length > 0;
     public bool? VisibleSelection
     {
         get
@@ -57,11 +56,11 @@ public partial class YouTubeViewModel : ObservableObject
         }
         set
         {
-            if (value.HasValue) SetSelection(value.Value || VisibleSelection == null, false);
+            if (value.HasValue) SetSelection(value.Value || VisibleSelection == null);
         }
     }
     public int FoundCount => _rows.Count(song => song.Candidate?.CanSelect == true);
-    private IEnumerable<YouTubeCandidateItem> Selected => _rows.Select(row => row.Candidate)
+    private IEnumerable<YouTubeCandidateItem> Selected => _rows.Where(row => row.ReadyToAdd).Select(row => row.Candidate)
         .OfType<YouTubeCandidateItem>().Where(c => c.CanSelect && c.IsSelected);
     public bool CanChoosePlaylist => !IsBusy;
     public bool CanEdit => !IsBusy && FolderAvailable && Songs.IsLoaded && SelectedPlaylist != null;
@@ -85,7 +84,6 @@ public partial class YouTubeViewModel : ObservableObject
 
     public bool CanAdd => CanEdit && SelectedCount > 0;
     public bool CanSort => CanEdit && _rows.Count(row => row.InPlaylist == true) > 1;
-    public bool AllExact => _selectable.All(row => row.Review || row.Candidate!.IsSelected);
 
     public YouTubeViewModel(IYouTubeWorkflowService workflow, ISettingsStore settingsStore,
         IDialogService dialogs, ScanViewModel library)
@@ -104,11 +102,9 @@ public partial class YouTubeViewModel : ObservableObject
         DisplaySongs.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(SongCollection.Visible)) return;
-            _selectable = DisplaySongs.Visible.Where(row => row.Candidate?.CanSelect == true).ToArray();
-            OnPropertyChanged(nameof(HasSelectable));
-            OnPropertyChanged(nameof(ShowExact));
+            _selectable = DisplaySongs.Visible.Where(row => row.ReadyToAdd).ToArray();
+            OnPropertyChanged(nameof(CanSelectVisible));
             OnPropertyChanged(nameof(VisibleSelection));
-            OnPropertyChanged(nameof(AllExact));
         };
         settingsStore.SettingsChanged += (_, _) =>
         {
@@ -352,9 +348,9 @@ public partial class YouTubeViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(VisibleSelection));
-        OnPropertyChanged(nameof(AllExact));
         OnPropertyChanged(nameof(CanChoosePlaylist));
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanSelectVisible));
         OnPropertyChanged(nameof(CanFind));
         OnPropertyChanged(nameof(FindHint));
         OnPropertyChanged(nameof(CanAdd));
@@ -389,17 +385,14 @@ public partial class YouTubeViewModel : ObservableObject
         };
     }
 
-    [RelayCommand]
-    private void SelectExact() => SetSelection(!AllExact, true);
-
-    private void SetSelection(bool selected, bool exactOnly)
+    private void SetSelection(bool selected)
     {
         if (!CanEdit) return;
         _changingSelection = true;
         try
         {
             foreach (var row in _selectable)
-                if (!exactOnly || !row.Review) row.Candidate!.IsSelected = selected;
+                row.Candidate!.IsSelected = selected;
         }
         finally
         {
@@ -449,7 +442,7 @@ public partial class YouTubeViewModel : ObservableObject
     }
 
     private string[] LibraryOrder() => _rows
-        .Where(row => row.InPlaylist == true || row.Candidate?.IsSelected == true)
+        .Where(row => row.InPlaylist == true || (row.ReadyToAdd && row.Candidate!.IsSelected))
         .Select(row => row.VideoId).OfType<string>().Where(id => id.Length > 0).Distinct().ToArray();
 
     [RelayCommand]

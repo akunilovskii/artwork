@@ -14,24 +14,14 @@ public partial class LibraryView : UserControl
             shell.Motherland.PreviewYouTube?.Invoke(song);
     }
 
-    private void ArrangeHeader(object sender, SizeChangedEventArgs e)
-    {
-        if (!e.WidthChanged) return;
-        var stacked = e.NewSize.Width < 900;
-        foreach (var title in new[] { LibraryTitle, YouTubeTitle })
-        {
-            DockPanel.SetDock(title, stacked ? Dock.Top : Dock.Left);
-            title.Margin = stacked ? new Thickness(0, 0, 0, 5) : new Thickness(0, 0, 14, 0);
-        }
-    }
-
     private void ArrangeCommands(object sender, SizeChangedEventArgs e)
     {
         var available = Toolbar.ActualWidth - Commands.ActualWidth - 8;
         var inline = available >= 194;
-        var wide = available >= 770;
+        const double filterWidth = 448;
+        var wide = available >= filterWidth + 122;
         var searchSpace = inline ? available : Toolbar.ActualWidth;
-        TrackSearch.Width = wide ? Math.Min(300, available - 560) : Math.Clamp(searchSpace, 0, 300);
+        TrackSearch.Width = wide ? Math.Min(240, available - filterWidth) : Math.Clamp(searchSpace, 0, 240);
         Grid.SetColumnSpan(TrackSearch, inline ? 1 : 3);
         Grid.SetRow(Filters, wide ? 0 : 2);
         Grid.SetColumn(Filters, wide ? 1 : 0);

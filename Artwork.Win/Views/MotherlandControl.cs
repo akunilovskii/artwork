@@ -328,7 +328,7 @@ public partial class MotherlandView
         {
             Songs = songs, MusicFolder = @"D:\Music\Various Artists\Russian Indie 2026", FolderStatus = "Доступна", FolderAvailable = true,
             DisplaySongs = display, Library = songs, MissingCount = 9, ReviewCount = 5, FoundCount = 9,
-            SelectedCount = 4, ShowExact = true, HasSelectable = true, VisibleSelection = (bool?)null, CanChoosePlaylist = true, CanSort = true, CanFind = true, CanAdd = true, CanEdit = true,
+            SelectedCount = 4, CanSelectVisible = true, VisibleSelection = (bool?)null, CanChoosePlaylist = true, CanSort = true, CanFind = true, CanAdd = true, CanEdit = true,
             Scope = empty ? PlaylistView.Playlist : PlaylistView.Library, PlaylistNotice = (string?)null,
             Playlists = new[] { playlist }, IsBusy = false
         };

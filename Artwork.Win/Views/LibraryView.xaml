@@ -11,7 +11,7 @@
     <UserControl.Resources>
         <Style x:Key="LibraryAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="BorderBrush" Value="{DynamicResource LibraryControlEdge}"/>
-            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Padding" Value="8,0"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -128,8 +128,16 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="SourceCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Height" Value="44"/>
+        </Style>
         <Style x:Key="ScopeTab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Padding" Value="5,4"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
@@ -140,69 +148,72 @@
         </Style>
     </UserControl.Resources>
     <DockPanel Margin="16,14,16,10">
-        <Grid DockPanel.Dock="Top" SizeChanged="ArrangeHeader">
+        <Grid DockPanel.Dock="Top">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition/>
                 <ColumnDefinition Width="24"/>
                 <ColumnDefinition/>
             </Grid.ColumnDefinitions>
-            <DockPanel>
-                <StackPanel x:Name="LibraryTitle" Orientation="Horizontal" Height="36">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8F1;" FontSize="22" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Accent}" Margin="0,0,9,0"/>
-                    <TextBlock Text="Медиатека" Style="{StaticResource PageTitleStyle}" Margin="0" VerticalAlignment="Center"/>
-                </StackPanel>
-                <Grid>
-                    <DockPanel VerticalAlignment="Center" HorizontalAlignment="Left" ToolTip="{Binding MusicFolder}" TextElement.FontSize="12">
-                        <DockPanel.Style>
-                            <Style TargetType="DockPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                    <DataTrigger Binding="{Binding DataContext.HeaderVisible, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DockPanel.Style>
-                        <Path Stroke="{DynamicResource SecondaryTextBrush}" StrokeThickness="1.25" StrokeLineJoin="Round" VerticalAlignment="Center"
-                              Data="M1,2 H6 L8,4 H16 V14 H1 Z M1,6 H16" Margin="0,0,7,0"/>
-                        <TextBlock DockPanel.Dock="Right" Margin="7,0,0,0" VerticalAlignment="Center" ToolTip="{Binding FolderStatus}"
-                                   AutomationProperties.Name="{Binding FolderStatus}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="{Binding FolderStatus}"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource ErrorInk}"/>
+            <TextBlock Grid.Column="1" Text="⇄" FontSize="17" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            <Border Style="{StaticResource SourceCard}">
+                <DockPanel>
+                    <StackPanel Margin="0,0,10,0" Orientation="Horizontal" Height="34">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8F1;" FontSize="17" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Accent}" Margin="0,0,9,0"/>
+                        <TextBlock Text="Медиатека" FontSize="14" FontWeight="SemiBold" Margin="0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <Grid>
+                        <DockPanel VerticalAlignment="Center" HorizontalAlignment="Left" ToolTip="{Binding MusicFolder}" TextElement.FontSize="12">
+                            <DockPanel.Style>
+                                <Style TargetType="DockPanel">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding FolderAvailable}" Value="True">
-                                            <Setter Property="Text" Value="&#xE73E;"/>
-                                            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
-                                            <Setter Property="FontSize" Value="14"/>
-                                            <Setter Property="Foreground" Value="{DynamicResource Connected}"/>
+                                        <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding DataContext.HeaderVisible, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock Text="{Binding MusicFolder}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
-                    </DockPanel>
-                    <ContentControl Style="{StaticResource HeaderNotice}" Margin="0"/>
-                </Grid>
-            </DockPanel>
-            <DockPanel Grid.Column="2">
-                <StackPanel x:Name="YouTubeTitle" Orientation="Horizontal" Height="36">
-                    <Control Template="{StaticResource YouTubeMusicMark}" Width="25" Height="25" Focusable="False" Margin="0,0,9,0"/>
-                    <TextBlock Text="YouTube Music" Style="{StaticResource PageTitleStyle}" Margin="0" VerticalAlignment="Center"/>
-                </StackPanel>
-                <DockPanel Height="36">
-                    <Button DockPanel.Dock="Right" Command="{Binding RefreshPlaylistsCommand}" IsEnabled="{Binding CanChoosePlaylist}" Margin="7,0,0,0" Padding="0" Width="36"
-                            FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" ToolTip="Обновить медиатеку и плейлисты YouTube Music" AutomationProperties.Name="Обновить медиатеку и плейлисты"/>
-                    <ComboBox Style="{StaticResource PlaylistPicker}" x:Name="Picker" ItemsSource="{Binding Playlists}"
-                              SelectedItem="{Binding SelectedPlaylist}" TextSearch.TextPath="Name" ToolTip="{Binding SelectedPlaylist.Name}"
-                              IsEnabled="{Binding CanChoosePlaylist}" AutomationProperties.Name="Плейлист YouTube Music"/>
+                            </DockPanel.Style>
+                            <TextBlock DockPanel.Dock="Right" Margin="7,0,0,0" VerticalAlignment="Center" ToolTip="{Binding FolderStatus}"
+                                       AutomationProperties.Name="{Binding FolderStatus}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{Binding FolderStatus}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource ErrorInk}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FolderAvailable}" Value="True">
+                                                <Setter Property="Text" Value="&#xE73E;"/>
+                                                <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+                                                <Setter Property="FontSize" Value="14"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource Connected}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding MusicFolder}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <ContentControl Style="{StaticResource HeaderNotice}" Margin="0"/>
+                    </Grid>
                 </DockPanel>
-            </DockPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource SourceCard}">
+                <DockPanel>
+                    <StackPanel Margin="0,0,8,0" Orientation="Horizontal" Height="34">
+                        <Control Template="{StaticResource YouTubeMusicMark}" Width="20" Height="20" Focusable="False" Margin="0,0,9,0"/>
+                        <TextBlock Text="YouTube Music" FontSize="14" FontWeight="SemiBold" Margin="0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <DockPanel Height="34">
+                        <Button DockPanel.Dock="Right" Command="{Binding RefreshPlaylistsCommand}" IsEnabled="{Binding CanChoosePlaylist}" Margin="7,0,0,0" Padding="0" Width="30"
+                                FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" ToolTip="Обновить медиатеку и плейлисты YouTube Music" AutomationProperties.Name="Обновить медиатеку и плейлисты"/>
+                        <ComboBox Style="{StaticResource PlaylistPicker}" x:Name="Picker" ItemsSource="{Binding Playlists}"
+                                  SelectedItem="{Binding SelectedPlaylist}" TextSearch.TextPath="Name" ToolTip="{Binding SelectedPlaylist.Name}"
+                                  IsEnabled="{Binding CanChoosePlaylist}" AutomationProperties.Name="Плейлист YouTube Music"/>
+                    </DockPanel>
+                </DockPanel>
+            </Border>
         </Grid>
-        <Border DockPanel.Dock="Top" Margin="0,9,0,6" Padding="4" CornerRadius="{StaticResource ControlCornerRadius}"
+        <Border DockPanel.Dock="Top" Margin="0,6,0,2" Padding="4" CornerRadius="{StaticResource ControlCornerRadius}"
                 Background="{DynamicResource LibraryBar}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
             <Grid x:Name="Toolbar" SizeChanged="ArrangeCommands">
                 <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -211,14 +222,14 @@
                     <ColumnDefinition/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <ContentControl x:Name="TrackSearch" HorizontalAlignment="Left" Height="32" Content="{Binding DisplaySongs}" ContentTemplate="{StaticResource SongSearch}"
+                <ContentControl x:Name="TrackSearch" HorizontalAlignment="Left" Height="32" ToolTip="Поиск по трекам и исполнителям" Content="{Binding DisplaySongs}" ContentTemplate="{StaticResource SongSearch}"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-                <StackPanel x:Name="Commands" SizeChanged="ArrangeCommands" Grid.Column="2" Orientation="Horizontal" Height="32" Margin="8,0,0,0" HorizontalAlignment="Right">
-                    <Button Command="{Binding DiscoverCommand}" IsEnabled="{Binding CanFind}" Style="{StaticResource LibraryAction}" AutomationProperties.Name="Найти совпадения"
+                <StackPanel x:Name="Commands" TextElement.FontSize="12" SizeChanged="ArrangeCommands" Grid.Column="2" Orientation="Horizontal" Height="32" Margin="8,0,0,0" HorizontalAlignment="Right">
+                    <Button Command="{Binding DiscoverCommand}" IsEnabled="{Binding CanFind}" Style="{StaticResource LibraryAction}" Padding="6,0" AutomationProperties.Name="Найти совпадения"
                             ToolTipService.ShowOnDisabled="True" ToolTip="{Binding FindHint}">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M0,3 H6 M0,8 H4 M0,13 H8 M15,6 A4,4 0 1 1 7,6 A4,4 0 1 1 15,6 M14,9 L18,13"
-                                  StrokeThickness="1.6" VerticalAlignment="Center" Margin="0,0,8,0">
+                                  StrokeThickness="1.6" VerticalAlignment="Center" Margin="0,0,5,0">
                                 <Path.Style>
                                     <Style TargetType="Path">
                                         <Setter Property="Stroke" Value="{DynamicResource Accent}"/>
@@ -231,24 +242,12 @@
                             <TextBlock Text="Найти совпадения" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Command="{Binding SelectExactCommand}" IsEnabled="{Binding CanEdit}" Margin="8,0,0,0" HorizontalAlignment="Left" Padding="12,0">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource LibraryAction}">
-                                <Setter Property="Content" Value="Выбрать точные"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding AllExact}" Value="True"><Setter Property="Content" Value="Снять точные"/></DataTrigger>
-                                    <DataTrigger Binding="{Binding ShowExact}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                    <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <Button Margin="8,0,0,0" Padding="12,0" Command="{Binding AddSelectedCommand}"
+                    <Button Margin="8,0,0,0" Padding="8,0" Command="{Binding AddSelectedCommand}"
                             Style="{StaticResource LibraryAdd}" IsEnabled="{Binding CanAdd}"
                             AutomationProperties.Name="{Binding SelectedCount, StringFormat='Добавить ({0})'}">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M0,2 H12 M0,7 H7 M0,12 H7 M10,11 H18 M14,7 V15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.6" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                  StrokeThickness="1.6" Margin="0,0,5,0" VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding SelectedCount, StringFormat='Добавить ({0})'}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -257,7 +256,7 @@
                     <Button DockPanel.Dock="Right" Content="&#xE8CB;" FontFamily="Segoe MDL2 Assets" Width="34" Height="32" Padding="0"
                             ToolTip="Применить порядок медиатеки в YouTube" AutomationProperties.Name="Упорядочить плейлист"
                             Command="{Binding SortCommand}" IsEnabled="{Binding CanSort}"/>
-                    <WrapPanel VerticalAlignment="Center" TextElement.FontSize="13">
+                    <WrapPanel VerticalAlignment="Center" HorizontalAlignment="Center" TextElement.FontSize="12">
                         <Button CommandParameter="{x:Static vm:PlaylistView.Library}" Margin="0,0,3,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource ScopeTab}">
@@ -388,10 +387,10 @@
         </Border>
         <Grid DockPanel.Dock="Top" Height="27" Margin="0,0,0,2" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="234"/></Grid.ColumnDefinitions>
-            <CheckBox x:Name="SelectVisible" Style="{StaticResource LibrarySelector}" Visibility="{Binding HasSelectable, Converter={StaticResource BooleanToVisibilityConverter}}"
-                      IsEnabled="{Binding CanEdit}" IsChecked="{Binding VisibleSelection, Mode=TwoWay}"
+            <CheckBox x:Name="SelectVisible" Style="{StaticResource LibrarySelector}"
+                      IsEnabled="{Binding CanSelectVisible}" IsChecked="{Binding VisibleSelection, Mode=TwoWay}"
                       ToolTip="Выбрать все доступные треки в текущем списке или снять выбор" AutomationProperties.Name="Выбрать все доступные треки в текущем списке"/>
-            <TextBlock Grid.Column="1" Text="№" Margin="14,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="№" Margin="11,0,0,0" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="1" Margin="36,0,0,0" Text="На компьютере" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="YouTube Music" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="3" Margin="10,0,0,0" Text="Статус и действия" VerticalAlignment="Center"/>
@@ -399,7 +398,6 @@
                 <Style TargetType="Grid">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Scope}" Value="Playlist"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                        <DataTrigger Binding="{Binding Songs.IsLoaded}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Grid.Style>

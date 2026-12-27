@@ -12,7 +12,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Width="32" Height="26" Background="Transparent">
-                        <Border x:Name="Box" Width="19" Height="19" BorderThickness="1.3" BorderBrush="{DynamicResource SecondaryTextBrush}" CornerRadius="5">
+                        <Border x:Name="Box" Width="17" Height="17" BorderThickness="1.2" BorderBrush="{DynamicResource SecondaryTextBrush}" CornerRadius="5">
                             <Path x:Name="Tick" Stroke="White" StrokeThickness="1.8" Visibility="Hidden" HorizontalAlignment="Center"
                                   VerticalAlignment="Center" Data="M0,5 L4,9 11,1"/>
                         </Border>
@@ -30,7 +30,12 @@
                             <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".45"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Cursor" Value="Arrow"/>
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource LibraryDisabled}"/>
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource LibraryControlEdge}"/>
+                            <Setter TargetName="Box" Property="Opacity" Value=".55"/>
+                        </Trigger>
                         <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".6"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -160,7 +165,7 @@
                      VerticalContentAlignment="Center" AutomationProperties.Name="Поиск по трекам и исполнителям"/>
             <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="11,0,0,0"
                        Foreground="{DynamicResource SecondaryTextBrush}" IsHitTestVisible="False"/>
-            <TextBlock Text="Трек или исполнитель…" Margin="34,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False"
+            <TextBlock Text="Поиск" Margin="34,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False"
                        Foreground="{DynamicResource SecondaryTextBrush}">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
