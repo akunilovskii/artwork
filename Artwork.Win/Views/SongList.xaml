@@ -214,13 +214,18 @@
                                           StrokeLineJoin="Round" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                 </Button>
                                 <Grid Width="140" x:Name="Status">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
                                     <TextBlock x:Name="StateText" FontSize="12" VerticalAlignment="Center" Text="{Binding PlaylistStatus}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                                     <Button x:Name="Verify" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center"
                                             Style="{StaticResource ReviewAction}" Content="Подтвердить"
                                             Command="{Binding DataContext.ConfirmMatchCommand, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
                                             IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
                                             CommandParameter="{Binding}" ToolTip="Подтвердить, что это та же версия песни" AutomationProperties.Name="Подтвердить совпадение"/>
-                                    <CheckBox HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand" Visibility="Collapsed" x:Name="SelectTrack"
+                                    <CheckBox Grid.Column="1" MinWidth="0" Width="28" VerticalAlignment="Center" Cursor="Hand" Visibility="Collapsed" x:Name="SelectTrack"
+                                              ToolTip="Выбрать для добавления в плейлист"
                                               AutomationProperties.Name="{Binding Title}" IsChecked="{Binding Candidate.IsSelected, Mode=TwoWay}" Padding="0">
                                         <CheckBox.Template>
                                             <ControlTemplate TargetType="CheckBox">
