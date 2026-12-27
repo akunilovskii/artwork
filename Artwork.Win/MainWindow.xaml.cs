@@ -41,11 +41,21 @@ public partial class MainWindow : Window
     [DllImport("gdi32.dll")]
     private static extern bool DeleteObject(IntPtr handle);
 
+    private void DisableSystemBackdrop()
+    {
+        // WPF reapplies the system backdrop on theme changes, outside the rounded region.
+        if (PresentationSource.FromVisual(this) is not HwndSource source) return;
+        const int DwmwaSystemBackdropType = 38;
+        int noBackdrop = 1; // DWMSBT_NONE
+        DwmSetWindowAttribute(source.Handle, DwmwaSystemBackdropType, ref noBackdrop, sizeof(int));
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         var source = (HwndSource)PresentationSource.FromVisual(this);
         source.AddHook(ThumbnailMessage);
+        DisableSystemBackdrop();
         int enabled = 1;
         DwmSetWindowAttribute(source.Handle, 7, ref enabled, sizeof(int)); // DWMWA_FORCE_ICONIC_REPRESENTATION
         DwmSetWindowAttribute(source.Handle, 10, ref enabled, sizeof(int)); // DWMWA_HAS_ICONIC_BITMAP
@@ -118,6 +128,7 @@ public partial class MainWindow : Window
         var layoutChanged = Look.Archive != look.Archive;
         Look = look;
         look.Apply();
+        DisableSystemBackdrop();
         _ = ((MainWindowViewModel)DataContext).Motherland.SetLayoutAsync(look.Archive);
         if (layoutChanged) Views.MotherlandView.FindChild<Views.MotherlandView>(this)?.RefreshPanelCover();
         SkinName.Text = look.Archive ? "Фонотека" : "Эфир";
