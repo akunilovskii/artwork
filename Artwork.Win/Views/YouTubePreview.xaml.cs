@@ -105,6 +105,13 @@ public partial class YouTubePreview : UserControl
         if (!_closed && e.NewSize.Height > 0) Player.ZoomFactor = Math.Min(e.NewSize.Width / 360, e.NewSize.Height / 203);
     }
 
+    private void ScrollPreviewVolume(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        var slider = (Slider)sender;
+        slider.SetCurrentValue(Slider.ValueProperty, Math.Clamp(slider.Value + 2 * Math.Sign(e.Delta), 0, 100));
+        e.Handled = true;
+    }
+
     private void Dismiss(object sender, RoutedEventArgs e) => Close();
 
     internal void Close()

@@ -2,19 +2,44 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:web="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Height="{DynamicResource VideoHeight}">
+        Margin="{DynamicResource VideoInset}">
     <Grid>
+        <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <Button Width="30" Height="32" Padding="0" Margin="0,0,4,0" Click="Dismiss" ToolTip="Закрыть YouTube"
+        <Button Visibility="{DynamicResource VideoSideClose}" Width="30" Height="32" Padding="0" Margin="0,0,4,0" Click="Dismiss" ToolTip="Закрыть YouTube"
                 AutomationProperties.Name="Закрыть YouTube">
             <Path Data="M1,1 L12,12 M12,1 L1,12" Stroke="{DynamicResource PlayerMuted}" StrokeThickness="1.6"/>
         </Button>
-        <Grid Grid.Column="1" Width="192" Background="Black">
+        <Grid Grid.Column="1" Width="{DynamicResource VideoWidth}" Height="{DynamicResource VideoHeight}" Background="Black">
             <Button x:Name="Fallback" Click="OpenBrowser" Visibility="Collapsed" ToolTip="Открыть на YouTube"
                     AutomationProperties.Name="Открыть на YouTube" HorizontalAlignment="Center">
                 <Path Data="M8,2 H15 V9 M15,2 L6,11 M5,3 H1 V16 H14 V12" Stroke="White" StrokeThickness="1.5"/>
             </Button>
             <web:WebView2 x:Name="Player" Visibility="Hidden" SizeChanged="FitVideo"/>
+        </Grid>
+        <Grid Grid.Row="1" Grid.Column="1" Visibility="{DynamicResource StudioVisibility}" Height="36" Margin="0,6,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="36"/><ColumnDefinition/><ColumnDefinition Width="36"/>
+            </Grid.ColumnDefinitions>
+            <Button Width="36" Height="36" Padding="0" Click="OpenBrowser"
+                    ToolTip="Открыть на YouTube" AutomationProperties.Name="Открыть на YouTube">
+                <Border Width="24" Height="17" CornerRadius="5" Background="#FF0033">
+                    <Path Fill="White" Data="M0,0 L7,4 0,8 Z" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0"/>
+                </Border>
+            </Button>
+            <DockPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+                <Path Stroke="{DynamicResource PlayerMuted}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                      VerticalAlignment="Center" Data="M1,5 H4 L8,2 V15 L4,12 H1 Z M11,5 Q15,8.5 11,12 M14,2 Q20,8.5 14,15"/>
+                <Slider Margin="9,0,0,0" Minimum="0" Maximum="100" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        Foreground="{DynamicResource PlayerInk}" Background="{DynamicResource PlayerMuted}"
+                        IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="10"
+                        PreviewMouseWheel="ScrollPreviewVolume" Template="{StaticResource CompactSlider}"
+                        ToolTip="{Binding Volume, StringFormat='Громкость · {0}%'}" AutomationProperties.Name="Громкость YouTube"/>
+            </DockPanel>
+            <Button Grid.Column="2" Width="36" Height="36" Padding="0" Click="Dismiss"
+                    ToolTip="Закрыть YouTube" AutomationProperties.Name="Закрыть YouTube">
+                <Path Data="M1,1 L12,12 M12,1 L1,12" Stroke="{DynamicResource PlayerInk}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Button>
         </Grid>
     </Grid>
 </UserControl>

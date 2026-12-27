@@ -73,9 +73,9 @@
                 <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <ContentControl x:Name="PreviewDock" Grid.Column="{DynamicResource VideoColumn}" Grid.Row="{DynamicResource VideoRow}"
-                                HorizontalAlignment="Right" VerticalContentAlignment="Stretch" Focusable="False"/>
+                                HorizontalAlignment="Center" VerticalContentAlignment="Stretch" Focusable="False"/>
                 <Image x:Name="CoverImage" Source="{DynamicResource CompactDisc}" Visibility="Collapsed"/>
-                <Grid Visibility="{DynamicResource StudioVisibility}" IsHitTestVisible="False" SizeChanged="ClipStudioBackdrop">
+                <Grid Grid.RowSpan="2" Panel.ZIndex="-1" Visibility="{DynamicResource StudioVisibility}" IsHitTestVisible="False" SizeChanged="ClipStudioBackdrop">
                     <Image Source="{Binding Source, ElementName=CoverImage}" Margin="-60" Opacity=".54" Stretch="UniformToFill">
                         <Image.Effect><BlurEffect Radius="68" RenderingBias="Performance"/></Image.Effect>
                     </Image>
@@ -162,6 +162,19 @@
                         </Button>
                     </StackPanel>
                     <StackPanel Grid.Column="{DynamicResource VolumeColumn}" Grid.Row="{DynamicResource VolumeRow}" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="{DynamicResource ToolsAlignment}" Margin="{DynamicResource VolumeMargin}">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding HasContent, ElementName=PreviewDock}" Value="True"/>
+                                            <Condition Binding="{Binding Path=(Grid.Row), ElementName=PreviewDock}" Value="1"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
                         <Path Stroke="{DynamicResource PlayerMuted}" StrokeThickness="1.6" StrokeLineJoin="Round" VerticalAlignment="Center" Data="M1,6 H5 L10,2 V18 L5,14 H1 Z M13,6 Q17,10 13,14 M16,3 Q23,10 16,17"/>
                         <Slider AutomationProperties.Name="Громкость" Minimum="0" Maximum="100" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 Foreground="{DynamicResource PlayerMuted}" Width="{DynamicResource VolumeWidth}" Margin="9,0"
@@ -179,6 +192,13 @@
                                     <DataTrigger Binding="{Binding DataContext.LocalSong, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}">
                                         <Setter Property="Visibility" Value="Visible"/>
                                     </DataTrigger>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding HasContent, ElementName=PreviewDock}" Value="True"/>
+                                            <Condition Binding="{Binding Path=(Grid.Row), ElementName=PreviewDock}" Value="1"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </MultiDataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>

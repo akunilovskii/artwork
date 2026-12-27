@@ -18,7 +18,7 @@ Each row has three separate hover areas. Click the source you want to hear.
 
 The **Продолжительность** column in **Эфир** and the time beside the hearts in **Фонотека** show VK track length. In **Медиатека**, compare the right-aligned durations of the file and video. Different lengths can indicate an edit, a live recording or extra video footage. A blank duration means the source supplied no usable length. Artwork requests YouTube durations in groups of up to 50 IDs and caches them in memory for the session.
 
-The YouTube preview uses a separate WebView2 profile. Drag the main volume slider, click its track or scroll over it in steps of two percentage points. Changes also apply while the video loads. If embedding is restricted, use the external link in the player. Closing the preview leaves the previous source paused. Changing sections or starting local or VK playback closes the preview. YouTube playback position is not restored on restart.
+The YouTube preview uses a separate WebView2 profile. In **Эфир**, the video is centered at the bottom of the side panel. The YouTube logo below it opens the video in a browser. The adjacent slider controls volume, and the close button restores the regular volume and rating controls. In **Фонотека**, the video occupies the full height of the bottom bar. Drag the main volume slider, click its track or scroll over it in steps of two percentage points. Changes also apply while the video loads. If embedding is restricted, use the external link in the player. Closing the preview leaves the previous source paused. Changing sections or starting local or VK playback closes the preview. YouTube playback position is not restored on restart.
 
 ### Navigation and settings
 
