@@ -43,7 +43,23 @@ public partial class YouTubeViewModel : ObservableObject
     public int MissingCount => _rows.Count(song => song.InPlaylist == false);
     public int ReviewCount => _rows.Count(song => song.Review);
     public int SelectedCount => Selected.Count();
-    public int ExactCount => _rows.Count(row => !row.Review && row.Candidate?.CanSelect == true);
+    private SongItem[] _selectable = [];
+    private bool _changingSelection;
+    public bool HasSelectable => _selectable.Length > 0;
+    public bool ShowExact => _selectable.Any(row => row.Review) && _selectable.Any(row => !row.Review);
+    public bool? VisibleSelection
+    {
+        get
+        {
+            int count = _selectable.Count(row => row.Candidate!.IsSelected);
+            if (count == 0) return false;
+            return count == _selectable.Length ? true : null;
+        }
+        set
+        {
+            if (value.HasValue) SetSelection(value.Value || VisibleSelection == null, false);
+        }
+    }
     public int FoundCount => _rows.Count(song => song.Candidate?.CanSelect == true);
     private IEnumerable<YouTubeCandidateItem> Selected => _rows.Select(row => row.Candidate)
         .OfType<YouTubeCandidateItem>().Where(c => c.CanSelect && c.IsSelected);
@@ -69,8 +85,7 @@ public partial class YouTubeViewModel : ObservableObject
 
     public bool CanAdd => CanEdit && SelectedCount > 0;
     public bool CanSort => CanEdit && _rows.Count(row => row.InPlaylist == true) > 1;
-    public bool AllExact => _rows.Any(r => !r.Review && r.Candidate is { CanSelect: true }) &&
-        !_rows.Any(r => !r.Review && r.Candidate is { CanSelect: true, IsSelected: false });
+    public bool AllExact => _selectable.All(row => row.Review || row.Candidate!.IsSelected);
 
     public YouTubeViewModel(IYouTubeWorkflowService workflow, ISettingsStore settingsStore,
         IDialogService dialogs, ScanViewModel library)
@@ -86,6 +101,15 @@ public partial class YouTubeViewModel : ObservableObject
         };
         Library.PropertyChanged += RefreshFindHint;
         Songs.PropertyChanged += RefreshFindHint;
+        DisplaySongs.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(SongCollection.Visible)) return;
+            _selectable = DisplaySongs.Visible.Where(row => row.Candidate?.CanSelect == true).ToArray();
+            OnPropertyChanged(nameof(HasSelectable));
+            OnPropertyChanged(nameof(ShowExact));
+            OnPropertyChanged(nameof(VisibleSelection));
+            OnPropertyChanged(nameof(AllExact));
+        };
         settingsStore.SettingsChanged += (_, _) =>
         {
             if (MusicFolder != settingsStore.Current.MusicFolder) _ = CheckFolderAsync();
@@ -144,7 +168,7 @@ public partial class YouTubeViewModel : ObservableObject
         _matches[candidate.File] = candidate;
         candidate.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(YouTubeCandidateItem.IsSelected)) UpdateActions();
+            if (!_changingSelection && e.PropertyName == nameof(YouTubeCandidateItem.IsSelected)) UpdateActions();
         };
     }
 
@@ -319,7 +343,6 @@ public partial class YouTubeViewModel : ObservableObject
         if (VersionTarget != null && !_rows.Contains(VersionTarget)) CloseVersions();
         OnPropertyChanged(nameof(MissingCount));
         OnPropertyChanged(nameof(ReviewCount));
-        OnPropertyChanged(nameof(ExactCount));
         OnPropertyChanged(nameof(FoundCount));
         UpdateActions();
         FilterRows();
@@ -328,6 +351,7 @@ public partial class YouTubeViewModel : ObservableObject
     private void UpdateActions()
     {
         OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(VisibleSelection));
         OnPropertyChanged(nameof(AllExact));
         OnPropertyChanged(nameof(CanChoosePlaylist));
         OnPropertyChanged(nameof(CanEdit));
@@ -366,11 +390,22 @@ public partial class YouTubeViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void SelectExact()
+    private void SelectExact() => SetSelection(!AllExact, true);
+
+    private void SetSelection(bool selected, bool exactOnly)
     {
-        bool select = !AllExact;
-        foreach (var row in _rows)
-            if (!row.Review && row.Candidate is { CanSelect: true } match) match.IsSelected = select;
+        if (!CanEdit) return;
+        _changingSelection = true;
+        try
+        {
+            foreach (var row in _selectable)
+                if (!exactOnly || !row.Review) row.Candidate!.IsSelected = selected;
+        }
+        finally
+        {
+            _changingSelection = false;
+            UpdateActions();
+        }
     }
 
     [RelayCommand]

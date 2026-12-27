@@ -159,9 +159,15 @@
                 <DataTemplate>
                     <Grid TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition/><ColumnDefinition x:Name="RemoteColumn"/><ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition x:Name="RemoteColumn"/><ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="PrimaryPlay" Style="{StaticResource Listen}" Click="PlayPrimary" ToolTip="Слушать файл из медиатеки"
+                        <Grid Width="32" Visibility="{Binding DataContext.HasSelectable, RelativeSource={RelativeSource AncestorType=views:LibraryView}, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <CheckBox x:Name="SelectTrack" Style="{StaticResource LibrarySelector}" Visibility="Collapsed"
+                                      IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
+                                      ToolTip="Выбрать для добавления в плейлист" AutomationProperties.Name="{Binding Title}"
+                                      IsChecked="{Binding Candidate.IsSelected, Mode=TwoWay}"/>
+                        </Grid>
+                        <Button Grid.Column="1" x:Name="PrimaryPlay" Style="{StaticResource Listen}" Click="PlayPrimary" ToolTip="Слушать файл из медиатеки"
                                 AutomationProperties.Name="{Binding Title, StringFormat='Слушать файл {0}'}">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" Style="{StaticResource TrackDuration}"/>
@@ -181,10 +187,10 @@
                                 </StackPanel>
                             </DockPanel>
                         </Button>
-                        <ContentControl x:Name="Missing" Grid.Column="1" Style="{StaticResource TrackCell}" Margin="0,0,6,0" Visibility="Collapsed">
+                        <ContentControl x:Name="Missing" Grid.Column="2" Style="{StaticResource TrackCell}" Margin="0,0,6,0" Visibility="Collapsed">
                             <TextBlock Text="Нет записи" VerticalAlignment="Center" Margin="12,0" FontStyle="Italic" FontSize="13"/>
                         </ContentControl>
-                        <Button Grid.Column="1" x:Name="Remote" Tag="YouTube" Style="{StaticResource Listen}" Click="PlayRemote" ToolTip="Слушать на YouTube"
+                        <Button Grid.Column="2" x:Name="Remote" Tag="YouTube" Style="{StaticResource Listen}" Click="PlayRemote" ToolTip="Слушать на YouTube"
                                 AutomationProperties.Name="{Binding RemoteTitle, StringFormat='Слушать на YouTube {0}'}">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding RemoteDuration}" Style="{StaticResource TrackDuration}"/>
@@ -194,7 +200,7 @@
                                 </StackPanel>
                             </DockPanel>
                         </Button>
-                        <ContentControl Grid.Column="2" Style="{StaticResource TrackCell}" Padding="10,0,8,0">
+                        <ContentControl Grid.Column="3" Style="{StaticResource TrackCell}" Padding="10,0,8,0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
@@ -213,40 +219,13 @@
                                     <Path Data="M8,2 H15 V9 M15,2 L6,11 M5,3 H1 V16 H14 V12" StrokeThickness="1.5"
                                           StrokeLineJoin="Round" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                 </Button>
-                                <Grid Width="140" x:Name="Status">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
+                                <Grid Width="116" x:Name="Status">
                                     <TextBlock x:Name="StateText" FontSize="12" VerticalAlignment="Center" Text="{Binding PlaylistStatus}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                                     <Button x:Name="Verify" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center"
                                             Style="{StaticResource ReviewAction}" Content="Подтвердить"
                                             Command="{Binding DataContext.ConfirmMatchCommand, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
                                             IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:LibraryView}}"
                                             CommandParameter="{Binding}" ToolTip="Подтвердить, что это та же версия песни" AutomationProperties.Name="Подтвердить совпадение"/>
-                                    <CheckBox Grid.Column="1" MinWidth="0" Width="28" VerticalAlignment="Center" Cursor="Hand" Visibility="Collapsed" x:Name="SelectTrack"
-                                              ToolTip="Выбрать для добавления в плейлист"
-                                              AutomationProperties.Name="{Binding Title}" IsChecked="{Binding Candidate.IsSelected, Mode=TwoWay}" Padding="0">
-                                        <CheckBox.Template>
-                                            <ControlTemplate TargetType="CheckBox">
-                                                <Grid Width="28" Height="32" Background="Transparent">
-                                                    <Border x:Name="Box" Width="19" Height="19" BorderThickness="1.3" BorderBrush="{DynamicResource SecondaryTextBrush}" CornerRadius="{DynamicResource ControlCornerRadius}">
-                                                        <Path x:Name="Tick" Stroke="White" StrokeThickness="1.8" Visibility="Hidden" HorizontalAlignment="Center"
-                                                              VerticalAlignment="Center" Data="M0,5 L4,9 11,1"/>
-                                                    </Border>
-                                                </Grid>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsChecked" Value="True">
-                                                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-                                                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-                                                        <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
-                                                    </Trigger>
-                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
-                                                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".6"/></Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </CheckBox.Template>
-                                    </CheckBox>
                                 </Grid>
                                 <Button Grid.Column="3" Content="&#xE74D;" FontFamily="Segoe MDL2 Assets" Padding="0"
                                         Width="32" Height="32" Margin="4,0,0,0" Click="ManageSong" ToolTip="Удалить трек…"
