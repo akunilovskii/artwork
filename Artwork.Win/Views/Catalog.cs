@@ -1,6 +1,7 @@
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
@@ -36,6 +37,7 @@ public partial class MotherlandView
     private bool _ascending;
     private CancellationTokenSource? _catalogLoad;
     private CancellationTokenSource? _coversLoad;
+    private const string CatalogHint = "Нажми на трек для поиска в VK · Приоритет у ближайшей длительности";
     private WebView2? _searchView;
 
     private async void OpenCatalog(object sender, RoutedEventArgs e)
@@ -187,7 +189,7 @@ public partial class MotherlandView
         CatalogPrev.IsEnabled = start > 0;
         CatalogNext.IsEnabled = start + size < rows.Length;
         CatalogRange.Text = rows.Length == 0 ? "Нет треков" : $"{start + 1}–{start + page.Length} из {rows.Length}";
-        CatalogSummary.Text = "Поиск по трекам и исполнителям · Нажми на композицию, чтобы найти её в VK";
+        if (_searchView == null) CatalogSummary.Text = CatalogHint;
         CatalogRows.ItemsSource = page;
         if (page.Length > 0) CatalogRows.ScrollIntoView(page[0]);
         _coversLoad?.Cancel();
@@ -226,10 +228,75 @@ public partial class MotherlandView
     {
         PlayerPanel.IsEnabled = true;
         CatalogRows.Visibility = Visibility.Visible;
-        CatalogSearch.Visibility = Visibility.Collapsed;
+        CatalogSearch.Visibility = Visibility.Hidden;
+        ShowVkResult.Visibility = Visibility.Collapsed;
         VkSearchHost.Content = null;
         _searchView?.Dispose();
         _searchView = null;
+        _candidateCount = 0;
+        _vkChoice = null;
+        CatalogSummary.Text = CatalogHint;
+    }
+
+    private static readonly string SearchAdapter = ReadScript("VkCatalogSearch.js");
+    private int _candidateCount;
+    private VkCandidate? _vkChoice;
+
+    private async Task SelectVkResultAsync(WebView2 view, CatalogRow row)
+    {
+        try
+        {
+            var core = view.CoreWebView2;
+            var data = await core.ExecuteScriptAsync("window.artworkSearchRows?.()");
+            if (_searchView != view) return;
+            var results = JsonSerializer.Deserialize<VkCandidate[]>(data) ?? [];
+            _candidateCount = results.Length;
+            var selection = VkCatalogMatch.Select(row.Song.Track, results);
+            if (selection.Choice is not { } match)
+            {
+                CatalogSummary.Text = selection.Matches > 1 ? "Несколько версий одинаково близки по длительности. Выбери вручную."
+                    : "Надёжного совпадения нет. Выбери трек в VK.";
+                return;
+            }
+            _vkChoice = match;
+            var delta = Math.Abs(match.Seconds - row.Song.Track.Seconds);
+            var difference = delta == 0 ? "точно" : $"разница {delta} с";
+            CatalogSummary.Text = $"VK · {SongItem.FormatDuration(match.Seconds)} ({difference}) · {match.Title} / {match.Artist}";
+        }
+        catch (Exception)
+        {
+            if (_searchView == view) CatalogSummary.Text = "Не удалось сравнить версии. Выбери трек в VK.";
+        }
+    }
+
+    private async void ShowCatalogResult(object sender, RoutedEventArgs e)
+    {
+        var view = _searchView;
+        if (view?.CoreWebView2 == null) return;
+        try
+        {
+            if (_localPlayer != null) SetLocalPlaying(false);
+            else if (Browser?.CoreWebView2 is { IsSuspended: false }) await RunVkAsync(PauseScript);
+            if (_searchView != view) return;
+            CatalogRows.Visibility = Visibility.Collapsed;
+            PlayerPanel.IsEnabled = false;
+            CatalogSearch.Visibility = Visibility.Visible;
+            ShowVkResult.Visibility = Visibility.Collapsed;
+            view.CoreWebView2.IsMuted = Environment.GetCommandLineArgs().Contains("--preview");
+            if (_vkChoice != null)
+            {
+                var selected = await view.CoreWebView2.ExecuteScriptAsync($"window.artworkSelectMatch?.({JsonSerializer.Serialize(_vkChoice)})");
+                if (_searchView == view && selected != "true")
+                {
+                    _vkChoice = null;
+                    CatalogSummary.Text = "Результаты VK обновились. Выбери трек вручную.";
+                }
+            }
+        }
+        catch (Exception)
+        {
+            if (_searchView == view) Model.Status = "Не удалось открыть результат VK.";
+        }
     }
 
     private async void SearchCatalogVk(object sender, RoutedEventArgs e)
@@ -238,23 +305,44 @@ public partial class MotherlandView
         using var work = Operation("Ищем в VK…");
         DisposeSearch();
         var view = _searchView = new WebView2();
-        CatalogRows.Visibility = Visibility.Collapsed;
-        PlayerPanel.IsEnabled = false;
-        CatalogSearch.Visibility = Visibility.Visible;
         VkSearchHost.Content = view;
+        CatalogSummary.Text = $"Поиск VK · {row.Duration} · {row.Title} / {row.Artist}";
         VkSearchTitle.Text = $"{row.Artist} / {row.Title} · {row.Duration}";
         try
         {
             await RestoreBrowserAsync();
             if (_searchView != view) return;
             var vk = Browser?.CoreWebView2 ?? throw new InvalidOperationException();
-            if (_localPlayer != null) SetLocalPlaying(false);
-            else if (!vk.IsSuspended) await RunVkAsync(PauseScript);
-            if (_searchView != view) return;
             await view.EnsureCoreWebView2Async(vk.Environment);
             if (_searchView != view) return;
-            view.CoreWebView2.IsMuted = Environment.GetCommandLineArgs().Contains("--preview");
-            view.CoreWebView2.Settings.IsWebMessageEnabled = false;
+            view.CoreWebView2.IsMuted = true;
+            var core = view.CoreWebView2;
+            bool awaitingRows = true;
+            core.WebMessageReceived += async (_, message) =>
+            {
+                if (!awaitingRows || _searchView != view || message.WebMessageAsJson != "\"vk-search-ready\"" ||
+                    !Uri.TryCreate(message.Source, UriKind.Absolute, out var uri) || uri.GetLeftPart(UriPartial.Authority) != "https://vk.ru") return;
+                awaitingRows = false;
+                await SelectVkResultAsync(view, row);
+                if (_searchView == view) ShowVkResult.Visibility = Visibility.Visible;
+            };
+            core.DOMContentLoaded += async (_, _) =>
+            {
+                if (!awaitingRows || _searchView != view || !core.Source.StartsWith("https://vk.ru/", StringComparison.Ordinal)) return;
+                try { await core.ExecuteScriptAsync(SearchAdapter); }
+                catch (Exception)
+                {
+                    if (_searchView != view) return;
+                    ShowVkResult.Visibility = Visibility.Visible;
+                    CatalogSummary.Text = "Не удалось сравнить версии. Выбери трек в VK.";
+                }
+            };
+            core.NavigationCompleted += (_, navigation) =>
+            {
+                if (!awaitingRows || _searchView != view || (navigation.IsSuccess && core.Source.StartsWith("https://vk.ru/", StringComparison.Ordinal))) return;
+                ShowVkResult.Visibility = Visibility.Visible;
+                CatalogSummary.Text = "Проверь подключение и вход в VK.";
+            };
             view.CoreWebView2.NewWindowRequested += (_, args) => args.Handled = true;
             view.CoreWebView2.Navigate(row.Song.SearchUri);
         }

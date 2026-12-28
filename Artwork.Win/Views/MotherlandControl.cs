@@ -44,6 +44,7 @@ public partial class MotherlandView
                     visible = CatalogPanel.IsVisible, total = _catalogRows.Count(x => x.Active),
                     saved = _catalogRows.Count(x => !x.CanReject), rejected = _catalogRows.Count(x => x.Rejected),
                     page = CatalogRange.Text, notice = CatalogSummary.Text,
+                    candidates = _candidateCount, selected = _vkChoice,
                     covers = _catalogRows.Count(x => x.Thumbnail != null)
                 };
             case "settings-check" when Environment.GetCommandLineArgs().Contains("--preview") &&

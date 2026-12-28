@@ -10,6 +10,30 @@ static void Check(bool condition, string description)
     Console.WriteLine($"PASS {description}");
 }
 
+{
+    var target = new MotherlandTrack("ya:1", "Всё и сразу", "Привет, TERELYA", true, 159);
+    var exact = new VkCandidate("все и сразу", "TERELYA , Привет", 159, "vk1");
+    var close = exact with { Seconds = 158, Id = "vk2" };
+    var farther = exact with { Seconds = 162, Id = "vk3" };
+    Check(VkCatalogMatch.Select(target, [farther, close, exact]).Choice == exact,
+        "Prefer the exact duration over higher VK search ranks");
+    Check(VkCatalogMatch.Select(target, [farther, close]).Choice == close,
+        "Choose the nearest eligible duration");
+    Check(VkCatalogMatch.Select(target, [farther]).Choice == farther,
+        "Allow a three-second duration difference");
+    Check(VkCatalogMatch.Select(target, [exact with { Seconds = 163 }, exact with { Seconds = 0 }]).Choice == null,
+        "Require reliable duration within tolerance");
+    Check(VkCatalogMatch.Select(target, [close, exact with { Seconds = 160 }]).Matches == 2,
+        "Ask for a choice on equal duration differences");
+    Check(VkCatalogMatch.Select(target, [exact, exact]).Choice == exact,
+        "Collapse repeated VK rows for one recording");
+    Check(VkCatalogMatch.Select(target, [exact, exact with { Id = "another" }]).Choice == null,
+        "Keep distinct VK IDs ambiguous even with an exact duration");
+    Check(VkCatalogMatch.Select(target, [exact with { Title = "Всё и сразу (Live)" },
+        exact with { Title = "Всё и сразу remix" }, exact with { Artist = "Другой" }, close]).Choice == close,
+        "Exclude wrong credits and versions before ranking durations");
+}
+
 using (var catalog = new MotherlandCatalog(":memory:"))
 {
     const string playlistSample = """

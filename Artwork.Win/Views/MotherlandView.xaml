@@ -532,7 +532,12 @@
                         </ComboBox>
                         <TextBox x:Name="CatalogQuery" TextChanged="QueryCatalog" ToolTip="Поиск по названию или исполнителю" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
                     </DockPanel>
-                    <TextBlock DockPanel.Dock="Top" x:Name="CatalogSummary" Foreground="{DynamicResource SecondaryTextBrush}" Margin="4,0,4,8" TextTrimming="CharacterEllipsis"/>
+                    <DockPanel DockPanel.Dock="Top" Height="30" Margin="4,0,0,5">
+                        <Button x:Name="ShowVkResult" DockPanel.Dock="Right" Content="Открыть VK" FontSize="12" Padding="10,1" MinHeight="0"
+                                Visibility="Collapsed" Click="ShowCatalogResult"/>
+                        <TextBlock x:Name="CatalogSummary" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"
+                                   ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
                     <DockPanel DockPanel.Dock="Bottom" Margin="0,8">
                         <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                             <Button x:Name="CatalogPrev" Content="‹" Click="PageCatalog" Width="36"/>
@@ -579,7 +584,7 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <DockPanel x:Name="CatalogSearch" Visibility="Collapsed" Background="{DynamicResource AppCanvasBrush}">
+                        <DockPanel x:Name="CatalogSearch" Visibility="Hidden" Background="{DynamicResource AppCanvasBrush}">
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                                 <Button DockPanel.Dock="Right" Content="К каталогу" Click="CloseCatalogSearch"/>
                                 <TextBlock x:Name="VkSearchTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="SemiBold"/>
