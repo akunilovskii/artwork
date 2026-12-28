@@ -23,6 +23,11 @@ public partial class MotherlandView : UserControl
     public MotherlandView()
     {
         InitializeComponent();
+        CatalogPanel.IsVisibleChanged += (_, _) =>
+        {
+            if (!CatalogPanel.IsVisible) DisposeSearch();
+            else if (_catalogLoad == null && _catalogRows.Count > 0) _ = LoadCatalogAsync(false);
+        };
         Host.SizeChanged += (_, _) => LayoutBrowser();
         Host.IsVisibleChanged += (_, _) => LayoutBrowser();
 
@@ -217,6 +222,7 @@ public partial class MotherlandView : UserControl
         {
             await Task.Delay(450, change.Token);
             await model.MatchFilesAsync(true);
+            if (CatalogPanel.IsVisible && _catalogLoad == null) await LoadCatalogAsync(false);
             if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell && shell.Section is YouTubeViewModel)
                 shell.Library.Initialize();
         }
@@ -352,6 +358,8 @@ public partial class MotherlandView : UserControl
             if (Browser == null) return;
             ConnectionForm.SetActive(server);
             Browser.CoreWebView2.Navigate(Url);
+            if (model.Preferences.YandexCatalog ?? proxy != null)
+                _ = ShowCatalogAsync();
             if (remember)
             {
                 model.OpenConnection = false;
@@ -534,6 +542,7 @@ public partial class MotherlandView : UserControl
 
     private void StopPlayer()
     {
+        HideCatalog();
         EndPlaylistLoad();
         if (_localPlayer == null)
         {

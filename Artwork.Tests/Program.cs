@@ -10,6 +10,32 @@ static void Check(bool condition, string description)
     Console.WriteLine($"PASS {description}");
 }
 
+using (var catalog = new MotherlandCatalog(":memory:"))
+{
+    const string playlistSample = """
+        {"result":{"trackCount":3,"tracks":[
+        {"timestamp":"2026-01-01T00:00:00Z","track":{"id":1,"title":"First","artists":[{"name":"A & B"}],"durationMs":90000}},
+        {"timestamp":"2026-03-01T00:00:00Z","track":{"id":"2","title":"Second","artists":[{"name":"C"}],"durationMs":120000}},
+        {"timestamp":"2026-02-01T00:00:00Z","track":{"id":"1","title":"First","artists":[{"name":"A & B"}],"durationMs":90000}}]}}
+        """;
+    var entries = MotherlandCatalog.Parse(playlistSample);
+    Check(entries.Count == 2 && entries[0].Track.Id == "ya:2" && entries[1].Added.Month == 2,
+        "Sort by addition date and retain the latest occurrence of each ID");
+    Check(entries[1].SearchUri == "https://vk.ru/audio?q=A%20%26%20B%20First", "Encode VK search as a single query");
+    var prior = new MotherlandQueue { Tracks = [new("vk1", "First", "A & B", true, 91)], Decisions = { ["vk1"] = "skip" } };
+    catalog.Update(entries, prior);
+    Check(catalog.Read().Single(x => x.Rejected).Song.Track.Id == "ya:1", "Import a matching rejection by credits and duration");
+    catalog.Reject("ya:1", false);
+    catalog.Update([entries[0]], prior);
+    Check(catalog.Read().Count(x => !x.Active) == 1, "Keep removed tracks in history");
+    catalog.Update(entries, prior);
+    Check(catalog.Read().All(x => x.Active && !x.Rejected), "Do not restore a cleared rejection on refresh");
+    bool partial = false;
+    try { MotherlandCatalog.Parse(playlistSample.Replace("Count\":3", "Count\":4")); }
+    catch (InvalidDataException) { partial = true; }
+    Check(partial, "Reject an incomplete playlist before updating the cache");
+}
+
 using (var busyPort = new TcpListener(IPAddress.Loopback, 0))
 {
     busyPort.Start();

@@ -32,6 +32,20 @@ public partial class MotherlandView
         switch (parts[0])
         {
             case "status": break;
+            case "catalog" when value is "open" or "status" or "close":
+                if (value == "open")
+                {
+                    CatalogPanel.Visibility = Visibility.Visible;
+                    await LoadCatalogAsync(true);
+                }
+                else if (value == "close") CloseCatalog(this, new RoutedEventArgs());
+                return new
+                {
+                    visible = CatalogPanel.IsVisible, total = _catalogRows.Count(x => x.Active),
+                    saved = _catalogRows.Count(x => !x.CanReject), rejected = _catalogRows.Count(x => x.Rejected),
+                    page = CatalogRange.Text, notice = CatalogSummary.Text,
+                    covers = _catalogRows.Count(x => x.Thumbnail != null)
+                };
             case "settings-check" when Environment.GetCommandLineArgs().Contains("--preview") &&
                 SectionContent.Content is SettingsViewModel form && FindChild<SettingsView>(SectionContent) is { } settings:
                 var initial = settings.SaveButton.IsEnabled;

@@ -45,7 +45,7 @@
                     <Button DockPanel.Dock="Right" x:Name="EditButton" Content="Изменить" MinWidth="108" VerticalAlignment="Center" Visibility="Collapsed" Click="ToggleEdit"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="VPN" FontSize="17" FontWeight="SemiBold"/>
-                        <TextBlock Text="Только для VK в плеере" Margin="0,3,0,0" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        <TextBlock Text="VK и каталог Яндекс Музыки" Margin="0,3,0,0" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}"/>
                     </StackPanel>
                 </DockPanel>
                 <StackPanel x:Name="Summary" Visibility="Collapsed" Margin="0,10,0,0">

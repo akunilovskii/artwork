@@ -242,6 +242,7 @@
                 <DockPanel Height="32">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Motherland / Лучшее" FontSize="23" FontWeight="SemiBold"/>
+                        <Button Margin="12,0,0,0" Padding="10,2" Content="Яндекс Музыка" Click="OpenCatalog" ToolTip="Открыть расширенный каталог Motherland"/>
                         <StackPanel Orientation="Horizontal" Margin="14,3,0,0">
                             <StackPanel.Style>
                                 <Style TargetType="StackPanel">
@@ -514,6 +515,79 @@
                         </StackPanel>
                     </Grid>
                 </Grid>
+                <DockPanel x:Name="CatalogPanel" Grid.RowSpan="5" Background="{DynamicResource AppCanvasBrush}" Visibility="Collapsed">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Click="CloseCatalog" Content="К списку VK"/>
+                        <TextBlock Text="Motherland / Лучшее" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock Text="Яндекс Музыка" Foreground="{DynamicResource SecondaryTextBrush}" Margin="14,0" VerticalAlignment="Center"/>
+                        <ContentControl Style="{StaticResource HeaderNotice}"/>
+                    </DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Content="↻" ToolTip="Обновить каталог Яндекса" Click="RefreshCatalog" Margin="8,0,0,0"/>
+                        <Button DockPanel.Dock="Right" x:Name="CatalogSort" Content="Сначала новые" Click="SortCatalog"/>
+                        <ComboBox x:Name="CatalogFilter" Width="146" SelectedIndex="0" SelectionChanged="FilterCatalog" Margin="0,0,8,0">
+                            <ComboBoxItem>Все</ComboBoxItem><ComboBoxItem>Без оценки</ComboBoxItem>
+                            <ComboBoxItem>Одобрено</ComboBoxItem><ComboBoxItem>Отклонено</ComboBoxItem>
+                            <ComboBoxItem>Убраны из списка</ComboBoxItem>
+                        </ComboBox>
+                        <TextBox x:Name="CatalogQuery" TextChanged="QueryCatalog" ToolTip="Поиск по названию или исполнителю" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Top" x:Name="CatalogSummary" Foreground="{DynamicResource SecondaryTextBrush}" Margin="4,0,4,8" TextTrimming="CharacterEllipsis"/>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8">
+                        <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                            <Button x:Name="CatalogPrev" Content="‹" Click="PageCatalog" Width="36"/>
+                            <TextBlock x:Name="CatalogRange" VerticalAlignment="Center" Margin="14,0"/>
+                            <Button x:Name="CatalogNext" Content="›" Click="PageCatalog" Width="36"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid>
+                        <ListBox x:Name="CatalogRows" ScrollViewer.CanContentScroll="False" SizeChanged="ResizeCatalog" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><views:PlaylistPanel Columns="{DynamicResource TrackColumns}"/></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border CornerRadius="{DynamicResource ControlCornerRadius}" Margin="0,0,0,3" Background="{DynamicResource SurfaceBrush}">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Height="{DynamicResource CatalogHeight}">
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Button HorizontalContentAlignment="Stretch" Padding="8,0" MinHeight="0" AutomationProperties.Name="{Binding Song.Track.Label}" Cursor="Hand" Click="SearchCatalogVk" ToolTip="Найти в музыке VK">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="62"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+                                                <Image Source="{Binding Thumbnail}" Width="{DynamicResource CatalogThumb}" Height="{DynamicResource CatalogThumb}" HorizontalAlignment="Left"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+                                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Artist}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding Date}" ToolTip="Дата добавления" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Duration}" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular"/>
+                                            </Grid>
+                                        </Button>
+                                        <Button Grid.Column="1" Margin="6,0,0,0" Width="96" MinHeight="0" Padding="4,0" FontSize="12" Content="{Binding Action}" IsEnabled="{Binding CanReject}" Click="RejectCatalog"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <DockPanel x:Name="CatalogSearch" Visibility="Collapsed" Background="{DynamicResource AppCanvasBrush}">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <Button DockPanel.Dock="Right" Content="К каталогу" Click="CloseCatalogSearch"/>
+                                <TextBlock x:Name="VkSearchTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <ContentControl x:Name="VkSearchHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                        </DockPanel>
+                    </Grid>
+                </DockPanel>
             </Grid>
             <views:SectionHost x:Name="SectionContent" Content="{Binding DataContext.Section, RelativeSource={RelativeSource AncestorType=Window}}"/>
             <Grid x:Name="Private" Background="{DynamicResource AppCanvasBrush}"
