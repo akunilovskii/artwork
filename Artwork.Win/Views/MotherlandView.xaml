@@ -131,9 +131,15 @@
                         <TextBlock x:Name="DurationLabel" DockPanel.Dock="Right" VerticalAlignment="Center" Text="0:00"/>
                         <Slider x:Name="Timeline" Template="{StaticResource CompactSlider}" Background="{DynamicResource PlayerMuted}" Margin="8,0"
                                 Foreground="{DynamicResource PlayerAccent}" Cursor="Hand" IsEnabled="False"
-                                ToolTip="Перемотка" ToolTipService.InitialShowDelay="0" MouseMove="PreviewPosition" AutomationProperties.Name="Позиция в треке"
+                                ToolTipService.InitialShowDelay="0" MouseEnter="PreviewPosition" MouseMove="PreviewPosition" AutomationProperties.Name="Позиция в треке"
                                 IsMoveToPointEnabled="True" SmallChange="5" LargeChange="15"
-                                Thumb.DragStarted="StartSeek" Thumb.DragCompleted="FinishSeek" ValueChanged="ChangePosition"/>
+                                Thumb.DragStarted="StartSeek" Thumb.DragCompleted="FinishSeek" ValueChanged="ChangePosition">
+                            <Slider.ToolTip>
+                                <ToolTip x:Name="SeekPreview" Placement="Bottom" VerticalOffset="2" Width="58"
+                                         HorizontalContentAlignment="Center" FontFamily="Consolas" FontSize="12"
+                                         Padding="4,2" IsHitTestVisible="False"/>
+                            </Slider.ToolTip>
+                        </Slider>
                     </DockPanel>
                     <StackPanel Grid.Column="{DynamicResource TransportColumn}" Grid.Row="{DynamicResource TransportRow}" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{DynamicResource TransportMargin}">
                         <Button Width="44" Height="44" Command="{Binding MoveCommand}" CommandParameter="back" ToolTip="Предыдущий">

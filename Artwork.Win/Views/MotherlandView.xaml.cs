@@ -677,7 +677,10 @@ public partial class MotherlandView : UserControl
         if (Timeline.Template.FindName("PART_Track", Timeline) is Track track)
         {
             var time = track.ValueFromPoint(e.GetPosition(track));
-            if (double.IsFinite(time)) Timeline.ToolTip = FormatTime(Math.Clamp(time, 0, Timeline.Maximum));
+            if (!double.IsFinite(time)) return;
+
+            SeekPreview.Content = FormatTime(Math.Clamp(time, Timeline.Minimum, Timeline.Maximum));
+            SeekPreview.HorizontalOffset = e.GetPosition(Timeline).X - SeekPreview.Width / 2;
         }
     }
 
