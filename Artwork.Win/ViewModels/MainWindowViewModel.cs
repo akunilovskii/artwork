@@ -7,7 +7,6 @@ namespace Artwork.Win.ViewModels;
 public partial class MainWindowViewModel : ObservableObject
 {
     private readonly MotherlandViewModel _motherland;
-    private readonly ScanViewModel _scan;
     private readonly YouTubeViewModel _youTube;
     private readonly SettingsViewModel _settings;
     private CancellationTokenSource? _notificationCancellation;
@@ -18,14 +17,14 @@ public partial class MainWindowViewModel : ObservableObject
     public string PageName => CurrentPage.GetType().Name;
     public MotherlandViewModel Motherland => _motherland;
     public YouTubeViewModel YouTube => _youTube;
-    internal ScanViewModel Library => _scan;
+    internal LocalLibrary Library { get; }
 
     internal async Task RefreshAfterRemovalAsync(bool local, bool remote)
     {
         if (local)
         {
             _youTube.ClearCandidates();
-            await Task.WhenAll(_motherland.MatchFilesAsync(true), _scan.RefreshSongsCommand.ExecuteAsync(null));
+            await Task.WhenAll(_motherland.MatchFilesAsync(true), Library.RefreshAsync());
         }
         if (remote) await _youTube.LoadSongsAsync();
     }
@@ -66,7 +65,7 @@ public partial class MainWindowViewModel : ObservableObject
             {
                 if (_youTube.IsBusy && _youTube.ProgressMessage.Length > 0) return _youTube.ProgressMessage;
                 if (_youTube.Songs.IsLoading) return "Загружаем плейлист…";
-                if (_scan.Songs.IsLoading) return "Читаем медиатеку…";
+                if (Library.Songs.IsLoading) return "Читаем медиатеку…";
             }
             if (CurrentPage == _settings && _settings.IsBusy)
                 return _settings.AuthorizeYouTubeCommand.IsRunning ? "Входим в YouTube…" : "Проверяем MP3…";
@@ -96,7 +95,7 @@ public partial class MainWindowViewModel : ObservableObject
     private bool isNotificationVisible;
 
     public MainWindowViewModel(
-        ScanViewModel scan,
+        LocalLibrary library,
         YouTubeViewModel youTube,
         SettingsViewModel settings,
         IDialogService dialogs,
@@ -110,7 +109,7 @@ public partial class MainWindowViewModel : ObservableObject
             if (!string.IsNullOrWhiteSpace(status)) ShowNotification(status, info: true);
             else if (NotificationInfo) IsNotificationVisible = false;
         };
-        _scan = scan;
+        Library = library;
         _youTube = youTube;
         _settings = settings;
         currentPage = youTube;
@@ -121,7 +120,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             if (e.PropertyName is nameof(_youTube.IsBusy) or nameof(_youTube.ProgressMessage)) RefreshHeader();
         };
-        foreach (var songs in new[] { _scan.Songs, _youTube.Songs })
+        foreach (var songs in new[] { Library.Songs, _youTube.Songs })
             songs.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(songs.IsLoading)) RefreshHeader(); };
         PropertyChanged += (_, e) =>
         {

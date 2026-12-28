@@ -1,14 +1,13 @@
 using System.IO;
 using System.Text.Json;
 using System.Windows.Media.Imaging;
+using Artwork.Win.Services;
 using Artwork.Win.ViewModels;
 
 namespace Artwork.Win.Views;
 
 public partial class MotherlandView
 {
-    private static readonly string ThumbnailPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "MotherlandCovers.json");
     private readonly Dictionary<string, BitmapSource> _recentCovers = [];
     private readonly SemaphoreSlim _cacheWriter = new(1, 1);
 
@@ -19,8 +18,8 @@ public partial class MotherlandView
             var saved = await Task.Run(() =>
             {
                 var result = new Dictionary<string, BitmapSource>();
-                if (!File.Exists(ThumbnailPath) || new FileInfo(ThumbnailPath).Length > 4_000_000) return result;
-                using var input = File.OpenRead(ThumbnailPath);
+                if (!File.Exists(AppPaths.Thumbnails) || new FileInfo(AppPaths.Thumbnails).Length > 4_000_000) return result;
+                using var input = File.OpenRead(AppPaths.Thumbnails);
                 var images = JsonSerializer.Deserialize<Dictionary<string, byte[]>>(input);
                 if (images == null) return result;
                 foreach (var (key, data) in images.Take(48))
@@ -68,9 +67,9 @@ public partial class MotherlandView
                     encoder.Save(output);
                     saved[key] = output.ToArray();
                 }
-                Directory.CreateDirectory(Path.GetDirectoryName(ThumbnailPath)!);
-                File.WriteAllBytes(ThumbnailPath + ".tmp", JsonSerializer.SerializeToUtf8Bytes(saved));
-                File.Move(ThumbnailPath + ".tmp", ThumbnailPath, true);
+                Directory.CreateDirectory(AppPaths.Root);
+                File.WriteAllBytes(AppPaths.Thumbnails + ".tmp", JsonSerializer.SerializeToUtf8Bytes(saved));
+                File.Move(AppPaths.Thumbnails + ".tmp", AppPaths.Thumbnails, true);
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or

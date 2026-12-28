@@ -17,18 +17,14 @@ public interface ISettingsStore
 
 public sealed class SettingsStore(JsonSerializerOptions jsonOptions) : ISettingsStore
 {
-    private static readonly string SettingsDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork");
-    private static readonly string SettingsPath = Path.Combine(SettingsDirectory, "settings.json");
-
     public AppSettings Current { get; private set; } = new();
     public event EventHandler? SettingsChanged;
 
     public AppSettings Load()
     {
-        var migrating = !File.Exists(SettingsPath);
+        var migrating = !File.Exists(AppPaths.Settings);
         var source = migrating ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "Artwork", "settings.json") : SettingsPath;
+            "Artwork", "settings.json") : AppPaths.Settings;
         if (File.Exists(source))
         {
             var json = File.ReadAllText(source);
@@ -45,8 +41,8 @@ public sealed class SettingsStore(JsonSerializerOptions jsonOptions) : ISettings
 
         if (migrating)
         {
-            var appearance = Path.Combine(SettingsDirectory, "Appearance.txt");
-            var window = Path.Combine(SettingsDirectory, "WindowSize.json");
+            var appearance = Path.Combine(AppPaths.Root, "Appearance.txt");
+            var window = Path.Combine(AppPaths.Root, "WindowSize.json");
             if (File.Exists(appearance)) Current.Appearance = File.ReadAllText(appearance).Trim();
             if (File.Exists(window))
             {
@@ -61,14 +57,14 @@ public sealed class SettingsStore(JsonSerializerOptions jsonOptions) : ISettings
     public void SaveState()
     {
         if (Environment.GetCommandLineArgs().Contains("--preview")) return;
-        Directory.CreateDirectory(SettingsDirectory);
+        Directory.CreateDirectory(AppPaths.Root);
         var state = JsonSerializer.SerializeToNode(Current, jsonOptions)!.AsObject();
         state.Remove(nameof(Current.YouTubeClientSecret));
         state.Remove(nameof(Current.YouTubeRefreshToken));
         var credentials = JsonSerializer.SerializeToUtf8Bytes(new[] { Current.YouTubeClientSecret, Current.YouTubeRefreshToken });
         state["ProtectedYouTube"] = Convert.ToBase64String(ProtectedData.Protect(credentials, null, DataProtectionScope.CurrentUser));
-        File.WriteAllText(SettingsPath + ".tmp", state.ToJsonString(jsonOptions));
-        File.Move(SettingsPath + ".tmp", SettingsPath, true);
+        File.WriteAllText(AppPaths.Settings + ".tmp", state.ToJsonString(jsonOptions));
+        File.Move(AppPaths.Settings + ".tmp", AppPaths.Settings, true);
     }
 
     public void Save()

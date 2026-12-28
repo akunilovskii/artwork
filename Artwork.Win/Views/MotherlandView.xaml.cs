@@ -224,7 +224,7 @@ public partial class MotherlandView : UserControl
             await model.MatchFilesAsync(true);
             if (CatalogPanel.IsVisible && _catalogLoad == null) await LoadCatalogAsync(false);
             if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell && shell.Section is YouTubeViewModel)
-                shell.Library.Initialize();
+                await shell.Library.RefreshAsync();
         }
         catch (OperationCanceledException) { }
         finally { if (_fileChange == change) _fileChange = null; }
@@ -378,8 +378,7 @@ public partial class MotherlandView : UserControl
     {
         model.Connection = "Открываем VK…";
         var port = _proxy?.Port ?? 0;
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Artwork", "VKProxyProfile");
+        var folder = AppPaths.VkBrowser;
         var flags = port == 0 ? "--no-proxy-server" : $"--proxy-server=http://127.0.0.1:{port} --disable-quic";
         // Keep the hidden VK page off the GPU. WPF and the YouTube player use separate rendering paths.
         flags += " --disable-gpu";

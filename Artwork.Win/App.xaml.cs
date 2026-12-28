@@ -52,7 +52,7 @@ public partial class App : Application
         registrations.AddSingleton<IArtworkService, ArtworkService>();
         registrations.AddSingleton<IScanWorkflowService, ScanWorkflowService>();
         registrations.AddSingleton<IYouTubeWorkflowService, YouTubeWorkflowService>();
-        registrations.AddSingleton<ScanViewModel>();
+        registrations.AddSingleton<LocalLibrary>();
         registrations.AddSingleton<YouTubeViewModel>();
         registrations.AddSingleton<SettingsViewModel>();
         registrations.AddSingleton<MainWindowViewModel>();

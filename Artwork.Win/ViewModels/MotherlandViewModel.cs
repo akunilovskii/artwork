@@ -37,8 +37,6 @@ public partial class MotherlandViewModel : ObservableObject
     [ObservableProperty] private string connection = "";
     [ObservableProperty] private bool openConnection;
 
-    private static readonly string PathName = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "MotherlandBest.json");
     private readonly IDialogService _dialogs;
     private MotherlandQueue? _queue;
     [ObservableProperty] private int mode = 4;
@@ -225,7 +223,7 @@ public partial class MotherlandViewModel : ObservableObject
     {
         try
         {
-            var queue = MotherlandQueue.Load(PathName);
+            var queue = MotherlandQueue.Load(AppPaths.VkQueue);
             if (queue.Tracks.Count == 0) return queue;
             var index = LocalMusicIndex.Scan(folder);
             foreach (var track in queue.Tracks)
@@ -245,9 +243,9 @@ public partial class MotherlandViewModel : ObservableObject
         if (_queue != null) return;
         try
         {
-            _queue = snapshot ?? MotherlandQueue.Load(PathName);
-            var oldFile = Path.Combine(Path.GetDirectoryName(PathName)!, "Motherland.json");
-            if (!File.Exists(PathName) && File.Exists(oldFile))
+            _queue = snapshot ?? MotherlandQueue.Load(AppPaths.VkQueue);
+            var oldFile = Path.Combine(AppPaths.Root, "Motherland.json");
+            if (!File.Exists(AppPaths.VkQueue) && File.Exists(oldFile))
                 _queue.Decisions = MotherlandQueue.Load(oldFile).Decisions;
             var savedMode = Preferences.FilterMode is >= 0 and <= 4 ? Preferences.FilterMode : 4;
             if (Mode == savedMode) Refresh();
@@ -280,7 +278,7 @@ public partial class MotherlandViewModel : ObservableObject
     private void Save()
     {
         if (Environment.GetCommandLineArgs().Contains("--preview")) return;
-        try { _queue?.Save(PathName); }
+        try { _queue?.Save(AppPaths.VkQueue); }
         catch (Exception ex) { _dialogs.ShowMessage("Queue could not be saved", ex.Message); }
     }
 

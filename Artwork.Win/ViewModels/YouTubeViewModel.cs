@@ -16,7 +16,7 @@ public partial class YouTubeViewModel : ObservableObject
     private readonly IYouTubeWorkflowService _workflow;
     private readonly ISettingsStore _settingsStore;
     private readonly IDialogService _dialogs;
-    private readonly ScanViewModel _library;
+    private readonly LocalLibrary _library;
     private readonly Dictionary<string, YouTubeCandidateItem> _matches = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> _videoSeconds = new(StringComparer.Ordinal);
     private PlaylistIndex? _index;
@@ -86,7 +86,7 @@ public partial class YouTubeViewModel : ObservableObject
     public bool CanSort => CanEdit && _rows.Count(row => row.InPlaylist == true) > 1;
 
     public YouTubeViewModel(IYouTubeWorkflowService workflow, ISettingsStore settingsStore,
-        IDialogService dialogs, ScanViewModel library)
+        IDialogService dialogs, LocalLibrary library)
     {
         _workflow = workflow;
         _settingsStore = settingsStore;
@@ -510,7 +510,7 @@ public partial class YouTubeViewModel : ObservableObject
 
     public async Task EnsurePlaylistsLoadedAsync()
     {
-        _library.Initialize();
+        _ = _library.RefreshAsync();
         _ = CheckFolderAsync();
         if ((Playlists.Count == 0 || !_settingsStore.Current.HasYouTubeCredentials) && !IsBusy)
         {
@@ -522,7 +522,7 @@ public partial class YouTubeViewModel : ObservableObject
     private Task RefreshPlaylistsAsync()
     {
         if (IsBusy) return Task.CompletedTask;
-        _library.Initialize();
+        _ = _library.RefreshAsync();
         return Task.WhenAll(LoadPlaylistsAsync(), CheckFolderAsync());
     }
 

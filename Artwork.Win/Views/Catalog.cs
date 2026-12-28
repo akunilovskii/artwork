@@ -1,12 +1,9 @@
-using System.IO;
-using System.Net;
-using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
-using Artwork.Core.Models;
 using Artwork.Core.Services;
+using Artwork.Win.Services;
 using Artwork.Win.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Web.WebView2.Wpf;
@@ -15,23 +12,21 @@ namespace Artwork.Win.Views;
 
 public partial class MotherlandView
 {
-    private sealed class CatalogRow(CatalogSong song, bool rejected, bool saved, bool active) : ObservableObject
+    private sealed class CatalogRow(CatalogEntry entry) : ObservableObject
     {
-        public CatalogSong Song => song;
-        public string Title => song.Track.Title;
-        public string Artist => song.Track.Artist;
-        public string Date => song.Added.ToLocalTime().ToString("dd.MM.yy");
-        public string Duration => SongItem.FormatDuration(song.Track.Seconds);
-        public bool CanReject => !saved;
-        public bool Rejected { get; set; } = rejected;
-        public bool Active => active;
-        public string Action => saved ? "Одобрено" : Rejected ? "Вернуть" : "Отклонить";
+        public CatalogSong Song => entry.Song;
+        public string Title => Song.Track.Title;
+        public string Artist => Song.Track.Artist;
+        public string Date => Song.Added.ToLocalTime().ToString("dd.MM.yy");
+        public string Duration => SongItem.FormatDuration(Song.Track.Seconds);
+        public bool CanReject => !entry.Saved;
+        public bool Rejected { get; set; } = entry.Rejected;
+        public bool Active => entry.Active;
+        public string Action => entry.Saved ? "Одобрено" : Rejected ? "Вернуть" : "Отклонить";
         private BitmapSource? _thumbnail;
         public BitmapSource? Thumbnail { get => _thumbnail; set => SetProperty(ref _thumbnail, value); }
     }
 
-    private static readonly string CatalogPath = Path.Combine(Environment.GetFolderPath(
-        Environment.SpecialFolder.LocalApplicationData), "Artwork", "Motherland.sqlite");
     private List<CatalogRow> _catalogRows = [];
     private int _catalogPage;
     private bool _ascending;
@@ -48,8 +43,7 @@ public partial class MotherlandView
     private Task ShowCatalogAsync()
     {
         CatalogFilter.SelectedIndex = Math.Clamp(Model.Preferences.CatalogFilter, 0, 4);
-        CatalogPanel.Visibility = Visibility.Visible;
-        return LoadCatalogAsync(true);
+        return LoadCatalogAsync(online: true);
     }
 
     private async void RefreshCatalog(object sender, RoutedEventArgs e) => await LoadCatalogAsync(true);
@@ -71,48 +65,33 @@ public partial class MotherlandView
     {
         _catalogLoad?.Cancel();
         using var request = _catalogLoad = new CancellationTokenSource();
+        if (online) CatalogPanel.Visibility = Visibility.Visible;
         var token = request.Token;
-        var folder = Model.MusicFolder;
+        var library = new CatalogLibrary(Model.MusicFolder);
         var proxy = _proxy;
+
+        void ShowRows(List<CatalogEntry> entries)
+        {
+            token.ThrowIfCancellationRequested();
+            var thumbnails = _catalogRows.Where(row => row.Thumbnail != null).ToDictionary(row => row.Song, row => row.Thumbnail);
+            _catalogRows = entries.Select(entry => new CatalogRow(entry)
+            {
+                Thumbnail = thumbnails.GetValueOrDefault(entry.Song)
+            }).ToList();
+            RenderCatalog();
+        }
+
         using var notice = Operation("Открываем каталог…");
         try
         {
-            async Task ReadAsync()
-            {
-                var rows = await Task.Run(() =>
-                {
-                    using var db = new MotherlandCatalog(CatalogPath);
-                    var local = LocalMusicIndex.Scan(folder);
-                    return db.Read().Select(x => new CatalogRow(x.Song, x.Rejected,
-                        local.Find(x.Song.Track) != null, x.Active)).ToList();
-                }, token);
-                token.ThrowIfCancellationRequested();
-                _catalogRows = rows;
-                RenderCatalog();
-            }
-
-            await ReadAsync();
+            ShowRows(await library.ReadAsync(token));
             if (!online) return;
             if (proxy == null)
             {
                 CatalogSummary.Text = "Локальная копия · Для обновления подключи VPN в настройках.";
                 return;
             }
-            using var client = new HttpClient(new HttpClientHandler
-            {
-                Proxy = new WebProxy("http://127.0.0.1:" + proxy.Port), AllowAutoRedirect = false
-            }) { Timeout = TimeSpan.FromSeconds(25), MaxResponseContentBufferSize = 16_000_000 };
-            var json = await client.GetStringAsync(MotherlandCatalog.Endpoint, token);
-            var legacy = Path.Combine(Path.GetDirectoryName(CatalogPath)!, "MotherlandBest.json");
-            await Task.Run(() =>
-            {
-                var songs = MotherlandCatalog.Parse(json);
-                var queue = MotherlandQueue.Load(legacy);
-                token.ThrowIfCancellationRequested();
-                using var db = new MotherlandCatalog(CatalogPath);
-                db.Update(songs, queue);
-            }, token);
-            await ReadAsync();
+            ShowRows(await library.RefreshAsync(proxy.Port, token));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception)
@@ -167,7 +146,7 @@ public partial class MotherlandView
         RenderCatalog();
     }
 
-    private async void RenderCatalog(bool reset = false)
+    private void RenderCatalog(bool reset = false)
     {
         if (CatalogRows == null || !IsLoaded || CatalogPanel.Visibility != Visibility.Visible) return;
         var query = CatalogQuery.Text.Trim();
@@ -190,8 +169,13 @@ public partial class MotherlandView
         if (_searchView == null) CatalogSummary.Text = CatalogHint;
         CatalogRows.ItemsSource = page;
         if (page.Length > 0) CatalogRows.ScrollIntoView(page[0]);
+        _ = LoadCatalogCoversAsync(page);
+    }
+
+    private async Task LoadCatalogCoversAsync(CatalogRow[] page)
+    {
         _coversLoad?.Cancel();
-        if (_proxy == null) return;
+        if (_proxy == null || page.All(row => row.Thumbnail != null || row.Song.Cover == null)) return;
         using var covers = _coversLoad = new CancellationTokenSource();
         try
         {
@@ -212,8 +196,7 @@ public partial class MotherlandView
         if (sender is not Button { DataContext: CatalogRow { CanReject: true } row }) return;
         try
         {
-            using var db = new MotherlandCatalog(CatalogPath);
-            db.Reject(row.Song.Track.Key, !row.Rejected);
+            CatalogLibrary.SetRejected(row.Song.Track.Key, !row.Rejected);
             row.Rejected = !row.Rejected;
             RenderCatalog();
         }

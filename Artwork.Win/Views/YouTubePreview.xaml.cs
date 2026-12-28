@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using Artwork.Win.Services;
 using Artwork.Win.ViewModels;
 using Microsoft.Web.WebView2.Core;
 
@@ -128,8 +129,7 @@ public partial class YouTubePreview : UserControl
         if (_closed) return;
         try
         {
-            var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Artwork", "YouTubePreview");
+            var profile = AppPaths.YouTubeBrowser;
             // The click happens in WPF, outside the player document. Only this dedicated profile autoplays.
             var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profile,
                 options: new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required"));

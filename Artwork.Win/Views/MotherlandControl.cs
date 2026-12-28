@@ -33,12 +33,8 @@ public partial class MotherlandView
         {
             case "status": break;
             case "catalog" when value is "open" or "status" or "close":
-                if (value == "open")
-                {
-                    CatalogPanel.Visibility = Visibility.Visible;
-                    await LoadCatalogAsync(true);
-                }
-                else if (value == "close") CloseCatalog(this, new RoutedEventArgs());
+                if (value == "open") await ShowCatalogAsync();
+                else if (value == "close") HideCatalog();
                 return new
                 {
                     visible = CatalogPanel.IsVisible, total = _catalogRows.Count(x => x.Active),
