@@ -264,10 +264,9 @@ public partial class MotherlandViewModel : ObservableObject
         catch (Exception ex) { Status = ex.Message; }
     }
 
-    internal void RememberCatalog(bool open, int filter)
+    internal void RememberCatalogFilter(int filter)
     {
-        if (Preferences.YandexCatalog == open && Preferences.CatalogFilter == filter) return;
-        Preferences.YandexCatalog = open;
+        if (Preferences.CatalogFilter == filter) return;
         Preferences.CatalogFilter = filter;
         SavePreferences();
     }

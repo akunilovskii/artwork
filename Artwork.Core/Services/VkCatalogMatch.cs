@@ -20,6 +20,10 @@ public static partial class VkCatalogMatch
     private static string[] Credits(string value) =>
         CreditSeparator().Split(value).Select(Normalize).Where(part => part.Length > 0).Order(StringComparer.Ordinal).ToArray();
 
+    public static bool SameRecording(MotherlandTrack track, VkCandidate candidate) =>
+        track.Available && !string.IsNullOrWhiteSpace(candidate.Id) && track.Id == candidate.Id &&
+        Select(track, [candidate]).Choice != null;
+
     public static VkSelection Select(MotherlandTrack target, IEnumerable<VkCandidate> results)
     {
         var title = Normalize(target.Title);

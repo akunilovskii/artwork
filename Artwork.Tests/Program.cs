@@ -13,6 +13,13 @@ static void Check(bool condition, string description)
 {
     var target = new MotherlandTrack("ya:1", "Всё и сразу", "Привет, TERELYA", true, 159);
     var exact = new VkCandidate("все и сразу", "TERELYA , Привет", 159, "vk1");
+    var queueTrack = target with { Id = exact.Id };
+    Check(VkCatalogMatch.SameRecording(queueTrack, exact), "Route an exact VK search match to its existing playlist row");
+    Check(!VkCatalogMatch.SameRecording(queueTrack, exact with { Id = "different" }) &&
+        !VkCatalogMatch.SameRecording(queueTrack, exact with { Title = "Всё и сразу (Live)" }) &&
+        !VkCatalogMatch.SameRecording(queueTrack with { Available = false }, exact) &&
+        !VkCatalogMatch.SameRecording(queueTrack with { Id = "" }, exact with { Id = "" }),
+        "Never route a different, unavailable or unidentified VK recording to the playlist");
     var close = exact with { Seconds = 158, Id = "vk2" };
     var farther = exact with { Seconds = 162, Id = "vk3" };
     Check(VkCatalogMatch.Select(target, [farther, close, exact]).Choice == exact,

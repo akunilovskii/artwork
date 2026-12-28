@@ -358,8 +358,6 @@ public partial class MotherlandView : UserControl
             if (Browser == null) return;
             ConnectionForm.SetActive(server);
             Browser.CoreWebView2.Navigate(Url);
-            if (model.Preferences.YandexCatalog ?? proxy != null)
-                _ = ShowCatalogAsync();
             if (remember)
             {
                 model.OpenConnection = false;
@@ -812,6 +810,11 @@ public partial class MotherlandView : UserControl
     private async void Listen(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: PlayerRow { Available: true } row }) return;
+        await ListenToRowAsync(row);
+    }
+
+    private async Task ListenToRowAsync(PlayerRow row)
+    {
         Model.Selected = row;
         Tracks.Focus();
         if (_requested?.Id == row.Id &&

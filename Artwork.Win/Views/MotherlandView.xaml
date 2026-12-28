@@ -567,7 +567,7 @@
                                 <DataTemplate>
                                     <Grid Height="{DynamicResource CatalogHeight}">
                                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <Button HorizontalContentAlignment="Stretch" Padding="8,0" MinHeight="0" AutomationProperties.Name="{Binding Song.Track.Label}" Cursor="Hand" Click="SearchCatalogVk" ToolTip="Найти в музыке VK">
+                                        <Button HorizontalContentAlignment="Stretch" Padding="8,0" MinHeight="0" AutomationProperties.Name="{Binding Song.Track.Label}" Cursor="Hand" Click="SearchCatalogVk" ToolTip="Воспроизвести из очереди VK или найти в VK">
                                             <Grid>
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="62"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
                                                 <Image Source="{Binding Thumbnail}" Width="{DynamicResource CatalogThumb}" Height="{DynamicResource CatalogThumb}" HorizontalAlignment="Left"/>

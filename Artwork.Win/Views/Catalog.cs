@@ -37,12 +37,11 @@ public partial class MotherlandView
     private bool _ascending;
     private CancellationTokenSource? _catalogLoad;
     private CancellationTokenSource? _coversLoad;
-    private const string CatalogHint = "Нажми на трек для поиска в VK · Приоритет у ближайшей длительности";
+    private const string CatalogHint = "Треки из очереди VK открываются в плеере · Для остальных доступен поиск";
     private WebView2? _searchView;
 
     private async void OpenCatalog(object sender, RoutedEventArgs e)
     {
-        Model.RememberCatalog(true, Model.Preferences.CatalogFilter);
         await ShowCatalogAsync();
     }
 
@@ -57,7 +56,6 @@ public partial class MotherlandView
 
     private void CloseCatalog(object sender, RoutedEventArgs e)
     {
-        Model.RememberCatalog(false, CatalogFilter.SelectedIndex);
         HideCatalog();
     }
 
@@ -129,7 +127,7 @@ public partial class MotherlandView
     {
         if (!IsLoaded || !CatalogPanel.IsVisible) return;
         DisposeSearch();
-        Model.RememberCatalog(true, CatalogFilter.SelectedIndex);
+        Model.RememberCatalogFilter(CatalogFilter.SelectedIndex);
         RenderCatalog(true);
     }
     private void QueryCatalog(object sender, TextChangedEventArgs e)
@@ -304,6 +302,7 @@ public partial class MotherlandView
         if (sender is not Button { DataContext: CatalogRow row }) return;
         using var work = Operation("Ищем в VK…");
         DisposeSearch();
+        var revision = _playRevision;
         var view = _searchView = new WebView2();
         VkSearchHost.Content = view;
         CatalogSummary.Text = $"Поиск VK · {row.Duration} · {row.Title} / {row.Artist}";
@@ -324,7 +323,17 @@ public partial class MotherlandView
                     !Uri.TryCreate(message.Source, UriKind.Absolute, out var uri) || uri.GetLeftPart(UriPartial.Authority) != "https://vk.ru") return;
                 awaitingRows = false;
                 await SelectVkResultAsync(view, row);
-                if (_searchView == view) ShowVkResult.Visibility = Visibility.Visible;
+                if (_searchView != view) return;
+                // Reuse the playlist action only for the same VK recording and a still-current click.
+                if (_vkChoice is { Id.Length: > 0 } chosen && revision == _playRevision &&
+                    CatalogPanel.IsVisible && Model.PlaybackRow(chosen.Id) is { Available: true } track &&
+                    VkCatalogMatch.SameRecording(track.Track, chosen))
+                {
+                    HideCatalog();
+                    await ListenToRowAsync(track);
+                    return;
+                }
+                ShowVkResult.Visibility = Visibility.Visible;
             };
             core.DOMContentLoaded += async (_, _) =>
             {
