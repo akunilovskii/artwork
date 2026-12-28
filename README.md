@@ -33,11 +33,11 @@ Use **Настройки** and **Войти в YouTube** to grant access with a 
 | **Все** | Local files, even when the playlist is empty or offline. |
 | **Нет в плейлисте** | Local recordings missing from the selected playlist after a successful read. |
 | **Проверить** | Matches that need a listening check. |
-| **YouTube Music** | The actual playlist in service order, including videos without local files. Click the track cell to listen. |
+| **Плейлист** | The actual playlist in service order, including videos without local files. Click the track cell to listen. |
 
 ### Confirm or replace a version
 
-Each 58-DIP row starts with a checkbox. It is disabled until there is a match ready to add. Confirm uncertain versions first. Tracks already in the playlist cannot be selected for addition. The header checkbox selects or clears only eligible matches in the current filter and search results. A dash indicates partial selection. Hidden selections remain included in the Add count. Click either recording to listen. YouTube thumbnails are loaded from the video ID and may differ from local covers. The source cards separate the configured folder from the playlist. Search, filters and commands share one toolbar that wraps on smaller windows.
+Each 58-DIP row starts with a checkbox. It is disabled until there is a match ready to add. Confirm uncertain versions first. Tracks already in the playlist cannot be selected for addition. The header checkbox selects or clears only eligible matches in the current filter and search results. A dash indicates partial selection. Hidden selections remain included in the Add count. Click either recording to listen. YouTube thumbnails are loaded from the video ID and may differ from local covers. The source cards separate the configured folder from the playlist. The segmented control groups the four library views. **Плейлист** shows the whole YouTube Music playlist. Ordering, matching and adding tracks are grouped to the right. On narrow windows the view selector moves below the search and commands.
 
 - **Same recording.** Click **Подтвердить** or its check mark. The row leaves **Проверить** and shows its normal status. Artwork remembers the file path, artist, title, duration and video ID. Confirmation alone leaves the playlist unchanged.
 - **Different recording.** Click the magnifier in the actions cell. Edit the query in **Другие версии** and press Enter or click **Искать**. Artwork examines up to 15 results, excludes the current video and existing playlist entries, then prioritizes title matches and similar durations. Click a result to listen.

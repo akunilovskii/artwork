@@ -16,10 +16,14 @@ public partial class LibraryView : UserControl
 
     private void ArrangeCommands(object sender, SizeChangedEventArgs e)
     {
+        if (FilterOptions == null || Commands == null) return;
         var available = Toolbar.ActualWidth - Commands.ActualWidth - 8;
-        var inline = available >= 194;
-        const double filterWidth = 448;
-        var wide = available >= filterWidth + 122;
+        var inline = available >= 160;
+        // The grid can constrain the panel itself, but a horizontal stack measures its buttons unconstrained.
+        var buttons = FilterOptions.Children.Cast<UIElement>().Sum(button => button.DesiredSize.Width);
+        var filterWidth = Math.Ceiling(buttons) + Filters.Padding.Left + Filters.Padding.Right + 12;
+        var wide = available >= filterWidth + 112;
+        GroupDivider.Visibility = wide ? Visibility.Visible : Visibility.Hidden;
         var searchSpace = inline ? available : Toolbar.ActualWidth;
         TrackSearch.Width = wide ? Math.Min(240, available - filterWidth) : Math.Clamp(searchSpace, 0, 240);
         Grid.SetColumnSpan(TrackSearch, inline ? 1 : 3);
