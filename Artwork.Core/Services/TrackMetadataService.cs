@@ -1,253 +1,47 @@
-using Artwork.Models;
-using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Artwork.Core.Configuration;
+using Artwork.Core.Models;
+using TagLib;
 
 namespace Artwork.Core.Services;
 
-public interface ITrackMetadataService
+internal sealed class TrackMetadataService(AppSettings settings)
 {
-    Task<TrackInfo> ExtractTrackInfoAsync(string filePath);
-    Task UpdateTrackMetadataAsync(TrackInfo trackInfo);
-    Task UpdateTrackMetadataAndEmbedArtworkAsync(TrackInfo trackInfo, string? coverUrl, int artworkSize, int jpegQuality, IArtworkService artwork, SemaphoreSlim? semaphore = null);
-}
+    private readonly Regex _filenamePattern = CreateFilenamePattern(settings.FilenamePattern);
+    private readonly string _folderName = new DirectoryInfo(settings.MusicFolder).Name;
 
-public class TrackMetadataService(string defaultAlbum = "Russian Indie", string pattern = "%artist% - %title%") : ITrackMetadataService
-{
-    private readonly string defaultAlbum = defaultAlbum;
-    private readonly Regex filenamePattern = CreateFilenamePattern(pattern);
-
-    public async Task<TrackInfo> ExtractTrackInfoAsync(string filePath)
+    public TrackInfo? Inspect(Tag tag, string path)
     {
-        var swTotal = Stopwatch.StartNew();
-        Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] ExtractTrackInfoAsync START for {filePath}");
-        TagLib.File? tfile = null;
-        try
+        var artist = tag.FirstPerformer?.Trim();
+        if (string.IsNullOrEmpty(artist)) artist = tag.JoinedPerformers?.Trim() ?? "";
+        var title = tag.Title?.Trim() ?? "";
+        var album = tag.Album?.Trim() ?? "";
+        var albumArtist = tag.FirstAlbumArtist?.Trim() ?? "";
+        var hasArtwork = tag.Pictures is { Length: > 0 };
+        if (artist.Length > 0 && title.Length > 0 && albumArtist.Length > 0 &&
+            (album.Length > 0 || settings.KeepExistingAlbum) && hasArtwork) return null;
+
+        if (artist.Length == 0 || title.Length == 0)
         {
-            var sw = Stopwatch.StartNew();
-            try
-            {
-                tfile = TagLib.File.Create(filePath);
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Create DONE in {sw.ElapsedMilliseconds}ms for {filePath}");
-            }
-            catch (Exception ex)
-            {
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Create ERROR after {sw.ElapsedMilliseconds}ms for {filePath}: {ex}");
-                throw;
-            }
-
-            var artist = tfile.Tag.FirstPerformer?.Trim();
-            if (string.IsNullOrEmpty(artist))
-                artist = tfile.Tag.JoinedPerformers?.Trim();
-
-            var trackInfo = new TrackInfo
-            {
-                FilePath = filePath,
-                Artist = artist ?? string.Empty,
-                Title = tfile.Tag.Title?.Trim() ?? string.Empty,
-                AlbumArtist = tfile.Tag.AlbumArtists?.FirstOrDefault()?.Trim(),
-                Album = tfile.Tag.Album?.Trim()
-            };
-
-            // If metadata is missing, try to extract from filename
-            if (string.IsNullOrWhiteSpace(trackInfo.Artist) || string.IsNullOrWhiteSpace(trackInfo.Title))
-            {
-                var name = Path.GetFileNameWithoutExtension(filePath);
-                var match = filenamePattern.Match(name);
-                if (match.Success)
-                {
-                    if (string.IsNullOrWhiteSpace(trackInfo.Artist))
-                        trackInfo.Artist = match.Groups["artist"].Value.Trim();
-                    if (string.IsNullOrWhiteSpace(trackInfo.Title))
-                        trackInfo.Title = match.Groups["title"].Value.Trim();
-                }
-            }
-
-            swTotal.Stop();
-            Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] ExtractTrackInfoAsync DONE for {filePath} in {swTotal.ElapsedMilliseconds}ms");
-            return trackInfo;
+            var match = _filenamePattern.Match(Path.GetFileNameWithoutExtension(path));
+            if (artist.Length == 0) artist = match.Groups["artist"].Value.Trim();
+            if (title.Length == 0) title = match.Groups["title"].Value.Trim();
         }
-        finally
-        {
-            // Dispose TagLib file if created
-            try { tfile?.Dispose(); } catch { }
-        }
+        if (album.Length == 0 && !settings.KeepExistingAlbum) album = _folderName;
+        if (settings.AlbumArtistVariousArtists) albumArtist = "Various Artists";
+        else if (albumArtist.Length == 0) albumArtist = artist;
+        return new TrackInfo(artist, title, albumArtist, album, hasArtwork);
     }
 
-    public async Task UpdateTrackMetadataAsync(TrackInfo trackInfo)
+    public static void Apply(Tag tag, TrackInfo track, byte[]? jpeg)
     {
-        var swTotal = Stopwatch.StartNew();
-        Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] UpdateTrackMetadataAsync START for {trackInfo.FilePath}");
-
-        TagLib.File? tfile = null;
-        try
-        {
-            var sw = Stopwatch.StartNew();
-            try
-            {
-                tfile = TagLib.File.Create(trackInfo.FilePath);
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Create DONE in {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}");
-            }
-            catch (Exception ex)
-            {
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Create ERROR after {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}: {ex}");
-                throw;
-            }
-
-            // Apply tag updates (fast, in-memory)
-            sw.Restart();
-            try
-            {
-                tfile.Tag.Performers = new[] { trackInfo.Artist };
-                tfile.Tag.AlbumArtists = new[] { trackInfo.AlbumArtist ?? trackInfo.Artist };
-                tfile.Tag.Title = trackInfo.Title;
-                tfile.Tag.Album = string.IsNullOrWhiteSpace(trackInfo.Album) ? defaultAlbum : trackInfo.Album;
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] Tag update in-memory DONE in {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}");
-            }
-            catch (Exception ex)
-            {
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] Tag update ERROR after {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}: {ex}");
-                throw;
-            }
-
-            // Save on background thread but measure time (this is likely to block on network shares)
-            sw.Restart();
-            try
-            {
-                await Task.Run(() => tfile.Save());
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Save DONE in {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}");
-            }
-            catch (Exception ex)
-            {
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Save ERROR after {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}: {ex}");
-                throw;
-            }
-
-            swTotal.Stop();
-            Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] UpdateTrackMetadataAsync COMPLETED in {swTotal.ElapsedMilliseconds}ms for {trackInfo.FilePath}");
-        }
-        finally
-        {
-            try { tfile?.Dispose(); } catch { }
-        }
-    }
-
-    public async Task UpdateTrackMetadataAndEmbedArtworkAsync(TrackInfo trackInfo, string? coverUrl, int artworkSize, int jpegQuality, IArtworkService artwork, SemaphoreSlim? semaphore = null)
-    {
-        var swTotal = Stopwatch.StartNew();
-        Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] UpdateTrackMetadataAndEmbedArtworkAsync START for {trackInfo.FilePath}");
-
-        TagLib.File? tfile = null;
-        try
-        {
-            var sw = Stopwatch.StartNew();
-            try
-            {
-                tfile = TagLib.File.Create(trackInfo.FilePath);
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Create DONE in {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}");
-            }
-            catch (Exception ex)
-            {
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Create ERROR after {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}: {ex}");
-                throw;
-            }
-
-            // Apply tag updates (fast, in-memory)
-            sw.Restart();
-            try
-            {
-                tfile.Tag.Performers = new[] { trackInfo.Artist };
-                tfile.Tag.AlbumArtists = new[] { trackInfo.AlbumArtist ?? trackInfo.Artist };
-                tfile.Tag.Title = trackInfo.Title;
-                tfile.Tag.Album = string.IsNullOrWhiteSpace(trackInfo.Album) ? defaultAlbum : trackInfo.Album;
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] Tag update in-memory DONE in {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}");
-            }
-            catch (Exception ex)
-            {
-                sw.Stop();
-                Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] Tag update ERROR after {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}: {ex}");
-                throw;
-            }
-
-            // Embed artwork using the same file handle if URL provided
-            if (!string.IsNullOrEmpty(coverUrl))
-            {
-                try
-                {
-                    await artwork.DownloadAndEmbedArtworkWithFileAsync(coverUrl, tfile, artworkSize, jpegQuality, semaphore);
-                    Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] Artwork embedded for {trackInfo.FilePath}");
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] Artwork embedding ERROR for {trackInfo.FilePath}: {ex}");
-                    // Don't throw - allow metadata to be saved even if artwork embedding fails
-                    // Still need to save the file for metadata updates
-                    sw.Restart();
-                    try
-                    {
-                        if (semaphore != null)
-                        {
-                            await semaphore.WaitAsync();
-                            try
-                            {
-                                await Task.Run(() => tfile.Save());
-                            }
-                            finally
-                            {
-                                semaphore.Release();
-                            }
-                        }
-                        else
-                        {
-                            await Task.Run(() => tfile.Save());
-                        }
-                        sw.Stop();
-                        Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Save DONE in {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}");
-                    }
-                    catch (Exception saveEx)
-                    {
-                        sw.Stop();
-                        Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Save ERROR after {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}: {saveEx}");
-                        throw;
-                    }
-                    throw;
-                }
-            }
-            else
-            {
-                // No artwork URL - just save metadata
-                sw.Restart();
-                try
-                {
-                    await Task.Run(() => tfile.Save());
-                    sw.Stop();
-                    Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Save DONE in {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}");
-                }
-                catch (Exception ex)
-                {
-                    sw.Stop();
-                    Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] TagLib.File.Save ERROR after {sw.ElapsedMilliseconds}ms for {trackInfo.FilePath}: {ex}");
-                    throw;
-                }
-            }
-
-            swTotal.Stop();
-            Debug.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [T:{Environment.CurrentManagedThreadId}] UpdateTrackMetadataAndEmbedArtworkAsync COMPLETED in {swTotal.ElapsedMilliseconds}ms for {trackInfo.FilePath}");
-        }
-        finally
-        {
-            try { tfile?.Dispose(); } catch { }
-        }
+        // Preserve existing credits, including multiple performers, and never replace a user's cover.
+        if (string.IsNullOrWhiteSpace(tag.FirstPerformer)) tag.Performers = [track.Artist];
+        if (string.IsNullOrWhiteSpace(tag.Title)) tag.Title = track.Title;
+        if (string.IsNullOrWhiteSpace(tag.Album) && track.Album.Length > 0) tag.Album = track.Album;
+        if (tag.FirstAlbumArtist != track.AlbumArtist) tag.AlbumArtists = [track.AlbumArtist];
+        if (jpeg is { Length: > 0 } && tag.Pictures is not { Length: > 0 })
+            tag.Pictures = [new Picture(jpeg) { Type = PictureType.FrontCover, MimeType = "image/jpeg" }];
     }
 
     private static Regex CreateFilenamePattern(string configuredPattern)

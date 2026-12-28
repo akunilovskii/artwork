@@ -206,6 +206,37 @@ var originalTag = new TagLib.Id3v2.Tag { Version = 3, Title = "Песня", Perf
 byte[] audioFrames = [0xff, 0xfb, 0x90, 0x64, 1, 2, 3, 4];
 var mp3 = originalTag.Render().Data.Concat(audioFrames).ToArray();
 var art = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+{
+    var options = new Artwork.Core.Configuration.AppSettings { MusicFolder = @"C:\Music\Indie", FilenamePattern = "%title% - %artist%" };
+    var metadata = new TrackMetadataService(options);
+    var tag = new TagLib.Id3v2.Tag { Track = 17, Performers = ["A", "B"] };
+    var plan = metadata.Inspect(tag, "Track - Artist.mp3")!;
+    Check(plan.CanProcess && plan.Title == "Track" && plan.Artist == "A" && plan.Album == "Indie",
+        "Use the configured filename pattern only for missing tags");
+    Check(tag.Title == null && tag.Album == null, "Checking a track never edits its tags");
+    Check(!metadata.Inspect(new TagLib.Id3v2.Tag(), "unknown.mp3")!.CanProcess, "Skip unresolved filenames");
+
+    using var client = new HttpClient(new ArtworkTestHandler(art));
+    var jpeg = await new ArtworkService(client).DownloadJpegAsync("https://example.invalid/cover", 128, 70, default);
+    using var stream = new MemoryStream(jpeg!);
+    using var bitmap = new System.Drawing.Bitmap(stream);
+    Check(bitmap.Width == 128 && bitmap.Height == 128 && bitmap.RawFormat.Guid == System.Drawing.Imaging.ImageFormat.Jpeg.Guid,
+        "Produce a square JPEG with the configured size");
+    TrackMetadataService.Apply(tag, plan, jpeg);
+    Check(tag.Performers.SequenceEqual(["A", "B"]) && tag.Track == 17 && tag.Title == "Track" && tag.Album == "Indie",
+        "Preserve multi-artist credits and numbering during MP3 repair");
+    Check(metadata.Inspect(tag, "Track - Artist.mp3") == null, "Skip a complete track on the next check");
+    options.KeepExistingAlbum = true;
+    options.AlbumArtistVariousArtists = true;
+    tag.Album = null;
+    Check(metadata.Inspect(tag, "Track - Artist.mp3") == null, "Respect intentionally empty albums");
+    tag.AlbumArtists = [];
+    var remaining = metadata.Inspect(tag, "Track - Artist.mp3")!;
+    TrackMetadataService.Apply(tag, remaining, art);
+    Check(string.IsNullOrEmpty(tag.Album) && tag.FirstAlbumArtist == "Various Artists" &&
+        tag.Pictures.Single().Data.Data.SequenceEqual(jpeg!), "Preserve existing artwork while filling missing album artist");
+}
+
 var tagged = AudioExport.EmbedCover(mp3, art);
 var readTag = new TagLib.Id3v2.Tag(new TagLib.ByteVector(tagged));
 Check(readTag.Pictures.Single() is { Type: TagLib.PictureType.FrontCover, MimeType: "image/png" } image &&
@@ -286,7 +317,7 @@ Check(fake.Deletes == 2 && fake.Inserts == 2, "Keep original on unexpected inser
 
 using var searchHandler = new SearchTestHandler();
 using var searchClient = new HttpClient(searchHandler);
-var covers = new Artwork.Services.ArtworkLookupService(searchClient);
+var covers = new Artwork.Core.Services.ArtworkLookupService(searchClient);
 Check(await covers.SearchForCoverArtAsync("Artist", "Title", 180, CancellationToken.None) ==
     "https://is1.mzstatic.com/600x600bb.jpg", "Choose exact panel artwork over a live version");
 Check(await covers.SearchForCoverArtAsync("Artist", "Title", 190, CancellationToken.None) == null,
@@ -310,6 +341,12 @@ Check(versions.Count == 4 && versions.All(v => v.Id != "wrong") &&
     versions.Single(v => v.Id == "single").Duration.TotalSeconds == 219, "Exclude the rejected video and show alternative durations");
 using var credits = JsonDocument.Parse("""{"description":"unrelated · xypervoid"}""");
 Check(!YouTubeService.HasReleaseCredit(credits.RootElement, "xypervoid", "starmilk"), "Reject credits for other titles");
+
+sealed class ArtworkTestHandler(byte[] image) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(image) });
+}
 
 sealed class SearchTestHandler : HttpMessageHandler
 {

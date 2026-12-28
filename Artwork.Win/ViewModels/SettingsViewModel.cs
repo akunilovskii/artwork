@@ -138,26 +138,26 @@ public partial class SettingsViewModel : ObservableObject
         ScanStatus = "Проверяем MP3…";
         try
         {
-            var rows = await _scan.RunAsync(new ScanRequest(options, false));
+            var rows = await _scan.InspectAsync(options);
             if (rows.Count == 0)
             {
                 ScanStatus = "Пропусков в тегах и обложках не найдено.";
                 return;
             }
-            var files = rows.Where(row => !row.Artwork.StartsWith("Error:", StringComparison.Ordinal) &&
-                !string.IsNullOrWhiteSpace(row.Title) && !string.IsNullOrWhiteSpace(row.Artist)).ToArray();
+            var files = rows.Where(row => row.Status == FileCheckStatus.Ready).ToArray();
             ScanStatus = $"Требуют проверки: {rows.Count}. Можно обработать: {files.Length}.";
             var details = string.Join(Environment.NewLine, rows.Select(row => row.Filename +
-                (files.Contains(row) ? "" : " (пропуск)")));
+                (row.Status == FileCheckStatus.Ready ? "" : " (пропуск)")));
             if (!_dialogs.ShowMessage("Проверка MP3", options.MusicFolder + "\n\n" + details +
                 (files.Length > 0 ? "\n\nЗаполнить теги и найти недостающие обложки для этих файлов?" : ""), files.Length > 0)
                 || files.Length == 0) return;
             ScanStatus = "Обновляем теги и обложки…";
             var approved = files.Select(file => file.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var result = await _scan.RunAsync(new ScanRequest(options, true, approved));
-            int errors = result.Count(row => row.Artwork.StartsWith("Error:", StringComparison.Ordinal));
-            int missing = result.Count(row => row.Artwork == "Not found");
-            ScanStatus = $"Обработано: {result.Count - errors}. Без обложки: {missing}. Ошибок: {errors}.";
+            var result = await _scan.RepairAsync(options, approved);
+            int errors = result.Count(row => row.Status == FileCheckStatus.Error);
+            int missing = result.Count(row => row.Status == FileCheckStatus.MissingCover);
+            int updated = result.Count(row => row.Status is FileCheckStatus.Updated or FileCheckStatus.MissingCover);
+            ScanStatus = $"Обработано: {updated}. Без обложки: {missing}. Ошибок: {errors}.";
         }
         catch (Exception) { ScanStatus = "Не удалось обработать MP3. Проверь доступ к папке."; }
         finally { IsBusy = false; }

@@ -1,268 +1,83 @@
 using Artwork.Core.Configuration;
 using Artwork.Core.Models;
-using Artwork.Models;
-using Artwork.Services;
 
 namespace Artwork.Core.Services;
 
 public interface IScanWorkflowService
 {
-    Task<IReadOnlyList<ScanResultItem>> RunAsync(
-        ScanRequest request,
-        IProgress<ScanProgress>? progress = null,
-        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ScanResultItem>> InspectAsync(AppSettings settings, CancellationToken token = default);
+    Task<IReadOnlyList<ScanResultItem>> RepairAsync(AppSettings settings, IReadOnlySet<string> approved, CancellationToken token = default);
 }
 
-public sealed class ScanWorkflowService(
-    IArtworkLookupService artworkLookup,
-    IArtworkService artworkService) : IScanWorkflowService
+public sealed class ScanWorkflowService(IArtworkLookupService lookup, IArtworkService artwork) : IScanWorkflowService
 {
-    private readonly SemaphoreSlim _fileWriteSemaphore = new(1, 1);
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
 
-    public async Task<IReadOnlyList<ScanResultItem>> RunAsync(
-        ScanRequest request,
-        IProgress<ScanProgress>? progress = null,
-        CancellationToken cancellationToken = default)
-    {
-        var settings = request.Settings;
-        Validate(settings);
-        var albumName = ResolveAlbumName(settings);
-        var metadata = new TrackMetadataService(albumName, settings.FilenamePattern);
+    public Task<IReadOnlyList<ScanResultItem>> InspectAsync(AppSettings settings, CancellationToken token = default) =>
+        RunAsync(settings, null, token);
 
-        var rows = await ScanAsync(settings, metadata, request.EmbedArtwork, progress, cancellationToken);
+    public Task<IReadOnlyList<ScanResultItem>> RepairAsync(AppSettings settings, IReadOnlySet<string> approved, CancellationToken token = default) =>
+        RunAsync(settings, approved ?? throw new ArgumentNullException(nameof(approved)), token);
 
-        if (request.EmbedArtwork)
+    private Task<IReadOnlyList<ScanResultItem>> RunAsync(AppSettings settings, IReadOnlySet<string>? approved, CancellationToken token) =>
+        Task.Run<IReadOnlyList<ScanResultItem>>(async () =>
         {
-            if (request.ApprovedFiles != null) rows.RemoveAll(row => !request.ApprovedFiles.Contains(row.FilePath));
-            await ApplyAsync(rows, settings, metadata, progress, cancellationToken);
-        }
-
-        Renumber(rows);
-        progress?.Report(new ScanProgress(100, request.EmbedArtwork
-            ? $"Processed {rows.Count} files requiring attention."
-            : $"Found {rows.Count} files missing tags or artwork."));
-        return rows;
-    }
-
-    private static async Task<List<ScanResultItem>> ScanAsync(
-        AppSettings settings,
-        ITrackMetadataService metadata,
-        bool markPending,
-        IProgress<ScanProgress>? progress,
-        CancellationToken cancellationToken)
-    {
-        var scanRoot = settings.MusicFolder;
-        var files = await Task.Run(
-            () => Directory.EnumerateFiles(scanRoot, "*.mp3", SearchOption.TopDirectoryOnly).ToList(),
-            cancellationToken);
-        var results = new List<ScanResultItem>();
-
-        for (var index = 0; index < files.Count; index++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var filePath = files[index];
-            var filename = Path.GetFileName(filePath);
-            progress?.Report(new ScanProgress(Percent(index, files.Count), $"Scanning {index + 1}/{files.Count}: {filename}"));
-
-            try
+            Validate(settings);
+            var metadata = new TrackMetadataService(settings);
+            var results = new List<ScanResultItem>();
+            foreach (var path in Directory.EnumerateFiles(settings.MusicFolder, "*.mp3", SearchOption.TopDirectoryOnly))
             {
-                var tags = await ReadTagsAsync(filePath, cancellationToken);
-                if (tags.HasArtwork && tags.HasArtist && tags.HasTitle && tags.HasAlbum && tags.HasAlbumArtist)
-                {
-                    continue;
-                }
-
-                // Always resolve missing Artist/Title values from the configured filename pattern.
-                var track = await metadata.ExtractTrackInfoAsync(filePath);
-
-                results.Add(new ScanResultItem
-                {
-                    FilePath = filePath,
-                    Filename = filename,
-                    Artist = track.Artist,
-                    AlbumArtist = track.AlbumArtist ?? string.Empty,
-                    Title = track.Title,
-                    Album = track.Album ?? string.Empty,
-                    Artwork = track.HasValidMetadata
-                        ? (markPending ? "Pending" : tags.HasArtwork ? "Yes" : "No")
-                        : GetMissingMetadataStatus(track)
-                });
-            }
-            catch (Exception exception)
-            {
-                results.Add(new ScanResultItem
-                {
-                    FilePath = filePath,
-                    Filename = filename,
-                    Artwork = $"Error: {exception.Message}"
-                });
-            }
-        }
-
-        return results;
-    }
-
-    private async Task ApplyAsync(
-        List<ScanResultItem> rows,
-        AppSettings settings,
-        ITrackMetadataService metadata,
-        IProgress<ScanProgress>? progress,
-        CancellationToken cancellationToken)
-    {
-        // A compilation may have different artwork on every track, even with the same album tag.
-        for (var index = 0; index < rows.Count; index++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var row = rows[index];
-            progress?.Report(new ScanProgress(Percent(index, rows.Count), $"Updating {index + 1}/{rows.Count}: {row.Filename}"));
-            if (!CanProcess(row))
-            {
-                continue;
-            }
-
-            try
-            {
-                var coverUrl = await FindArtworkAsync(row.Artist, row.Title);
-                await ApplyRowAsync(row, settings, metadata, coverUrl, cancellationToken);
-            }
-            catch (Exception exception)
-            {
-                row.Artwork = $"Error: Artwork lookup failed: {exception.Message}";
-            }
-        }
-    }
-
-    private async Task ApplyRowAsync(
-        ScanResultItem row,
-        AppSettings settings,
-        ITrackMetadataService metadata,
-        string? coverUrl,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var track = await metadata.ExtractTrackInfoAsync(row.FilePath);
-            if (!track.HasValidMetadata)
-            {
-                row.Artwork = GetMissingMetadataStatus(track);
-                return;
-            }
-
-            var tags = await ReadTagsAsync(row.FilePath, cancellationToken);
-            if (string.IsNullOrWhiteSpace(track.Album) && !settings.KeepExistingAlbum)
-            {
-                track.Album = ResolveAlbumName(settings);
-            }
-
-            track.AlbumArtist = settings.AlbumArtistVariousArtists
-                ? "Various Artists"
-                : string.IsNullOrWhiteSpace(track.AlbumArtist) ? track.Artist : track.AlbumArtist;
-
-            if (!tags.HasArtwork && !string.IsNullOrWhiteSpace(coverUrl))
-            {
-                await metadata.UpdateTrackMetadataAndEmbedArtworkAsync(
-                    track, coverUrl, settings.ArtworkSize, settings.JpegQuality, artworkService, _fileWriteSemaphore);
-                row.Artwork = "✓ Embedded";
-            }
-            else
-            {
-                await _fileWriteSemaphore.WaitAsync(cancellationToken);
+                token.ThrowIfCancellationRequested();
+                if (approved != null && !approved.Contains(path)) continue;
                 try
                 {
-                    await metadata.UpdateTrackMetadataAsync(track);
-                    row.Artwork = tags.HasArtwork ? "Yes" : "Not found";
+                    using var file = TagLib.File.Create(path);
+                    var track = metadata.Inspect(file.Tag, path);
+                    if (track == null) continue;
+                    var status = !track.CanProcess ? FileCheckStatus.MissingMetadata
+                        : approved == null ? FileCheckStatus.Ready
+                        : await RepairFileAsync(file, track, settings, token);
+                    results.Add(new(path, status));
                 }
-                finally
+                catch (Exception) when (!token.IsCancellationRequested)
                 {
-                    _fileWriteSemaphore.Release();
+                    results.Add(new(path, FileCheckStatus.Error));
                 }
             }
+            return results;
+        }, token);
 
-            row.Artist = track.Artist;
-            row.Title = track.Title;
-            row.Album = track.Album ?? string.Empty;
-            row.AlbumArtist = track.AlbumArtist ?? string.Empty;
-        }
-        catch (Exception exception)
-        {
-            row.Artwork = $"Error: {exception.Message}";
-        }
-    }
-
-    private async Task<string?> FindArtworkAsync(string artist, string title) =>
-        string.IsNullOrWhiteSpace(artist) || string.IsNullOrWhiteSpace(title)
-            ? null
-            : await artworkLookup.SearchForCoverArtAsync(artist, title);
-
-    private static bool CanProcess(ScanResultItem row) =>
-        !string.IsNullOrWhiteSpace(row.FilePath) &&
-        !row.Artwork.StartsWith("Error:", StringComparison.OrdinalIgnoreCase) &&
-        !row.Artwork.StartsWith("Skipped:", StringComparison.OrdinalIgnoreCase) &&
-        !string.Equals(row.Artwork, "N/A", StringComparison.OrdinalIgnoreCase);
-
-    private static string GetMissingMetadataStatus(TrackInfo track)
+    private async Task<FileCheckStatus> RepairFileAsync(TagLib.File file, TrackInfo track, AppSettings settings, CancellationToken token)
     {
-        var missingFields = new List<string>();
-        if (string.IsNullOrWhiteSpace(track.Artist))
+        byte[]? jpeg = null;
+        if (!track.HasArtwork)
         {
-            missingFields.Add("Artist");
+            var url = await lookup.SearchForCoverArtAsync(track.Artist, track.Title, token: token);
+            if (!string.IsNullOrWhiteSpace(url))
+            {
+                try { jpeg = await artwork.DownloadJpegAsync(url, settings.ArtworkSize, settings.JpegQuality, token); }
+                catch (Exception ex) when (!token.IsCancellationRequested &&
+                    ex is HttpRequestException or IOException or ArgumentException or OperationCanceledException)
+                {
+                    // Artwork is optional. Still save the approved tags and report the missing cover.
+                }
+            }
         }
-        if (string.IsNullOrWhiteSpace(track.Title))
+
+        await _writeGate.WaitAsync(token);
+        try
         {
-            missingFields.Add("Title");
+            TrackMetadataService.Apply(file.Tag, track, jpeg);
+            file.Save();
         }
-
-        return $"Skipped: missing {string.Join(" and ", missingFields)}";
-    }
-
-    private static Task<TagSnapshot> ReadTagsAsync(string filePath, CancellationToken cancellationToken) => Task.Run(() =>
-    {
-        using var file = TagLib.File.Create(filePath);
-        var artist = file.Tag.FirstPerformer?.Trim() ?? file.Tag.JoinedPerformers?.Trim() ?? string.Empty;
-        var albumArtist = file.Tag.AlbumArtists?.FirstOrDefault()?.Trim() ?? string.Empty;
-        return new TagSnapshot(
-            file.Tag.Pictures is { Length: > 0 },
-            artist,
-            file.Tag.Title?.Trim() ?? string.Empty,
-            file.Tag.Album?.Trim() ?? string.Empty,
-            albumArtist);
-    }, cancellationToken);
-
-    private static int Percent(int index, int total) => total == 0 ? 100 : (int)Math.Round(index * 100d / total);
-
-    private static void Renumber(IList<ScanResultItem> rows)
-    {
-        for (var index = 0; index < rows.Count; index++)
-        {
-            rows[index].Number = index + 1;
-        }
+        finally { _writeGate.Release(); }
+        return track.HasArtwork || jpeg is { Length: > 0 } ? FileCheckStatus.Updated : FileCheckStatus.MissingCover;
     }
 
     private static void Validate(AppSettings settings)
     {
-        if (string.IsNullOrWhiteSpace(settings.MusicFolder) || !Directory.Exists(settings.MusicFolder))
-        {
-            throw new InvalidOperationException("Music folder is invalid or does not exist.");
-        }
-
-        if (settings.ArtworkSize is < 64 or > 4096)
-        {
-            throw new InvalidOperationException("Artwork size must be between 64 and 4096.");
-        }
-
-        if (settings.JpegQuality is < 1 or > 100)
-        {
-            throw new InvalidOperationException("JPEG quality must be between 1 and 100.");
-        }
-    }
-
-    private static string ResolveAlbumName(AppSettings settings) => new DirectoryInfo(settings.MusicFolder).Name;
-
-    private sealed record TagSnapshot(bool HasArtwork, string Artist, string Title, string Album, string AlbumArtist)
-    {
-        public bool HasArtist => !string.IsNullOrWhiteSpace(Artist);
-        public bool HasTitle => !string.IsNullOrWhiteSpace(Title);
-        public bool HasAlbum => !string.IsNullOrWhiteSpace(Album);
-        public bool HasAlbumArtist => !string.IsNullOrWhiteSpace(AlbumArtist);
+        if (!Directory.Exists(settings.MusicFolder)) throw new DirectoryNotFoundException(settings.MusicFolder);
+        if (settings.ArtworkSize is < 64 or > 4096) throw new ArgumentOutOfRangeException(nameof(settings.ArtworkSize));
+        if (settings.JpegQuality is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(settings.JpegQuality));
     }
 }

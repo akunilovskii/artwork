@@ -21,7 +21,7 @@ public partial class MotherlandView
     {
         Timeout = TimeSpan.FromSeconds(7), MaxResponseContentBufferSize = 5_000_000
     };
-    private static readonly Artwork.Services.ArtworkLookupService Lookup = new(Catalog);
+    private static readonly Artwork.Core.Services.ArtworkLookupService Lookup = new(Catalog);
 
     private async void OnSelectionChanged(object? sender, PropertyChangedEventArgs e)
     {

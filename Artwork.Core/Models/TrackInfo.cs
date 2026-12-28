@@ -1,12 +1,6 @@
-namespace Artwork.Models;
+namespace Artwork.Core.Models;
 
-public class TrackInfo
+internal sealed record TrackInfo(string Artist, string Title, string AlbumArtist, string Album, bool HasArtwork)
 {
-    public string FilePath { get; set; } = string.Empty;
-    public string Artist { get; set; } = string.Empty;
-    public string Title { get; set; } = string.Empty;
-    public string? AlbumArtist { get; set; }
-    public string? Album { get; set; }
-
-    public bool HasValidMetadata => !string.IsNullOrWhiteSpace(Artist) && !string.IsNullOrWhiteSpace(Title);
+    public bool CanProcess => Artist.Length > 0 && Title.Length > 0;
 }

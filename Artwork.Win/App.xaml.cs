@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Windows;
 using Artwork.Core.Services;
-using Artwork.Services;
 using Artwork.Win.Services;
 using Artwork.Win.ViewModels;
 using Microsoft.Extensions.DependencyInjection;

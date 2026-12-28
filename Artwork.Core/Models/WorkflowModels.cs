@@ -1,23 +1,13 @@
-using Artwork.Core.Configuration;
 using System.ComponentModel;
 
 namespace Artwork.Core.Models;
 
-public sealed class ScanResultItem
+public enum FileCheckStatus { Ready, MissingMetadata, Updated, MissingCover, Error }
+
+public sealed record ScanResultItem(string FilePath, FileCheckStatus Status)
 {
-    public int Number { get; set; }
-    public string FilePath { get; set; } = string.Empty;
-    public string Filename { get; set; } = string.Empty;
-    public string Artist { get; set; } = string.Empty;
-    public string AlbumArtist { get; set; } = string.Empty;
-    public string Title { get; set; } = string.Empty;
-    public string Album { get; set; } = string.Empty;
-    public string Artwork { get; set; } = string.Empty;
+    public string Filename => Path.GetFileName(FilePath);
 }
-
-public sealed record ScanProgress(int Percentage, string Message);
-
-public sealed record ScanRequest(AppSettings Settings, bool EmbedArtwork, IReadOnlySet<string>? ApprovedFiles = null);
 
 public sealed class YouTubeCandidateItem : INotifyPropertyChanged
 {
@@ -69,7 +59,5 @@ public sealed record PlaylistOption(string Id, string Name)
 {
     public override string ToString() => Name;
 }
-
-
 
 public sealed record YouTubeProgress(bool IsIndeterminate, int Percentage, string Message);

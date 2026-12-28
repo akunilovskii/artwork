@@ -1,26 +1,15 @@
 using System.Text.Json;
 
-namespace Artwork.Services;
+namespace Artwork.Core.Services;
 
 public interface IArtworkLookupService
 {
-    Task<string?> SearchForCoverArtAsync(string artist, string title);
+    Task<string?> SearchForCoverArtAsync(string artist, string title, double? seconds = null, CancellationToken token = default);
 }
 
-// Formerly ItunesService. Uses Apple iTunes Search API to resolve album artwork.
-public class ArtworkLookupService : IArtworkLookupService
+public sealed class ArtworkLookupService(HttpClient httpClient) : IArtworkLookupService
 {
-    private readonly HttpClient httpClient;
-
-    public ArtworkLookupService(HttpClient httpClient)
-    {
-        this.httpClient = httpClient;
-    }
-
-    public Task<string?> SearchForCoverArtAsync(string artist, string title) =>
-        SearchForCoverArtAsync(artist, title, null, CancellationToken.None);
-
-    public async Task<string?> SearchForCoverArtAsync(string artist, string title, double? seconds, CancellationToken token)
+    public async Task<string?> SearchForCoverArtAsync(string artist, string title, double? seconds = null, CancellationToken token = default)
     {
         var term = Uri.EscapeDataString($"{artist} {title}");
         var url = $"https://itunes.apple.com/search?term={term}&entity=song&limit=5";

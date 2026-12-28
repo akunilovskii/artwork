@@ -4,7 +4,7 @@ Artwork is a WPF music player for Windows. It combines a local library, optional
 
 ## Browsing music
 
-**Медиатека** lists MP3 and M4A files directly inside the configured music folder. It reads tags, embedded covers and duration on a worker thread. On entry or refresh, unchanged files reuse their metadata by path, size and modification time. The filename pattern and optional MP3 checks are in **Настройки**. **Проверить MP3** inspects the folder without writing, then offers to fill tags and missing covers only for the reviewed files. Local playback uses Windows media codecs. The queue follows the search and filters in effect when you start the track.
+**Медиатека** lists MP3 and M4A files directly inside the configured music folder. It reads tags, embedded covers and duration on a worker thread. On entry or refresh, unchanged files reuse their metadata by path, size and modification time. The filename pattern and optional MP3 checks are in **Настройки**. **Проверить MP3** inspects the folder without writing, then offers to fill tags and missing covers only for the reviewed files. The check reads each file once per pass and only looks up artwork if the cover is missing. Repairs preserve existing performer lists and embedded covers. **Оставлять пустой альбом** keeps empty album tags blank. Otherwise a missing album takes the folder name. Local playback uses Windows media codecs. The queue follows the search and filters in effect when you start the track.
 
 ### Compare recordings
 
