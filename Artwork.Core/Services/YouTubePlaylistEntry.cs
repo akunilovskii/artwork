@@ -25,17 +25,21 @@ public sealed record YouTubePlaylistEntry(string ItemId, string VideoId, string 
 public sealed class PlaylistIndex
 {
     private readonly Dictionary<(string Artist, string Title), YouTubePlaylistEntry> _exact = [];
+    private readonly Dictionary<string, YouTubePlaylistEntry> _byVideo = new(StringComparer.Ordinal);
     private readonly YouTubePlaylistEntry[] _entries;
 
     public PlaylistIndex(IEnumerable<YouTubePlaylistEntry> tracks)
     {
         _entries = tracks.ToArray();
         foreach (var track in _entries)
+        {
+            _byVideo.TryAdd(track.VideoId, track);
             foreach (var key in track.Keys())
                 _exact.TryAdd(key, track);
+        }
     }
 
-    public YouTubePlaylistEntry? ByVideo(string? id) => _entries.FirstOrDefault(entry => entry.VideoId == id);
+    public YouTubePlaylistEntry? ByVideo(string? id) => id == null ? null : _byVideo.GetValueOrDefault(id);
 
     public bool Contains(string artist, string title) => Exact(artist, title) != null;
 
@@ -50,9 +54,9 @@ public sealed class PlaylistIndex
         review = false;
         var exact = Exact(artist, title);
         if (exact != null) return exact;
-        if (!string.IsNullOrEmpty(videoId) && _entries.FirstOrDefault(t => t.VideoId == videoId) is { } known)
+        if (!string.IsNullOrEmpty(videoId) && ByVideo(videoId) is { } known)
             return known;
         review = true;
-        return _entries.FirstOrDefault(t => YouTubeService.IsPossibleMatch(t.Title, t.Channel, artist, title));
+        return _entries.FirstOrDefault(t => YouTubeMatcher.IsPossibleMatch(t.Title, t.Channel, artist, title));
     }
 }

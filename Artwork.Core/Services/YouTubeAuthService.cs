@@ -7,12 +7,7 @@ using Artwork.Core.Configuration;
 
 namespace Artwork.Core.Services;
 
-public interface IYouTubeAuthService
-{
-    Task<string> AcquireRefreshTokenAsync(CancellationToken cancellationToken = default);
-}
-
-public sealed class YouTubeAuthService(HttpClient httpClient, AppSettings settings) : IYouTubeAuthService
+public sealed class YouTubeAuthService(HttpClient httpClient, AppSettings settings)
 {
     public async Task<string> AcquireRefreshTokenAsync(CancellationToken cancellationToken = default)
     {

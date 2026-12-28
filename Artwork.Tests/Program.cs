@@ -273,6 +273,9 @@ if (args.Contains("--music"))
 
 var entry = new YouTubePlaylistEntry("entry-1", "video-1", "Всё остановится", "Lurmish - Topic");
 var playlist = new PlaylistIndex([entry, new("entry-2", "video-2", "Арт – Море", "Label"), entry]);
+Check(new PlaylistIndex([entry, entry with { ItemId = "repeated" }]).ByVideo("video-1") == entry &&
+    playlist.ByVideo(null) == null && playlist.ByVideo("VIDEO-1") == null,
+    "Index video IDs case-sensitively and preserve the first occurrence");
 Check(playlist.Contains("LURMISH", "Все остановится") && playlist.Contains("арт", "Море"),
     "Recognize topic channels and artist-prefixed playlist titles");
 Check(!playlist.Contains("Другой", "Море") && !playlist.Contains("Арт", "Море (live)")
@@ -280,11 +283,11 @@ Check(!playlist.Contains("Другой", "Море") && !playlist.Contains("Ар
     "Keep different artists, versions and empty playlists distinct");
 Check(entry.Matches("Lurmish", "Все остановится") && !entry.Matches("Lurmish", "Всё")
     && !entry.Matches("Other", "Всё остановится"), "Only match exact artist and song for removal");
-Check(!YouTubeService.IsPossibleMatch("Lurmish – Всё остановится | РЕАКЦИЯ и РАЗБОР", "MAGGFA", "Lurmish", "Всё остановится"),
+Check(!YouTubeMatcher.IsPossibleMatch("Lurmish – Всё остановится | РЕАКЦИЯ и РАЗБОР", "MAGGFA", "Lurmish", "Всё остановится"),
     "Exclude reaction videos from suggestions");
-Check(YouTubeService.IsPossibleMatch("Всё остановится", "Карина Люрмиш - Topic", "Lurmish", "Всё остановится"),
+Check(YouTubeMatcher.IsPossibleMatch("Всё остановится", "Карина Люрмиш - Topic", "Lurmish", "Всё остановится"),
     "Suggest a translated artist alias for review");
-Check(YouTubeService.IsPossibleMatch("Механическое сердце", "Резина - Topic", "Резина, Евгения Корсетова", "Механическое сердце"),
+Check(YouTubeMatcher.IsPossibleMatch("Механическое сердце", "Резина - Topic", "Резина, Евгения Корсетова", "Механическое сердце"),
     "Recognize the primary performer of a collaboration");
 var tracks = new[] { "31", "32", "01", "02", "03", "34" }.Select(id => new YouTubePlaylistEntry(id, id, id, "Test")).ToList();
 var order = new[] { "01", "02", "03", "31", "32", "34" };
@@ -340,7 +343,7 @@ var versions = await search.SearchVersionsAsync("метро", "wrong", Cancellat
 Check(versions.Count == 4 && versions.All(v => v.Id != "wrong") &&
     versions.Single(v => v.Id == "single").Duration.TotalSeconds == 219, "Exclude the rejected video and show alternative durations");
 using var credits = JsonDocument.Parse("""{"description":"unrelated · xypervoid"}""");
-Check(!YouTubeService.HasReleaseCredit(credits.RootElement, "xypervoid", "starmilk"), "Reject credits for other titles");
+Check(!YouTubeMatcher.HasReleaseCredit(credits.RootElement, "xypervoid", "starmilk"), "Reject credits for other titles");
 
 sealed class ArtworkTestHandler(byte[] image) : HttpMessageHandler
 {

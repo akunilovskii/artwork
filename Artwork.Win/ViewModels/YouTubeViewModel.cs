@@ -239,7 +239,7 @@ public partial class YouTubeViewModel : ObservableObject
                 if (search.IsCancellationRequested) return;
                 foreach (var video in results) _videoSeconds[video.Id] = video.Duration.TotalSeconds;
                 Versions = results.Where(v => _index?.ByVideo(v.Id) == null)
-                    .OrderByDescending(v => YouTubeService.ContainsEquivalentPhrase(v.Title, target.Title))
+                    .OrderByDescending(v => YouTubeMatcher.ContainsEquivalentPhrase(v.Title, target.Title))
                     .ThenBy(v => target.Seconds > 0 ? Math.Abs(v.Duration.TotalSeconds - target.Seconds) : 0)
                     .Select((v, i) => SongItem.FromVideo(i + 1, v.Id, v.Title, v.Channel) with
                     {
