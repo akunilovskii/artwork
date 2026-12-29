@@ -38,7 +38,8 @@ public partial class MotherlandView
                     visible = Tracks.IsVisible, total = vm.Songs.Count,
                     saved = vm.SavedCount, rejected = vm.RejectedCount,
                     page = vm.Summary, notice = vm.Status,
-                    candidates = _candidateCount, selected = _vkChoice,
+                    candidates = _candidates.Length, selected = _vkChoice, playback = _lastStart,
+                    results = Environment.GetCommandLineArgs().Contains("--preview") ? _candidates : null,
                     covers = vm.VisibleRows.Count(x => x.Thumbnail != null)
                 };
             case "settings-check" when Environment.GetCommandLineArgs().Contains("--preview") &&

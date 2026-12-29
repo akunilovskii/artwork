@@ -27,10 +27,6 @@
     let request;
     window.artworkRequest = (id, revision) => {
         request = { id, revision };
-        setTimeout(() => {
-            if (request?.revision === revision && !request.started)
-                window.chrome.webview.postMessage({ playFailed: true, revision });
-        }, 15000);
     };
     function finishTrack(event) {
         if (event.target !== audio || !request) return;
@@ -41,7 +37,8 @@
     }
     const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause', 'playing'];
     function reportPosition(event) {
-        if (event?.type === 'playing' && request) request.started = true;
+        if (event?.type === 'playing' && request)
+            window.chrome.webview.postMessage({ started: request.id, revision: request.revision });
         if (event?.type === 'pause' || event?.type === 'playing')
             window.chrome.webview.postMessage({paused: audio.paused});
         reportArtwork();
@@ -80,6 +77,14 @@
             }
             this.volume = level;
         }
-        return play.apply(this, args);
+        const result = play.apply(this, args);
+        if (this === audio && request && result) {
+            const revision = request.revision;
+            result.catch(error => {
+                if (request?.revision === revision && error.name !== 'AbortError')
+                    window.chrome.webview.postMessage({ playFailed: error.name, revision });
+            });
+        }
+        return result;
     };
 })();

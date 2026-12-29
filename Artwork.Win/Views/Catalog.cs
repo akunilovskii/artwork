@@ -60,7 +60,9 @@ public partial class MotherlandView
     private TaskCompletionSource? _searchReady;
     private string? _searchUri;
     private VkCandidate? _vkChoice;
-    private int _candidateCount;
+    private VkCandidate[] _candidates = [];
+    private TaskCompletionSource<string>? _playStart;
+    private string? _lastStart;
 
     private async Task SearchAndPlayAsync(PlayerRow row, int revision)
     {
@@ -70,7 +72,9 @@ public partial class MotherlandView
         await WakeVkAsync(core);
         if (revision != _playRevision || Model.LocalSong != null) return;
         _requested = null;
-        _candidateCount = 0;
+        _lastStart = null;
+        Model.Status = "";
+        _candidates = [];
         _vkChoice = null;
         _seekWhenReady = _pendingResume?.VkKey == row.Key ? _pendingResume : null;
         _pendingResume = null;
@@ -87,7 +91,7 @@ public partial class MotherlandView
             var json = await core.ExecuteScriptAsync("window.artworkSearchRows?.()");
             if (!Current()) return;
             var candidates = JsonSerializer.Deserialize<VkCandidate[]>(json) ?? [];
-            _candidateCount = candidates.Length;
+            _candidates = candidates;
             var selection = VkCatalogMatch.Select(row.Track, candidates);
             if (selection.Choice is not { } match)
             {
@@ -104,16 +108,29 @@ public partial class MotherlandView
             }
             _requested = row.Track;
             _playGraceUntil = Environment.TickCount64 + 30000;
+            using var starting = Operation("Ждём начала воспроизведения в VK…");
+            var start = _playStart = new(TaskCreationOptions.RunContinuationsAsynchronously);
             var clicked = await core.ExecuteScriptAsync(
                 $"window.artworkSelectMatch?.({JsonSerializer.Serialize(match)}, {JsonSerializer.Serialize(row.Key)}, {revision})");
             if (!Current()) return;
-            if (clicked != "true")
+            string outcome;
+            try
             {
-                _requested = null;
-                Model.Status = "Не удалось запустить трек в VK.";
-                return;
+                outcome = clicked == "true" ? await start.Task.WaitAsync(TimeSpan.FromSeconds(15)) : "MissingButton";
             }
-            Model.Status = "";
+            catch (TimeoutException) { outcome = "Timeout"; }
+            if (!Current()) return;
+            _lastStart = outcome;
+            if (outcome != "Playing") _requested = null;
+            Model.Status = outcome switch
+            {
+                "Playing" => "",
+                "NotAllowedError" => "VK заблокировал запуск. Открой VK в настройках и проверь воспроизведение.",
+                "NotSupportedError" => "VK не поддерживает воспроизведение этой записи.",
+                "MissingButton" => "Результаты VK изменились. Выбери трек ещё раз.",
+                "Timeout" => "Версия найдена, но VK не начал воспроизведение за 15 секунд.",
+                _ => "VK не запустил трек. Проверь доступ к записи."
+            };
             UpdateTaskbar();
         }
         catch (Exception) when (!Current()) { }
@@ -122,6 +139,7 @@ public partial class MotherlandView
         {
             if (_searchReady == ready)
             {
+                _playStart = null;
                 _searchReady = null;
                 _searchUri = null;
                 ScheduleIdle(core);

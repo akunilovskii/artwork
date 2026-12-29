@@ -43,6 +43,7 @@ public partial class MotherlandView
             shell.YouTube.DisplaySongs.Current = song;
         _playRevision++;
         _searchReady?.TrySetCanceled();
+        _playStart?.TrySetCanceled();
         _requested = null;
         Model.PlaybackKey = null;
         ResetCover();

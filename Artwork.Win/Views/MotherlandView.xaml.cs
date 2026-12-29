@@ -394,10 +394,14 @@ public partial class MotherlandView : UserControl
                 using var data = JsonDocument.Parse(json);
                 var root = data.RootElement;
                 if (root.TryGetProperty("revision", out var revisionTag) && revisionTag.GetInt32() != _playRevision) return;
-                if (root.TryGetProperty("playFailed", out _))
+                if (root.TryGetProperty("started", out var started) && started.GetString() == _requested?.Key)
                 {
-                    model.Status = "VK не запустил воспроизведение. Проверь доступ к треку.";
-                    _requested = null;
+                    _playStart?.TrySetResult("Playing");
+                    return;
+                }
+                if (root.TryGetProperty("playFailed", out var failure))
+                {
+                    _playStart?.TrySetResult(failure.GetString() ?? "Error");
                     return;
                 }
                 if (root.TryGetProperty("paused", out var paused))
@@ -470,6 +474,7 @@ public partial class MotherlandView : UserControl
     {
         _catalogLoad?.Cancel();
         _searchReady?.TrySetCanceled();
+        _playStart?.TrySetCanceled();
         _playRevision++;
         EndConnection();
         if (_localPlayer == null)
@@ -665,6 +670,7 @@ public partial class MotherlandView : UserControl
             if (id.Length == 0) { model.Status = "Трек недоступен в VK."; return; }
             var revision = ++_playRevision;
             _searchReady?.TrySetCanceled();
+            _playStart?.TrySetCanceled();
             await RestoreBrowserAsync();
             if (_connecting != null) await _connecting.Task.WaitAsync(TimeSpan.FromSeconds(30));
             if (!IsLoaded || revision != _playRevision || model.LocalSong != null || Browser?.CoreWebView2 == null) return;
