@@ -113,6 +113,8 @@ dotnet publish Artwork.Win -c Release -r win-x64 -p:PublishReadyToRun=true --no-
 
 For cloud development, use a Windows runner with the .NET 10 SDK for the Release build and the default console tests. A clean checkout needs no Google account, VPN subscription or personal music folder for these checks. The solution builds the desktop app and core library. Run the test project separately. With Node.js installed, run `node --test Artwork.Tests/PlayerPage.test.js` from the repository root to verify playback events without a network connection. Use an interactive Windows desktop to check both skins, WebView2, media codecs and audio output. Keep live account and folder checks on the configured PC.
 
+On the primary PC, restart Artwork after every desktop update, even during playback. Close it normally to preserve the track and position, then launch the installed build with `--motherland --control`. VK and local tracks reopen paused when available. YouTube preview positions are not saved.
+
 Publish into an empty output directory to avoid carrying over assemblies from older builds. The Start menu and desktop shortcuts on the primary PC both target `C:\Users\alexa\source\repos\Artwork\build\Desktop\Artwork.Win.exe`. The separate `C:\Users\alexa\source\repos\Artwork\build\Player` directory is disposable after verification. The blue waveform is the executable icon. The alternate disc is preserved in `C:\Users\alexa\source\repos\Artwork\Artwork.Win\app.ico`.
 
 The optional `--xray` check uses the local Happ installation and a dummy loopback server. The `--music` check requires saved settings and access to the configured music folder. Omit either flag when its prerequisites are unavailable.
