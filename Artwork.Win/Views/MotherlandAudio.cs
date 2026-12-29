@@ -43,22 +43,40 @@ public partial class MotherlandView
         catch (Exception) { /* VK may discard a buffered response when skipping. */ }
     }
 
-    private async void Approve(string key)
+    private async Task ApproveAsync(string key)
     {
         if (!SaveButton.IsEnabled || Window.GetWindow(this)?.DataContext is not MainWindowViewModel shell) return;
-        if (key != ActiveApprovalKey || Model.Selected is not { } row)
-        {
-            Model.Status = Model.PlaybackKey == key && _searchReady != null
-                ? "Дождись начала воспроизведения."
-                : "Сначала включи этот трек.";
-            return;
-        }
-        SaveButton.IsEnabled = false;
         var model = Model;
-        shell.ShowNotification("Сохраняем MP3…", busy: true);
+        SaveButton.IsEnabled = false;
         bool saved = false;
         try
         {
+            if (key != ActiveApprovalKey)
+            {
+                if (model.PlaybackRow(key) is not { Available: true } target)
+                {
+                    model.Status = "Трек недоступен в подборке.";
+                    return;
+                }
+                if (target.LocalPath != null)
+                {
+                    shell.ShowNotification("Трек уже в медиатеке.");
+                    return;
+                }
+
+                var opening = PlayTrack(target.Id, true);
+                var request = _playRevision;
+                await opening;
+                if (!IsLoaded || DataContext != model || request != _playRevision || key != ActiveApprovalKey) return;
+                if (model.PlaybackRow(key)?.LocalPath != null)
+                    shell.ShowNotification("Трек уже в медиатеке.");
+                else
+                    shell.ShowNotification("Версия найдена в VK. Файла в медиатеке нет.", warning: true);
+                return;
+            }
+
+            if (Environment.GetCommandLineArgs().Contains("--preview") || model.Selected is not { } row) return;
+            shell.ShowNotification("Сохраняем MP3…", busy: true);
             var revision = _playRevision;
             var unrated = model.Mode == 0;
             var result = await ExportAsync(row, true);
@@ -83,7 +101,7 @@ public partial class MotherlandView
         if (!Directory.Exists(folder)) return new("Выбери доступную папку музыки в настройках.");
         var track = row?.Track;
         if (row == null || track == null || !_sources.TryGetValue(track.Key, out var media))
-            return new("Включи трек и дождись загрузки. Полная запись пока недоступна.");
+            return new("Полная запись пока недоступна.");
         try
         {
             var cover = await ExportCoverAsync(row);

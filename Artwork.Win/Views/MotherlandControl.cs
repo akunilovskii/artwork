@@ -199,6 +199,10 @@ public partial class MotherlandView
             case "tracks":
                 return vm.Rows.Select((t, i) => new { index = i + 1, t.Artist, t.Title, t.Available, t.Id, saved = t.LocalPath != null })
                     .Skip(Math.Max(0, number - 1)).Take(100).ToArray();
+            case "approve" when Environment.GetCommandLineArgs().Contains("--preview") &&
+                number > 0 && number <= vm.Rows.Count:
+                await ApproveAsync(vm.Rows[number - 1].Key);
+                break;
             case "click" when number > 0 && number <= vm.Rows.Count:
                 if (Tracks.ItemContainerGenerator.ContainerFromItem(vm.Rows[number - 1]) is not ListBoxItem item ||
                     VisualTreeHelper.GetChildrenCount(item) == 0 ||

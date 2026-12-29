@@ -205,7 +205,7 @@ public partial class MotherlandView : UserControl
             await RemoveSongDialog.ShowAsync(Window.GetWindow(this), row.Artist, row.Title, row.LocalPath);
             return;
         }
-        Approve(row.Key);
+        await ApproveAsync(row.Key);
     }
 
     private string? ActiveApprovalKey =>
@@ -663,7 +663,20 @@ public partial class MotherlandView : UserControl
 
     private Task Play(string id) => PlayTrack(id, false);
 
-    private async Task PlayTrack(string id, bool startOnly)
+    private (string Key, int Revision, Task Work)? _opening;
+
+    private Task PlayTrack(string id, bool startOnly)
+    {
+        if (startOnly && _opening is { } pending && pending.Key == id &&
+            pending.Revision == _playRevision && !pending.Work.IsCompleted)
+            return pending.Work;
+
+        var work = OpenTrackAsync(id, startOnly);
+        _opening = startOnly ? (id, _playRevision, work) : null;
+        return work;
+    }
+
+    private async Task OpenTrackAsync(string id, bool startOnly)
     {
         var model = Model;
         _preview?.Close();
