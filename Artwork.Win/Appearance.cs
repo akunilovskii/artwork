@@ -94,6 +94,8 @@ internal sealed record Appearance(bool Archive = false, bool Dark = false)
         resources["PlayerHover"] = new SolidColorBrush(Archive && !Dark ? Color.FromArgb(30, 15, 25, 55) : Color.FromArgb(24, 255, 255, 255));
         resources["PlayerTitleSize"] = Archive ? 16d : 20d;
         resources["DetailColumn"] = Archive ? 2 : 3;
+        resources["TrackDurationWidth"] = new GridLength(Archive ? 56 : 132);
+        resources["TrackDurationAlignment"] = Archive ? TextAlignment.Right : TextAlignment.Left;
         resources["ArtistWidth"] = Archive ? new GridLength(0) : new GridLength(4, GridUnitType.Star);
         resources["ArtistMargin"] = Archive ? new Thickness(0, 19, 3, 0) : new Thickness(0, 0, 3, 0);
         resources["TitleMargin"] = Archive ? new Thickness(0, 0, 3, 19) : new Thickness(0, 0, 10, 0);

@@ -358,20 +358,20 @@
                         </StackPanel>
                     </Grid>
                 </DockPanel>
-                <Grid Grid.Row="2" x:Name="TrackHeaders" Height="24" Margin="0,-4,84,2"
+                <Grid Grid.Row="2" x:Name="TrackHeaders" Height="24" Margin="0,-4,0,2"
                       Visibility="{DynamicResource StudioVisibility}" TextElement.FontSize="12" TextElement.FontWeight="SemiBold"
                       TextElement.Foreground="{DynamicResource SecondaryTextBrush}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="5*"/><ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="56"/>
+                        <ColumnDefinition Width="4*"/><ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="{DynamicResource TrackDurationWidth}"/>
+                        <ColumnDefinition Width="84"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="№" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Border Grid.Column="1" Width="{DynamicResource ThumbnailSize}" Margin="0,0,10,0"/>
                     <TextBlock Grid.Column="2" Text="Название трека" VerticalAlignment="Center"/>
-                    <DockPanel Grid.Column="3" Grid.ColumnSpan="2">
-                        <TextBlock DockPanel.Dock="Right" Text="Продолжительность" Margin="8,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Исполнитель" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                    </DockPanel>
+                    <TextBlock Grid.Column="3" Text="Исполнитель" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="4" Text="Продолжительность" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="5" Text="Действия" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
                 <ListBox x:Name="Tracks" SizeChanged="ResizeTracks" Grid.Row="3" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding Selected, Mode=OneWay}"
                          SelectionChanged="Reveal" BorderThickness="0" AlternationCount="200000"
@@ -414,8 +414,8 @@
                                     </Button.Template>
                                     <Grid TextElement.Foreground="{DynamicResource Ink}">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="5*"/>
-                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="56"/>
+                                            <ColumnDefinition Width="40"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="4*"/>
+                                            <ColumnDefinition Width="{DynamicResource ArtistWidth}"/><ColumnDefinition Width="{DynamicResource TrackDurationWidth}"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Number, StringFormat=00}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Typography.NumeralAlignment="Tabular"/>
                                         <Grid Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center"
@@ -426,7 +426,7 @@
                                                 <Rectangle.Fill><ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/></Rectangle.Fill>
                                             </Rectangle>
                                         </Grid>
-                                        <TextBlock Grid.Column="4" Text="{Binding Duration}" Style="{StaticResource TrackDuration}" Margin="0,0,8,0"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding Duration}" Style="{StaticResource TrackDuration}" TextAlignment="{DynamicResource TrackDurationAlignment}" Margin="0,0,8,0"/>
                                         <views:ScrollingTitle Grid.Column="2" Margin="{DynamicResource TitleMargin}" ToolTip="{Binding Title}" VerticalAlignment="Center">
                                             <TextBlock FontWeight="SemiBold" Text="{Binding Title}"/>
                                         </views:ScrollingTitle>
