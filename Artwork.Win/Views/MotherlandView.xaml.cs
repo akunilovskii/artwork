@@ -302,7 +302,6 @@ public partial class MotherlandView : UserControl
             {
                 StopThumbnails();
                 _sources.Clear();
-                _releasedState = null;
                 _proxy?.Dispose();
             }
             _proxy = proxy;

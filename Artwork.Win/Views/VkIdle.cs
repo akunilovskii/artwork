@@ -10,7 +10,6 @@ public partial class MotherlandView
     private string _idleState = "active";
 
     private Task? _restore;
-    private string? _releasedState;
 
     private Task RestoreBrowserAsync()
     {
@@ -86,7 +85,6 @@ public partial class MotherlandView
             // Muted playback and buffering can both look silent to WebView2.
             if (await core.ExecuteScriptAsync("window.artworkIdle?.()") != "true" || idle.IsCancellationRequested ||
                 core != Browser?.CoreWebView2 || Model.OpenConnection || core.IsDocumentPlayingAudio) return;
-            var state = _requested == null ? null : await core.ExecuteScriptAsync(StateScript);
             if (idle.IsCancellationRequested || core != Browser?.CoreWebView2) return;
             Browser.IsVisible = false;
             _suspending = core.TrySuspendAsync();
@@ -96,7 +94,6 @@ public partial class MotherlandView
             await Task.Delay(TimeSpan.FromSeconds(15), idle.Token);
             if (core != Browser?.CoreWebView2 || !IsLoaded || Model.OpenConnection || !core.IsSuspended ||
                 _searchReady != null || !SaveButton.IsEnabled || core.IsDocumentPlayingAudio) return;
-            _releasedState = state;
             ReleaseBrowser();
         }
         catch (Exception ex) when (ex is OperationCanceledException or InvalidOperationException or

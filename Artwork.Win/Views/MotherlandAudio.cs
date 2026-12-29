@@ -2,7 +2,6 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Text.Json;
 using System.Windows;
 using Artwork.Core.Models;
 using Artwork.Win.ViewModels;
@@ -18,7 +17,7 @@ public partial class MotherlandView
     private MotherlandTrack? _requested;
 
     // VK also buffers adjacent tracks. Associate only clear AAC manifests matching
-    // the requested duration, then verify the player's displayed metadata before export.
+    // the requested duration.
     private async void ObserveAudio(object? sender, CoreWebView2WebResourceResponseReceivedEventArgs args)
     {
         var track = _requested;
@@ -47,7 +46,7 @@ public partial class MotherlandView
     private async void Approve(string key)
     {
         if (!SaveButton.IsEnabled || Window.GetWindow(this)?.DataContext is not MainWindowViewModel shell) return;
-        if (key != ActiveApprovalKey)
+        if (key != ActiveApprovalKey || Model.Selected is not { } row)
         {
             Model.Status = Model.PlaybackKey == key && _searchReady != null
                 ? "Дождись начала воспроизведения."
@@ -62,18 +61,7 @@ public partial class MotherlandView
         {
             var revision = _playRevision;
             var unrated = model.Mode == 0;
-            await model.MatchFilesAsync(true);
-            if (!IsLoaded || DataContext != model || revision != _playRevision || key != ActiveApprovalKey)
-            {
-                shell.ShowNotification("Трек изменился. Файл не сохранён.", warning: true);
-                return;
-            }
-            if (model.Selected?.LocalPath is { } path && File.Exists(path))
-            {
-                shell.ShowNotification("Уже в медиатеке: " + Path.GetFileName(path), info: true);
-                return;
-            }
-            var result = await ExportAsync(true);
+            var result = await ExportAsync(row, true);
             if (result.SavedPath == null)
             {
                 shell.ShowNotification(result.Message, error: true);
@@ -89,25 +77,15 @@ public partial class MotherlandView
         finally { SaveButton.IsEnabled = true; }
     }
 
-    private async Task<AudioExportResult> ExportAsync(bool save)
+    private async Task<AudioExportResult> ExportAsync(PlayerRow? row, bool save)
     {
         var folder = Model.MusicFolder;
         if (!Directory.Exists(folder)) return new("Выбери доступную папку музыки в настройках.");
-        var row = Model.Selected;
         var track = row?.Track;
         if (row == null || track == null || !_sources.TryGetValue(track.Key, out var media))
             return new("Включи трек и дождись загрузки. Полная запись пока недоступна.");
         try
         {
-            var state = _idleState == "released" ? _releasedState ?? "{}" : await RunVkAsync(StateScript);
-            using var json = JsonDocument.Parse(state);
-            if (!json.RootElement.TryGetProperty("title", out var title) || title.ValueKind != JsonValueKind.String ||
-                !json.RootElement.TryGetProperty("artist", out var artist) || artist.ValueKind != JsonValueKind.String)
-                return new("VK не передал данные записи. Файл не сохранён.");
-            if (title.GetString() != track.Title)
-                return new("Название в VK отличается от выбранного. Файл не сохранён.");
-            if (!VkCatalogMatch.SameCredits(artist.GetString(), track.Artist))
-                return new("Исполнители в VK указаны иначе. Файл не сохранён.");
             var cover = await ExportCoverAsync(row);
             using var handler = new HttpClientHandler { UseProxy = _proxy != null, AllowAutoRedirect = false };
             if (_proxy != null) handler.Proxy = new WebProxy("http://127.0.0.1:" + _proxy.Port);
