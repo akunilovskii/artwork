@@ -1,5 +1,5 @@
 (() => {
-    if (window.top !== window || location.origin !== 'https://vk.ru' || location.pathname !== '/audio') return;
+    if (window.top !== window || location.origin !== 'https://vk.ru' || (location.pathname !== '/audio' && !/^\/music\/playlist\/-?\d+_\d+$/.test(location.pathname))) return;
     // VK can use a detached audio element, so listen on the element itself.
     const play = HTMLMediaElement.prototype.play;
     let audio;

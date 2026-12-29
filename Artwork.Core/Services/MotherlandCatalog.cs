@@ -4,9 +4,11 @@ using Microsoft.Data.Sqlite;
 
 namespace Artwork.Core.Services;
 
-public sealed record CatalogSong(MotherlandTrack Track, DateTimeOffset Added, string? Artwork)
+public sealed record CatalogSong(MotherlandTrack Track, DateTimeOffset Added, string? Artwork, string? Album = null)
 {
-    public string SearchUri => "https://vk.ru/audio?q=" + Uri.EscapeDataString(Track.Artist + " " + Track.Title);
+    private string Query(string title) => "https://vk.ru/audio?q=" + Uri.EscapeDataString(Track.Artist + " " + title);
+    public string SearchUri => Query(Track.Title);
+    public string? AlbumSearchUri => string.IsNullOrWhiteSpace(Album) ? null : Query(Album);
     public string? Cover => Artwork?.Replace("%%", "100x100");
 }
 
@@ -54,7 +56,12 @@ public sealed class MotherlandCatalog : IDisposable
             if (track.TryGetProperty("coverUri", out var image) && image.GetString() is { } address &&
                 address.StartsWith("avatars.yandex.net/get-music-content/", StringComparison.Ordinal))
                 cover = "https://" + address;
-            songs.Add(new(new("ya:" + id, title, artists, true, seconds), entry.GetProperty("timestamp").GetDateTimeOffset(), cover));
+            string? album = null;
+            if (track.TryGetProperty("albums", out var albums) && albums.ValueKind == JsonValueKind.Array &&
+                albums.GetArrayLength() > 0 && albums[0].ValueKind == JsonValueKind.Object &&
+                albums[0].TryGetProperty("title", out var name) && name.ValueKind == JsonValueKind.String)
+                album = name.GetString()?.Trim();
+            songs.Add(new(new("ya:" + id, title, artists, true, seconds), entry.GetProperty("timestamp").GetDateTimeOffset(), cover, album));
         }
         return songs.OrderByDescending(x => x.Added).DistinctBy(x => x.Track.Key).ToList();
     }

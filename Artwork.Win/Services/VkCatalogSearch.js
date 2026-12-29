@@ -22,6 +22,26 @@
         return rows;
     }
 
+    window.artworkOpenAlbum = (artist, album) => {
+        const normalize = value => value.normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]/gu, '');
+        const title = normalize(album);
+        const performer = normalize(artist);
+        if (!title || !performer) return false;
+        const matches = [...document.querySelectorAll('[role="button"][aria-label]')].filter(button => {
+            if (!button.getClientRects().length || normalize(button.innerText) !== title) return false;
+            // Keep credits scoped to the album card, never the whole results section.
+            let card = button.parentElement;
+            for (let depth = 0; card && depth < 4; depth++, card = card.parentElement) {
+                const links = [...card.querySelectorAll('a[href*="/artist/"]')];
+                if (links.length) return normalize(links.map(a => a.innerText).join(',')) === performer;
+            }
+            return false;
+        });
+        if (matches.length !== 1) return false;
+        matches[0].click();
+        return true;
+    };
+
     window.artworkSearchRows = () => read().map(r => r.data);
     window.artworkSelectMatch = (match, key, revision) => {
         const current = read().find(({data}) => data.Title === match.Title && data.Artist === match.Artist &&

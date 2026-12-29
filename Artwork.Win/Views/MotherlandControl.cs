@@ -38,7 +38,7 @@ public partial class MotherlandView
                     visible = Tracks.IsVisible, total = vm.Songs.Count,
                     saved = vm.SavedCount, rejected = vm.RejectedCount,
                     page = vm.Summary, notice = vm.Status,
-                    candidates = _candidates.Length, selected = _vkChoice, playback = _lastStart, details = _startDetails,
+                    album = _matchedAlbum, candidates = _candidates.Length, selected = _vkChoice, playback = _lastStart, details = _startDetails,
                     results = Environment.GetCommandLineArgs().Contains("--preview") ? _candidates : null,
                     covers = vm.VisibleRows.Count(x => x.Thumbnail != null)
                 };
@@ -411,14 +411,14 @@ public partial class MotherlandView
 
     private const string PauseScript = """
         (() => {
-          if (location.hostname !== 'vk.ru' || location.pathname !== '/audio') return;
+          if (location.hostname !== 'vk.ru' || (location.pathname !== '/audio' && !/^\/music\/playlist\/-?\d+_\d+$/.test(location.pathname))) return;
           window.artworkPause?.();
         })()
         """;
 
     private const string StateScript = """
         (() => {
-          if (location.hostname !== 'vk.ru' || location.pathname !== '/audio') return {library:false};
+          if (location.hostname !== 'vk.ru' || (location.pathname !== '/audio' && !/^\/music\/playlist\/-?\d+_\d+$/.test(location.pathname))) return {library:false};
           const rows = [...document.querySelectorAll('[aria-disabled]')].filter(e=>e.querySelector('a[href*="/audio"]'));
           const player = [...document.querySelectorAll('button,[role=button]')].find(e=>/^(Приостановить|Воспроизвести|Пауза|Pause|Play)$/.test(e.innerText));
           const active = rows.find(e=>e.parentElement.parentElement.querySelector(':scope > [role=button]')?.ariaLabel?.match(/пауза|приостановить|pause/i));

@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Web.WebView2.Core;
 using Artwork.Core.Services;
 using Artwork.Win.Services;
 using Artwork.Win.ViewModels;
@@ -65,6 +67,30 @@ public partial class MotherlandView
     private string? _lastStart;
     private JsonElement? _startDetails;
 
+    private string? _matchedAlbum;
+
+    private static async Task<string?> FindAlbumAsync(CoreWebView2 core, CatalogSong song, Task cancelled)
+    {
+        var opened = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void LocationChanged(object? sender, CoreWebView2SourceChangedEventArgs args)
+        {
+            if (!core.Source.StartsWith(Url + "?", StringComparison.Ordinal)) return;
+            var match = Regex.Match(Uri.UnescapeDataString(new Uri(core.Source).Query),
+                @"[?&]z=audio_playlist(-?[0-9]+_[0-9]+)(?:_[a-zA-Z0-9]+)?(?:[&/]|$)");
+            if (match.Success) opened.TrySetResult("https://vk.ru/music/playlist/" + match.Groups[1].Value);
+        }
+
+        core.SourceChanged += LocationChanged;
+        try
+        {
+            var click = $"window.artworkOpenAlbum?.({JsonSerializer.Serialize(song.Track.Artist)}, {JsonSerializer.Serialize(song.Album)})";
+            if (await core.ExecuteScriptAsync(click) != "true") return null;
+            var result = await Task.WhenAny(opened.Task, cancelled, Task.Delay(TimeSpan.FromSeconds(6)));
+            return result == opened.Task ? await opened.Task : null;
+        }
+        finally { core.SourceChanged -= LocationChanged; }
+    }
+
     private async Task SearchAndPlayAsync(PlayerRow row, int revision)
     {
         if (!Model.Songs.TryGetValue(row.Key, out var song)) return;
@@ -74,6 +100,7 @@ public partial class MotherlandView
         if (revision != _playRevision || Model.LocalSong != null) return;
         _requested = null;
         _lastStart = null;
+        _matchedAlbum = null;
         _startDetails = null;
         Model.Status = "";
         _candidates = [];
@@ -81,20 +108,44 @@ public partial class MotherlandView
         _seekWhenReady = _pendingResume?.VkKey == row.Key ? _pendingResume : null;
         _pendingResume = null;
         UpdatePosition(0, 0);
-        var ready = _searchReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource? ready = null;
         bool Current() => _searchReady == ready && revision == _playRevision && IsLoaded &&
             core == Browser?.CoreWebView2 && Model.LocalSong == null && Model.PlaybackKey == row.Key;
+        async Task NavigateAsync(string uri)
+        {
+            ready = _searchReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _searchUri = uri;
+            core.Navigate(uri);
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            if (!Current()) throw new OperationCanceledException();
+        }
+
+        async Task<VkSelection> ReadSelectionAsync()
+        {
+            var json = await core.ExecuteScriptAsync("window.artworkSearchRows?.()");
+            if (!Current()) throw new OperationCanceledException();
+            _candidates = JsonSerializer.Deserialize<VkCandidate[]>(json) ?? [];
+            return VkCatalogMatch.Select(row.Track, _candidates);
+        }
+
         try
         {
-            _searchUri = song.SearchUri;
-            core.Navigate(_searchUri);
-            await ready.Task.WaitAsync(TimeSpan.FromSeconds(30));
-            if (!Current()) return;
-            var json = await core.ExecuteScriptAsync("window.artworkSearchRows?.()");
-            if (!Current()) return;
-            var candidates = JsonSerializer.Deserialize<VkCandidate[]>(json) ?? [];
-            _candidates = candidates;
-            var selection = VkCatalogMatch.Select(row.Track, candidates);
+            await NavigateAsync(song.SearchUri);
+            var selection = await ReadSelectionAsync();
+            if (selection.Choice == null && song.AlbumSearchUri is { } query)
+            {
+                using var albumWork = Operation("Проверяем альбом в VK…");
+                if (query != song.SearchUri) await NavigateAsync(query);
+                ready = _searchReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                var album = await FindAlbumAsync(core, song, ready.Task);
+                if (!Current()) return;
+                if (album != null)
+                {
+                    await NavigateAsync(album);
+                    selection = await ReadSelectionAsync();
+                    if (selection.Choice != null) _matchedAlbum = song.Album;
+                }
+            }
             if (selection.Choice is not { } match)
             {
                 Model.RecordSearchResult(row.Key, matched: false);

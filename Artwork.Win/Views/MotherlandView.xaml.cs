@@ -15,6 +15,9 @@ namespace Artwork.Win.Views;
 public partial class MotherlandView : UserControl
 {
     private const string Url = "https://vk.ru/audio";
+    private static bool IsMusicPage(string source) => source.Split('?')[0] == Url ||
+        System.Text.RegularExpressions.Regex.IsMatch(source, @"^https://vk\.ru/music/playlist/-?[0-9]+_[0-9]+$");
+
     private MotherlandViewModel Model => (MotherlandViewModel)DataContext;
 
     public ConnectionSettings ConnectionForm { get; } = new();
@@ -217,7 +220,7 @@ public partial class MotherlandView : UserControl
         {
             await WakeVkAsync(core);
             core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
-            if (core.Source.Split('?')[0] == Url && _requested == null && !core.IsDocumentPlayingAudio) core.Reload();
+            if (IsMusicPage(core.Source) && _requested == null && !core.IsDocumentPlayingAudio) core.Reload();
         }
     }
 
@@ -362,7 +365,7 @@ public partial class MotherlandView : UserControl
         core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Image);
         core.WebResourceRequested += (_, args) =>
         {
-            if (!model.OpenConnection && core.Source.Split('?')[0] == Url &&
+            if (!model.OpenConnection && IsMusicPage(core.Source) &&
                 args.ResourceContext == CoreWebView2WebResourceContext.Image)
                 args.Response = environment.CreateWebResourceResponse(null, 204, "No Content", "");
         };
@@ -382,7 +385,7 @@ public partial class MotherlandView : UserControl
         Browser.CoreWebView2.WebMessageReceived += async (source, message) =>
         {
             if (!IsLoaded || DataContext is not MotherlandViewModel || source != Browser?.CoreWebView2 ||
-                message.Source.Split('?')[0] != Url) return;
+                !IsMusicPage(message.Source)) return;
             var json = message.WebMessageAsJson;
             if (json == "\"vk-search-ready\"")
             {
@@ -442,7 +445,7 @@ public partial class MotherlandView : UserControl
         core.DOMContentLoaded += async (_, result) =>
         {
             if (!IsLoaded || Browser != controller || result.NavigationId != _navigationId ||
-                core.Source.Split('?')[0] != Url) return;
+                !IsMusicPage(core.Source)) return;
             model.VkAvailable = true;
             EndConnection();
             if (_searchReady == null || core.Source != _searchUri) return;
@@ -453,7 +456,7 @@ public partial class MotherlandView : UserControl
         {
             if (!IsLoaded || Browser != controller || result.NavigationId != _navigationId ||
                 result.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
-            model.VkAvailable = result.IsSuccess && core.Source.Split('?')[0] == Url;
+            model.VkAvailable = result.IsSuccess && IsMusicPage(core.Source);
             EndConnection();
             if (model.VkAvailable != true)
             {

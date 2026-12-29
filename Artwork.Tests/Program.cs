@@ -46,15 +46,18 @@ using (var catalog = new MotherlandCatalog(":memory:"))
     const string playlistSample = """
         {"result":{"trackCount":3,"tracks":[
         {"timestamp":"2026-01-01T00:00:00Z","track":{"id":1,"title":"First","artists":[{"name":"A & B"}],"durationMs":90000}},
-        {"timestamp":"2026-03-01T00:00:00Z","track":{"id":"2","title":"Second","artists":[{"name":"C"}],"durationMs":120000}},
+        {"timestamp":"2026-03-01T00:00:00Z","track":{"id":"2","title":"Second","albums":[{"title":"A & B"}],"artists":[{"name":"C"}],"durationMs":120000}},
         {"timestamp":"2026-02-01T00:00:00Z","track":{"id":"1","title":"First","artists":[{"name":"A & B"}],"durationMs":90000}}]}}
         """;
     var entries = MotherlandCatalog.Parse(playlistSample);
     Check(entries.Count == 2 && entries[0].Track.Id == "ya:2" && entries[1].Added.Month == 2,
         "Sort by addition date and retain the latest occurrence of each ID");
     Check(entries[1].SearchUri == "https://vk.ru/audio?q=A%20%26%20B%20First", "Encode VK search as a single query");
+    Check(entries[0].AlbumSearchUri == "https://vk.ru/audio?q=C%20A%20%26%20B" && entries[1].AlbumSearchUri == null,
+        "Build an album fallback only for tracks with an album title");
     var prior = new MotherlandQueue { Tracks = [new("vk1", "First", "A & B", true, 91)], Decisions = { ["vk1"] = "skip" } };
     catalog.Update(entries, prior);
+    Check(catalog.Read().First().Song.Album == "A & B", "Preserve album metadata in the offline catalog");
     Check(catalog.Read().Single(x => x.Rejected).Song.Track.Id == "ya:1", "Import a matching rejection by credits and duration");
     prior.Tracks.Add(new("vk2", "Second", "C", true, 120));
     prior.Decisions["vk2"] = "skip";

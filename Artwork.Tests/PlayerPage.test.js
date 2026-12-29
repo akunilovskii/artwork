@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 
-function player() {
+function player(pathname = '/audio') {
     const messages = [];
     class Audio extends EventTarget {
         currentTime = 0;
@@ -28,7 +28,7 @@ function player() {
     }
     const page = {
         HTMLMediaElement: Audio, HTMLAudioElement: Audio,
-        location: { origin: 'https://vk.ru', pathname: '/audio' },
+        location: { origin: 'https://vk.ru', pathname },
         chrome: { webview: { postMessage: value => messages.push(value) } }
     };
     page.window = page.top = page;
@@ -60,6 +60,14 @@ test('An early end or an end without progress cannot advance the queue', () => {
         song.finish(early ? 3 : 144);
         assert.equal(messages.some(m => m.ended), false);
     }
+});
+
+test('Album pages report the same playback events as the search page', () => {
+    const { messages, Audio } = player('/music/playlist/-123_456');
+    const song = new Audio();
+    song.play();
+    song.progress(42);
+    assert.equal(messages.at(-1).position, 42);
 });
 
 test('A complete track advances once with the original catalog key and revision', () => {
