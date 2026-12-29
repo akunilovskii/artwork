@@ -110,6 +110,12 @@ var blocked = new MotherlandTrack("", "Три", "Group", false);
 queue.Merge([first, second, blocked, first]);
 Check(queue.Filter(0).SequenceEqual([first, second]), "Preserve order and remove duplicates");
 Check(queue.Filter(2).Single() == blocked, "Keep unavailable tracks");
+queue.UnmatchedKeys.Add(first.Key);
+Check(queue.Filter(0).SequenceEqual([first, second]) && queue.Filter(2).Contains(first) && first.Available,
+    "Keep an unmatched VK song in place and retryable in both filters");
+queue.UnmatchedKeys.Remove(first.Key);
+Check(queue.Filter(2).Single() == blocked && queue.Filter(0).First() == first,
+    "A successful retry clears only the search failure");
 Check(queue.HasMatchingPrefix(new([first, second], false, 3)), "Reuse a complete VK snapshot for an unchanged prefix");
 Check(!queue.HasMatchingPrefix(new([second, first], false, 3)), "Refresh reordered playlists");
 Check(!queue.HasMatchingPrefix(new([first], false, 4)), "Refresh playlist after a count change");

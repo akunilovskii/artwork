@@ -225,13 +225,11 @@ public partial class MotherlandViewModel : ObservableObject
         if (hadCatalog) Page = Math.Min(page, PageCount);
     }
 
-    internal void MarkUnavailable(string key)
+    internal void RecordSearchResult(string key, bool matched)
     {
         if (_queue == null) return;
-        var index = _queue.Tracks.FindIndex(track => track.Key == key);
-        if (index < 0) return;
-        _queue.Tracks[index] = _queue.Tracks[index] with { Available = false };
-        Refresh();
+        var changed = matched ? _queue.UnmatchedKeys.Remove(key) : _queue.UnmatchedKeys.Add(key);
+        if (changed && Mode == 2) Refresh();
     }
 
     private void SavePreferences()

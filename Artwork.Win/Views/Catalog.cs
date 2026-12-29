@@ -97,12 +97,13 @@ public partial class MotherlandView
             var selection = VkCatalogMatch.Select(row.Track, candidates);
             if (selection.Choice is not { } match)
             {
-                if (candidates.Length > 0) Model.MarkUnavailable(row.Key);
+                Model.RecordSearchResult(row.Key, matched: false);
                 Model.Status = selection.Matches > 1 ? "В VK несколько одинаково подходящих версий." :
-                    "В VK не нашлось подходящей версии.";
+                    "Версия в VK не найдена. Нажми на трек для повторного поиска.";
                 return;
             }
             _vkChoice = match;
+            Model.RecordSearchResult(row.Key, matched: true);
             if (Environment.GetCommandLineArgs().Contains("--preview"))
             {
                 Model.Status = "Версия найдена в VK.";

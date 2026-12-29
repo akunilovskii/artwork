@@ -19,6 +19,7 @@ public sealed class MotherlandQueue
 {
     public List<MotherlandTrack> Tracks { get; set; } = [];
     public Dictionary<string, string> Decisions { get; set; } = [];
+    [JsonIgnore] public HashSet<string> UnmatchedKeys { get; } = [];
     [JsonIgnore] public Dictionary<string, string> LocalFiles { get; set; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Volume { get; set; }
@@ -69,7 +70,7 @@ public sealed class MotherlandQueue
     {
         4 => true,
         1 => LocalFiles.ContainsKey(t.Key),
-        2 => !t.Available,
+        2 => !t.Available || UnmatchedKeys.Contains(t.Key),
         3 => !LocalFiles.ContainsKey(t.Key) && Decisions.GetValueOrDefault(t.Key) == "skip",
         _ => t.Available && !LocalFiles.ContainsKey(t.Key) && Decisions.GetValueOrDefault(t.Key) != "skip"
     });
