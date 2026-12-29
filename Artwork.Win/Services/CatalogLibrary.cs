@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using Artwork.Core.Models;
@@ -5,7 +6,7 @@ using Artwork.Core.Services;
 
 namespace Artwork.Win.Services;
 
-internal sealed record CatalogEntry(CatalogSong Song, bool Rejected, bool Saved, bool Active);
+internal sealed record CatalogEntry(CatalogSong Song, bool Rejected, string? LocalPath, bool Active);
 
 // A cache read and its network refresh share one folder scan. A later file change starts a new load.
 internal sealed class CatalogLibrary(string folder)
@@ -30,10 +31,17 @@ internal sealed class CatalogLibrary(string folder)
     private List<CatalogEntry> Read(string? json, CancellationToken token)
     {
         using var db = new MotherlandCatalog(AppPaths.Catalog);
+        MotherlandQueue queue;
+        try { queue = MotherlandQueue.Load(AppPaths.VkQueue); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException)
+        {
+            // A damaged legacy cache must not prevent the independent catalog from opening.
+            queue = new();
+        }
+        if (queue.Tracks.Count > 0) db.ImportLegacyRejections(queue);
         if (json != null)
         {
             var tracks = MotherlandCatalog.Parse(json);
-            var queue = MotherlandQueue.Load(AppPaths.VkQueue);
             token.ThrowIfCancellationRequested();
             db.Update(tracks, queue);
         }
@@ -43,7 +51,7 @@ internal sealed class CatalogLibrary(string folder)
         {
             token.ThrowIfCancellationRequested();
             _local ??= LocalMusicIndex.Scan(folder);
-            entries.Add(new(song, rejected, _local.Find(song.Track) != null, active));
+            entries.Add(new(song, rejected, _local.Find(song.Track), active));
         }
         return entries;
     }

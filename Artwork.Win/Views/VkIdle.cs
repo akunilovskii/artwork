@@ -12,21 +12,21 @@ public partial class MotherlandView
     private Task? _restore;
     private string? _releasedState;
 
-    private Task RestoreBrowserAsync(int desiredRows = 0)
+    private Task RestoreBrowserAsync()
     {
         if (_restore is { IsCompleted: false }) return _restore;
         if (_idleState != "released" || !IsLoaded || _stopped) return Task.CompletedTask;
-        return _restore = ReconnectAsync(desiredRows);
+        return _restore = ReconnectAsync();
     }
 
-    private async Task ReconnectAsync(int desiredRows)
+    private async Task ReconnectAsync()
     {
         using var work = Operation("Подключаемся к VK…");
         var ready = _connecting = new(TaskCreationOptions.RunContinuationsAsynchronously);
         ConnectionForm.IsEnabled = false;
         try
         {
-            await CreateBrowserAsync(Model, desiredRows);
+            await CreateBrowserAsync(Model);
             if (Browser == null || !IsLoaded) return;
             Browser.CoreWebView2.Navigate(Url);
             await ready.Task.WaitAsync(TimeSpan.FromSeconds(50));
@@ -34,7 +34,7 @@ public partial class MotherlandView
         catch (Exception)
         {
             if (!IsLoaded) return;
-            EndPlaylistLoad();
+            EndConnection();
             Browser?.Close();
             Browser = null!;
             _idleState = "released";
@@ -49,7 +49,6 @@ public partial class MotherlandView
         if (_localPlayer == null && _pendingResume == null && _requested is { } track && Timeline.IsEnabled)
             _pendingResume = _seekWhenReady ?? new(null, track.Key, track.Artist, track.Title, Timeline.Value, Timeline.Maximum);
         _seekWhenReady = null;
-        _onlineRows = 0;
         _idleState = "released";
         var controller = Browser;
         Browser = null!;
@@ -83,7 +82,7 @@ public partial class MotherlandView
         {
             await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(5000, _playGraceUntil - Environment.TickCount64)), idle.Token);
             if (core != Browser?.CoreWebView2 || !IsLoaded || Model.OpenConnection ||
-                _playlistLoad != null || _pendingPage != null || core.IsSuspended || core.IsDocumentPlayingAudio) return;
+                _searchReady != null || core.IsSuspended || core.IsDocumentPlayingAudio) return;
             // Muted playback and buffering can both look silent to WebView2.
             if (await core.ExecuteScriptAsync("window.artworkIdle?.()") != "true" || idle.IsCancellationRequested ||
                 core != Browser?.CoreWebView2 || Model.OpenConnection || core.IsDocumentPlayingAudio) return;
@@ -96,7 +95,7 @@ public partial class MotherlandView
             if (!core.IsSuspended || idle.IsCancellationRequested) return;
             await Task.Delay(TimeSpan.FromSeconds(15), idle.Token);
             if (core != Browser?.CoreWebView2 || !IsLoaded || Model.OpenConnection || !core.IsSuspended ||
-                _pendingPage != null || _playlistLoad != null || !SaveButton.IsEnabled || core.IsDocumentPlayingAudio) return;
+                _searchReady != null || !SaveButton.IsEnabled || core.IsDocumentPlayingAudio) return;
             _releasedState = state;
             ReleaseBrowser();
         }

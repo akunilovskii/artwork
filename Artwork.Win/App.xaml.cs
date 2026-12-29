@@ -41,7 +41,7 @@ public partial class App : Application
         }
 
         var settings = settingsStore.Current;
-        var snapshot = e.Args.Contains("--motherland") ? MotherlandViewModel.ReadSnapshotAsync(settings.MusicFolder) : null;
+
         var registrations = new ServiceCollection();
         registrations.AddSingleton(settingsStore);
         registrations.AddSingleton<ISettingsStore>(settingsStore);
@@ -68,8 +68,7 @@ public partial class App : Application
             _services.GetRequiredService<MainWindowViewModel>().ShowMotherlandCommand.Execute(null);
         else
             _services.GetRequiredService<MainWindowViewModel>().ShowLibraryCommand.Execute(null);
-        if (snapshot?.IsCompletedSuccessfully == true)
-            _services.GetRequiredService<MainWindowViewModel>().Motherland.Open(snapshot.Result);
+
         mainWindow.Show();
         if (signIn)
             _services.GetRequiredService<SettingsViewModel>().AuthorizeYouTubeCommand.Execute(null);

@@ -13,7 +13,6 @@ public class AppSettings
     public WindowSize? Window { get; set; }
     public int? Volume { get; set; }
     public int FilterMode { get; set; } = 4;
-    public int CatalogFilter { get; set; }
     public PlaybackBookmark? Playback { get; set; }
     public string MusicFolder { get; set; } = string.Empty;
     public int ArtworkSize { get; set; } = 500;

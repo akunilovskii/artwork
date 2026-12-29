@@ -14,20 +14,14 @@ namespace Artwork.Win.Views;
 
 public partial class MotherlandView : UserControl
 {
-    private const string Url = "https://vk.ru/music/playlist/-34035188_71224328";
+    private const string Url = "https://vk.ru/audio";
     private MotherlandViewModel Model => (MotherlandViewModel)DataContext;
-    private static readonly string Script = ReadScript();
 
     public ConnectionSettings ConnectionForm { get; } = new();
 
     public MotherlandView()
     {
         InitializeComponent();
-        CatalogPanel.IsVisibleChanged += (_, _) =>
-        {
-            if (!CatalogPanel.IsVisible) DisposeSearch();
-            else if (_catalogLoad == null && _catalogRows.Count > 0) _ = LoadCatalogAsync(false);
-        };
         Host.SizeChanged += (_, _) => LayoutBrowser();
         Host.IsVisibleChanged += (_, _) => LayoutBrowser();
 
@@ -48,7 +42,7 @@ public partial class MotherlandView : UserControl
         };
     }
 
-    private static string ReadScript(string file = "Motherland.js")
+    private static string ReadScript(string file)
     {
         using var stream = typeof(MotherlandView).Assembly.GetManifestResourceStream("Artwork.Win.Services." + file);
         using var reader = new StreamReader(stream!);
@@ -72,7 +66,7 @@ public partial class MotherlandView : UserControl
         model.PlayLocal = StartLibrary;
         model.PreviewYouTube = PreviewYouTube;
         model.LocalTransport = LocalTransport;
-        model.LoadThrough = LoadThroughAsync;
+        _ = LoadCatalogAsync(false);
 
         _ = RestorePlaybackAsync();
         _ = ServeAsync();
@@ -80,7 +74,7 @@ public partial class MotherlandView : UserControl
         await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
         if (!IsLoaded || _stopped) return;
         try { await SwitchAsync(PlayerProfile.Restore()); }
-        catch { EndPlaylistLoad(); model.Status = "Выбери сервер подключения заново."; }
+        catch { EndConnection(); model.Status = "Выбери сервер подключения заново."; }
     }
 
     private CoreWebView2Controller Browser = null!;
@@ -127,25 +121,15 @@ public partial class MotherlandView : UserControl
         var model = Model;
         var name = FilterName(mode);
         using var work = Operation($"Фильтр «{name}»…");
-        var waitForFilter = mode != 4 && model.Loaded < model.Total && _playlistLoad == null;
-        if (waitForFilter) model.Preparing = true;
         model.Mode = mode;
         RestoreVkSelection();
-        if (_playlistLoad != null) ShowPlaylistProgress();
-        if (mode != 4) await LoadThroughAsync(model.Total, $"Загружаем «{name}»…");
-        if (_playlistLoad == null && model.Mode == mode) model.Preparing = false;
-        if (IsLoaded && !model.Preparing && model.Mode == mode && (mode == 4 || model.Loaded >= model.Total))
+        await System.Windows.Threading.Dispatcher.Yield();
+        if (IsLoaded && !model.Preparing && model.Mode == mode)
             model.Notify($"{name} · {(model.Summary.Length == 0 ? "нет треков" : model.Summary)}");
     }
 
-    private async void SearchAll(object sender, System.Windows.Input.KeyEventArgs e)
+    private void Sort(object sender, RoutedEventArgs e)
     {
-        if (e.Key == System.Windows.Input.Key.Enter) await LoadThroughAsync(Model.Total, "Ищем в подборке…");
-    }
-
-    private async void Sort(object sender, RoutedEventArgs e)
-    {
-        await LoadThroughAsync(Model.Total, "Сортируем подборку…");
         if (IsLoaded && DataContext is MotherlandViewModel model)
         {
             model.NewestFirst = !model.NewestFirst;
@@ -181,29 +165,10 @@ public partial class MotherlandView : UserControl
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { model.Status = "Не удалось включить наблюдение за папкой."; }
         }
-        _ = ShowCachedRowsAsync(model);
+        if (model.Songs.Count > 0) _ = model.MatchFilesAsync(true);
     }
 
     private long? _firstRowsMs;
-
-    private async Task ShowCachedRowsAsync(MotherlandViewModel model)
-    {
-        var matching = model.MatchFilesAsync(true);
-        if (model.Preparing) await matching;
-        if (IsLoaded && model.Loaded > 0 && (model.Mode == 4 || model.Loaded >= model.Total))
-        {
-            model.Preparing = false;
-            await Dispatcher.InvokeAsync(() =>
-            {
-                if (_firstRowsMs == null && Tracks.Items.Count > 0)
-                {
-                    using var process = System.Diagnostics.Process.GetCurrentProcess();
-                    _firstRowsMs = (long)(DateTime.Now - process.StartTime).TotalMilliseconds;
-                }
-            }, System.Windows.Threading.DispatcherPriority.Loaded);
-        }
-        await matching;
-    }
 
     private void MusicChanged(object sender, FileSystemEventArgs e)
     {
@@ -222,7 +187,6 @@ public partial class MotherlandView : UserControl
         {
             await Task.Delay(450, change.Token);
             await model.MatchFilesAsync(true);
-            if (CatalogPanel.IsVisible && _catalogLoad == null) await LoadCatalogAsync(false);
             if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell && shell.Section is YouTubeViewModel)
                 await shell.Library.RefreshAsync();
         }
@@ -300,11 +264,7 @@ public partial class MotherlandView : UserControl
         list.Resources["TrackMargin"] = new Thickness(0, 0, 0, gap);
     }
 
-    private void Reload(object sender, RoutedEventArgs e)
-    {
-        Model.Status = "Обновляем список…";
-        Navigate(sender, e);
-    }
+    private async void Reload(object sender, RoutedEventArgs e) => await LoadCatalogAsync(true);
 
     private async void Connect(object sender, RoutedEventArgs e)
     {
@@ -344,6 +304,13 @@ public partial class MotherlandView : UserControl
             }
             _proxy = proxy;
             model.VpnAvailable = proxy != null;
+            _artClient ??= CreateArtClient();
+            if (proxy != null)
+            {
+                _ = LoadThumbnailsAsync();
+                _ = RequestCoverAsync();
+                _ = LoadCatalogAsync(true);
+            }
             model.VkAvailable = null;
             if (proxy != null)
                 proxy.Exited += (_, _) => Dispatcher.InvokeAsync(() =>
@@ -371,10 +338,10 @@ public partial class MotherlandView : UserControl
             if (Browser?.CoreWebView2 == null) model.VpnAvailable = model.VkAvailable = false;
             ConnectionForm.Message.Text = model.Status = "Не удалось запустить плеер. Проверь подключение.";
         }
-        finally { ConnectionForm.IsEnabled = true; if (model.VkAvailable == false) EndPlaylistLoad(); }
+        finally { ConnectionForm.IsEnabled = true; if (model.VkAvailable == false) EndConnection(); }
     }
 
-    private async Task CreateBrowserAsync(MotherlandViewModel model, int desiredRows = 0)
+    private async Task CreateBrowserAsync(MotherlandViewModel model)
     {
         model.Connection = "Открываем VK…";
         var port = _proxy?.Port ?? 0;
@@ -401,8 +368,7 @@ public partial class MotherlandView : UserControl
         };
         core.IsMuted = model.LocalSong != null || Environment.GetCommandLineArgs().Contains("--preview");
         model.Connection = port == 0 ? "VK напрямую" : "VK через Xray";
-        _artClient ??= CreateArtClient();
-        model.Status = "Подключаемся к VK…";
+        model.Status = "";
         Browser.CoreWebView2.WebResourceResponseReceived += ObserveAudio;
         Browser.CoreWebView2.IsDocumentPlayingAudioChanged += (core, _) =>
         {
@@ -413,21 +379,25 @@ public partial class MotherlandView : UserControl
                 if (!current.IsDocumentPlayingAudio) ScheduleIdle(current);
             }
         };
-        Browser.CoreWebView2.NavigationStarting += (_, _) => { BeginPlaylistLoad(); model.VkAvailable = null; if (model.LocalSong == null && _pendingResume == null) UpdatePosition(0, 0); };
         Browser.CoreWebView2.WebMessageReceived += async (source, message) =>
         {
             if (!IsLoaded || DataContext is not MotherlandViewModel || source != Browser?.CoreWebView2 ||
                 message.Source.Split('?')[0] != Url) return;
             var json = message.WebMessageAsJson;
-            if (json == "\"ready\"") await ImportAsync();
-            else if (json.StartsWith('{'))
+            if (json == "\"vk-search-ready\"")
+            {
+                if (message.Source == _searchUri) _searchReady?.TrySetResult();
+                return;
+            }
+            if (json.StartsWith('{'))
             {
                 using var data = JsonDocument.Parse(json);
                 var root = data.RootElement;
-                if (root.TryGetProperty("loadedTracks", out var count) && count.TryGetInt32(out var loaded) &&
-                    root.TryGetProperty("target", out var target) && target.TryGetInt32(out var wanted))
+                if (root.TryGetProperty("revision", out var revisionTag) && revisionTag.GetInt32() != _playRevision) return;
+                if (root.TryGetProperty("playFailed", out _))
                 {
-                    if (_playlistLoad != null) ShowPlaylistProgress($" · {Math.Min(loaded, wanted)} из {wanted}");
+                    model.Status = "VK не запустил воспроизведение. Проверь доступ к треку.";
+                    _requested = null;
                     return;
                 }
                 if (root.TryGetProperty("paused", out var paused))
@@ -447,18 +417,6 @@ public partial class MotherlandView : UserControl
                         () => IsLoaded && source == Browser?.CoreWebView2 && sequence == _playRevision && model.LocalSong == null);
                     return;
                 }
-                if (root.TryGetProperty("playingTitle", out var title) && title.ValueKind == JsonValueKind.String &&
-                    root.TryGetProperty("artist", out var artist) && artist.ValueKind == JsonValueKind.String)
-                {
-                    var matches = model.Rows.Where(r => r.Title == title.GetString() && r.Artist == artist.GetString()).Take(2).ToList();
-                    if (matches.Count == 1 && matches[0].Key != model.Selected?.Key)
-                    {
-                        model.Selected = matches[0];
-                        _requested = matches[0].Track;
-                        model.PlaybackKey = _requested.Key;
-                    }
-                    return;
-                }
                 if (root.TryGetProperty("covers", out var covers) && covers.ValueKind == JsonValueKind.Array &&
                     root.TryGetProperty("key", out var key) && key.ValueKind == JsonValueKind.String)
                 {
@@ -470,77 +428,50 @@ public partial class MotherlandView : UserControl
                     await ApplyPositionAsync(time.GetDouble(), length.GetDouble());
             }
         };
-        var resume = model.Loaded == model.Total && model.VisibleRows.Any() && model.VisibleRows.All(row => row.Thumbnail != null)
-            ? model.Size : model.ResumeCount;
-        resume = Math.Max(desiredRows, resume);
-        await Browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
-             $"window.artworkResume = {resume};window.artworkInitialVolume = {model.Volume}/100;" + ReadScript("PlayerPage.js"));
-        Browser.CoreWebView2.NavigationCompleted += async (_, result) =>
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(
+            $"window.artworkInitialVolume = {model.Volume}/100;" + ReadScript("PlayerPage.js"));
+        core.DOMContentLoaded += async (_, result) =>
         {
-            if (!IsLoaded || Browser != controller || DataContext is not MotherlandViewModel) return;
-            if (!result.IsSuccess) { EndPlaylistLoad(); model.VkAvailable = false; }
-            if (!result.IsSuccess) model.Status = $"VK недоступен ({result.WebErrorStatus})";
-            else
-            {
-                await ApplyVolumeAsync();
-                if (new Uri(Browser.CoreWebView2.Source).AbsolutePath != new Uri(Url).AbsolutePath)
-                {
-                    model.VkAvailable = false;
-                    EndPlaylistLoad();
-                    if (SectionContent.Content == null) ShowLogin();
-                    model.Status = "Войди в VK, затем вернись к музыке.";
-                }
-            }
+            if (!IsLoaded || Browser != controller || result.NavigationId != _navigationId ||
+                core.Source.Split('?')[0] != Url) return;
+            model.VkAvailable = true;
+            EndConnection();
+            if (_searchReady == null || core.Source != _searchUri) return;
+            try { await core.ExecuteScriptAsync(SearchAdapter); }
+            catch (Exception) { if (Browser == controller && result.NavigationId == _navigationId) _searchReady?.TrySetException(new InvalidOperationException()); }
         };
+        core.NavigationCompleted += async (_, result) =>
+        {
+            if (!IsLoaded || Browser != controller || result.NavigationId != _navigationId ||
+                result.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
+            model.VkAvailable = result.IsSuccess && core.Source.Split('?')[0] == Url;
+            EndConnection();
+            if (model.VkAvailable != true)
+            {
+                _searchReady?.TrySetException(new InvalidOperationException());
+                model.Status = "Проверь подключение и вход в VK в настройках.";
+                return;
+            }
+            await ApplyVolumeAsync();
+        };
+        core.NavigationStarting += (_, navigation) => _navigationId = navigation.NavigationId;
     }
 
-    private int _onlineRows;
-    private bool _fullRefresh;
+    private ulong _navigationId;
     private TaskCompletionSource? _connecting;
-    private IDisposable? _playlistLoad;
-    private CancellationTokenSource? _playlistTimeout;
 
-    private void EndPlaylistLoad()
+    private void EndConnection()
     {
         _connecting?.TrySetResult();
         _connecting = null;
-        _playlistTimeout?.Cancel();
-        _playlistTimeout = null;
-        _playlistLoad?.Dispose();
-        _playlistLoad = null;
-        if (DataContext is MotherlandViewModel model) model.Preparing = false;
-    }
-
-    private void ShowPlaylistProgress(string progress = "…")
-    {
-        _playlistLoad?.Dispose();
-        var label = Model.Mode == 4 ? "подборку" : $"«{FilterName(Model.Mode)}»";
-        _playlistLoad = Operation($"Загружаем {label}{progress}");
-    }
-
-    private async void BeginPlaylistLoad()
-    {
-        if (_playlistLoad != null) EndPlaylistLoad();
-        _onlineRows = 0;
-        _connecting ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Model.Preparing = Model.Loaded == 0 || (Model.Mode != 4 && Model.Loaded < Model.Total);
-        _pendingPage?.TrySetCanceled();
-        ShowPlaylistProgress();
-        using var timeout = _playlistTimeout = new CancellationTokenSource();
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(45), timeout.Token);
-            if (_playlistTimeout != timeout) return;
-            EndPlaylistLoad();
-            Model.Status = "VK не ответил. Обнови подборку.";
-        }
-        catch (OperationCanceledException) { }
     }
 
     private void StopPlayer()
     {
-        HideCatalog();
-        EndPlaylistLoad();
+        _catalogLoad?.Cancel();
+        _searchReady?.TrySetCanceled();
+        _playRevision++;
+        EndConnection();
         if (_localPlayer == null)
         {
             UpdatePosition(0, 0);
@@ -576,7 +507,6 @@ public partial class MotherlandView : UserControl
         _control?.Cancel();
         _control?.Dispose();
         _control = null;
-        _pendingPage?.TrySetCanceled();
         if (Application.Current != null) Application.Current.Exit -= OnExit;
         if (DataContext is MotherlandViewModel model)
         {
@@ -586,85 +516,24 @@ public partial class MotherlandView : UserControl
             model.PlayLocal = null;
             model.PreviewYouTube = null;
             model.LocalTransport = null;
-            model.LoadThrough = null;
         }
         StopPlayer();
     }
 
-    private async void Navigate(object sender, RoutedEventArgs e)
-    {
-        if (_idleState == "released")
-        {
-            _fullRefresh = true;
-            await RestoreBrowserAsync(Model.Total);
-            return;
-        }
-        if (Browser?.CoreWebView2 is not { } core) return;
-        await WakeVkAsync(core);
-        _fullRefresh = true;
-        core.Navigate(Url);
-    }
-
-    private TaskCompletionSource<bool>? _pendingPage;
-
-    private async void ChangePage(object sender, RoutedEventArgs e) =>
-        await GoToPageAsync(((Button)sender).Tag switch
+    private void ChangePage(object sender, RoutedEventArgs e) =>
+        GoToPage(((Button)sender).Tag switch
         {
             int number => number,
             "previous" => Model.Page - 1,
             _ => Model.Page + 1
         });
 
-    private async Task GoToPageAsync(int page)
+    private void GoToPage(int page)
     {
-        if (page < 1 || page > Model.PageCount || _pendingPage != null || page == Model.Page) return;
-        int target = Math.Min(page * Model.Size, Model.Total);
-        if (Model.Mode == 4 && Model.Query.Length == 0) await LoadThroughAsync(target);
+        if (page < 1 || page > Model.PageCount || page == Model.Page) return;
         if (!IsLoaded || DataContext is not MotherlandViewModel || (page - 1) * Model.Size >= Model.Rows.Count) return;
         Model.Page = page;
         if (Tracks.Items.Count > 0) Tracks.ScrollIntoView(Tracks.Items[0]);
-    }
-
-    private Task LoadThroughAsync(int target) => LoadThroughAsync(target, "Загружаем страницу…");
-
-    private async Task LoadThroughAsync(int target, string message)
-    {
-        if (target <= Model.Loaded) return;
-        await EnsureOnlineAsync(target, message);
-    }
-
-    private async Task EnsureOnlineAsync(int target, string message)
-    {
-        if (target > _onlineRows) await RestoreBrowserAsync(target);
-        if (target <= _onlineRows || Browser?.CoreWebView2 == null || _playlistLoad != null) return;
-        using var work = Operation(message);
-        if (_pendingPage is { } previous)
-        {
-            try { await previous.Task; }
-            catch (OperationCanceledException) { return; }
-            await System.Windows.Threading.Dispatcher.Yield();
-            if (!IsLoaded || _onlineRows >= target || _pendingPage != null) return;
-        }
-
-        PageStrip.IsEnabled = false;
-        var pending = _pendingPage = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        try
-        {
-            await RunVkAsync($"window.loadArtworkPage?.({target})");
-            await pending.Task.WaitAsync(TimeSpan.FromSeconds(45));
-        }
-        catch (OperationCanceledException) { }
-        catch
-        {
-            if (IsLoaded && DataContext is MotherlandViewModel)
-                Model.Status = "VK не вернул страницу. Попробуй ещё раз.";
-        }
-        finally
-        {
-            _pendingPage = null;
-            pending.TrySetCanceled();
-            PageStrip.IsEnabled = true;
-        }
     }
 
     private bool _updatingTime;
@@ -759,53 +628,6 @@ public partial class MotherlandView : UserControl
         catch (InvalidOperationException) { }
     }
 
-    private async Task ImportAsync()
-    {
-        if (DataContext is not MotherlandViewModel model) return;
-        try
-        {
-            var json = await RunVkAsync(Script + "(null)");
-            if (!IsLoaded) return;
-            if (json == "null") { model.VkAvailable = false; model.Status = "Для входа открой VK в настройках."; return; }
-            var batch = JsonSerializer.Deserialize<MotherlandBatch>(json);
-            model.VkAvailable = batch?.Tracks.Count > 0;
-            if (batch == null) model.Status = "Выбери сортировку по дате добавления.";
-            else
-            {
-                _onlineRows = batch.Tracks.Count;
-                if (!_fullRefresh && model.MatchesCache(batch))
-                {
-                    EndPlaylistLoad();
-                    _pendingPage?.TrySetResult(true);
-                    model.Status = "";
-                    _ = LoadThumbnailsAsync();
-                    await RequestCoverAsync();
-                    return;
-                }
-                if (_onlineRows > 0 && _onlineRows < batch.Total && (_fullRefresh || model.Loaded == model.Total && model.Loaded > 0))
-                {
-                    await RunVkAsync($"window.loadArtworkPage?.({batch.Total})");
-                    return;
-                }
-                _fullRefresh = false;
-                await model.ImportAsync(batch);
-                if (!IsLoaded) return;
-                RestoreVkSelection();
-                bool initial = _playlistLoad != null;
-                if (initial && model.Mode != 4 && model.Loaded < model.Total)
-                {
-                    await RunVkAsync($"window.loadArtworkPage?.({model.Total})");
-                    return;
-                }
-                EndPlaylistLoad();
-                _pendingPage?.TrySetResult(true);
-                await RequestCoverAsync();
-            }
-        }
-        catch (Exception ex) { model.VkAvailable = false; model.Status = ex.Message; }
-        finally { if (model.VkAvailable == false) EndPlaylistLoad(); }
-    }
-
     private int _playRevision;
     private DateTime _lastClick;
 
@@ -842,36 +664,30 @@ public partial class MotherlandView : UserControl
         {
             if (id.Length == 0) { model.Status = "Трек недоступен в VK."; return; }
             var revision = ++_playRevision;
-            var desiredRows = model.PlaybackRow(id) is { } row ? model.RequiredRows([row]) : 0;
-            await RestoreBrowserAsync(desiredRows);
-            if (_connecting != null) await _connecting.Task;
+            _searchReady?.TrySetCanceled();
+            await RestoreBrowserAsync();
+            if (_connecting != null) await _connecting.Task.WaitAsync(TimeSpan.FromSeconds(30));
             if (!IsLoaded || revision != _playRevision || model.LocalSong != null || Browser?.CoreWebView2 == null) return;
             if (leavingLibrary || _vkVolumePending)
             {
                 _vkVolumePending = false;
                 await ApplyVolumeAsync();
             }
-            if (model.PlaybackRow(id) is { } target)
-                await EnsureOnlineAsync(model.RequiredRows([target]), "Загружаем трек из VK…");
-            if (!IsLoaded || revision != _playRevision || model.LocalSong != null) return;
+            if (revision != _playRevision || model.LocalSong != null) return;
             if (model.PlaybackRow(id) is not { Available: true } current)
             {
                 model.Status = "Трек больше недоступен в подборке.";
                 return;
             }
             model.Selected = current;
-            _requested = current.Track;
-            UpdateTaskbar();
-            model.PlaybackKey = _requested?.Key;
-            _seekWhenReady = _pendingResume?.VkKey == id ? _pendingResume : null;
-            _pendingResume = null;
-            startOnly |= _seekWhenReady != null;
-            _playGraceUntil = Environment.TickCount64 + 30000;
-            var result = await RunVkAsync(Script + $"({JsonSerializer.Serialize(id)}, {JsonSerializer.Serialize(startOnly)}, {revision})");
-            if (revision != _playRevision) return;
-            model.Status = result == "true" ? "" :
-                "Трека нет в загруженной части. Обнови список.";
+            model.PlaybackKey = id;
+            if (_requested?.Key == id && _pendingResume == null &&
+                await RunVkAsync($"window.artworkToggle?.({revision}, {JsonSerializer.Serialize(startOnly)})") == "true") return;
+            if (revision != _playRevision || model.LocalSong != null) return;
+            await SearchAndPlayAsync(current, revision);
         }
+        catch (OperationCanceledException) { }
+        catch (TimeoutException) { model.Status = "VK не ответил. Попробуй ещё раз."; }
         catch (Exception ex) { model.Status = ex.Message; }
     }
 

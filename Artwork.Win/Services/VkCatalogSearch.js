@@ -23,15 +23,14 @@
     }
 
     window.artworkSearchRows = () => read().map(r => r.data);
-    window.artworkSelectMatch = match => {
+    window.artworkSelectMatch = (match, key, revision) => {
         const current = read().find(({data}) => data.Title === match.Title && data.Artist === match.Artist &&
             data.Seconds === match.Seconds && data.Id === match.Id);
         if (!current) return false;
-        current.group.style.outline = '2px solid #32996b';
-        current.group.style.outlineOffset = '-2px';
-        current.group.style.borderRadius = '8px';
-        current.group.scrollIntoView({ block: 'center' });
-        current.play.focus({ preventScroll: true });
+        if (!window.artworkRequest) return false;
+        window.artworkRequest(key, revision);
+        window.artworkShowCover({ key, title: match.Title, artist: match.Artist });
+        current.play.click();
         return true;
     };
 

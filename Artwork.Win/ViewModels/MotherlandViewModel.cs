@@ -47,31 +47,14 @@ public partial class MotherlandViewModel : ObservableObject
     public const int ArchiveSize = 24;
     public int Size { get; private set; } = StudioSize;
     internal Artwork.Core.Configuration.AppSettings Preferences => _settings.Current;
-    internal bool MatchesCache(MotherlandBatch batch) => _queue?.HasMatchingPrefix(batch) == true;
-
-    internal int RequiredRows(IEnumerable<PlayerRow> items)
-    {
-        if (_queue == null) return 0;
-        var keys = items.Select(row => row.Key).ToHashSet();
-        return _queue.Tracks.FindLastIndex(track => keys.Contains(track.Key)) + 1;
-    }
-
-    public int ResumeCount
-    {
-        get
-        {
-            if (Loaded > 0 && Loaded == Total) return Math.Max(Size, RequiredRows(Rows.Skip((Page - 1) * Size).Take(Size)));
-            if (Mode != 4) return Math.Max(Size, Total);
-            var key = Preferences.Playback?.VkKey ?? _queue?.Current;
-            int index = _queue?.Tracks.FindIndex(t => t.Key == key) ?? -1;
-            return (index / Size + 1) * Size;
-        }
-    }
+    internal Dictionary<string, CatalogSong> Songs { get; private set; } = [];
+    internal int SavedCount => _queue?.LocalFiles.Count ?? 0;
+    internal int RejectedCount => _queue?.Decisions.Count ?? 0;
 
     [ObservableProperty] private bool preparing = true;
     partial void OnPreparingChanged(bool value) => NotifyPage();
 
-    public async Task SetLayoutAsync(bool archive)
+    public void SetLayout(bool archive)
     {
         int size = archive ? ArchiveSize : StudioSize;
         if (Size == size) return;
@@ -82,15 +65,9 @@ public partial class MotherlandViewModel : ObservableObject
         int page = anchor / size + 1;
         if (Page == page) NotifyPage();
         else Page = page;
-        if (Mode == 4 && Query.Length == 0 && Loaded < Math.Min(page * size, Total) && LoadThrough != null)
-        {
-            await LoadThrough(Math.Min(page * size, Total));
-            if (Size == size && Mode == 4 && Query.Length == 0 && anchor < Rows.Count) Page = page;
-        }
     }
-    public int Loaded => _queue?.Tracks.Count ?? 0;
-    public int Total => _queue?.Total ?? 0;
-    private int ResultCount => Mode == 4 && Query.Length == 0 ? Math.Max(Total, Rows.Count) : Rows.Count;
+
+    private int ResultCount => Rows.Count;
     public int PageCount => Math.Max(1, (ResultCount + Size - 1) / Size);
     public string Summary => Preparing || Rows.Count == 0 ? "" :
         $"{(Page - 1) * Size + 1}–{Math.Min(Page * Size, Rows.Count)} из {ResultCount}";
@@ -148,7 +125,7 @@ public partial class MotherlandViewModel : ObservableObject
     internal Action<SongItem>? PlayLocal { get; set; }
     internal Action<string>? LocalTransport { get; set; }
     [ObservableProperty] private List<PlayerRow> rows = [];
-    [ObservableProperty] private string status = "Открываем VK…";
+    [ObservableProperty] private string status = "Открываем подборку…";
     [ObservableProperty] private string query = "";
     public string SortLabel => NewestFirst ? "↓  Сначала новые" : "↑  Сначала старые";
     partial void OnQueryChanged(string value) => Refresh();
@@ -199,7 +176,6 @@ public partial class MotherlandViewModel : ObservableObject
 
     public void Notify(string message) => _dialogs.Notify(message);
 
-    public Func<int, Task>? LoadThrough { get; set; }
 
     public Func<string, Task>? Play { get; set; }
 
@@ -219,54 +195,43 @@ public partial class MotherlandViewModel : ObservableObject
         _dialogs = dialogs;
     }
 
-    internal static Task<MotherlandQueue?> ReadSnapshotAsync(string folder) => Task.Run<MotherlandQueue?>(() =>
-    {
-        try
-        {
-            var queue = MotherlandQueue.Load(AppPaths.VkQueue);
-            if (queue.Tracks.Count == 0) return queue;
-            var index = LocalMusicIndex.Scan(folder);
-            foreach (var track in queue.Tracks)
-                if (index.Find(track) is { } path) queue.LocalFiles[track.Key] = path;
-            return queue;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
-            System.Text.Json.JsonException or InvalidDataException)
-        {
-            // Let the normal open path handle an unavailable cache.
-            return null;
-        }
-    });
-
-    public void Open(MotherlandQueue? snapshot = null)
+    public void Open()
     {
         if (_queue != null) return;
-        try
-        {
-            _queue = snapshot ?? MotherlandQueue.Load(AppPaths.VkQueue);
-            var oldFile = Path.Combine(AppPaths.Root, "Motherland.json");
-            if (!File.Exists(AppPaths.VkQueue) && File.Exists(oldFile))
-                _queue.Decisions = MotherlandQueue.Load(oldFile).Decisions;
-            var savedMode = Preferences.FilterMode is >= 0 and <= 4 ? Preferences.FilterMode : 4;
-            if (Mode == savedMode) Refresh();
-            else Mode = savedMode;
-            if (Preferences.Volume == null)
-            {
-                Preferences.Volume = _queue.Volume ?? 65;
-                SavePreferences();
-            }
-            Volume = Preferences.Volume.Value;
-            _queue.Volume = null;
-            if (snapshot != null && Loaded > 0 && (Mode == 4 || Loaded == Total)) Preparing = false;
-        }
-        catch (Exception ex) { Status = ex.Message; }
+        _queue = new();
+        Mode = Preferences.FilterMode is >= 0 and <= 4 ? Preferences.FilterMode : 4;
+        Volume = Preferences.Volume ?? 65;
     }
 
-    internal void RememberCatalogFilter(int filter)
+    internal void ApplyCatalog(List<CatalogEntry> entries)
     {
-        if (Preferences.CatalogFilter == filter) return;
-        Preferences.CatalogFilter = filter;
-        SavePreferences();
+        if (_queue == null || entries.Count == 0) return;
+        var page = Page;
+        var current = _queue.Current;
+        var hadCatalog = Songs.Count > 0;
+        var active = entries.Where(entry => entry.Active).ToList();
+        Songs = active.ToDictionary(entry => entry.Song.Track.Key, entry => entry.Song);
+        _revision++;
+        _library = null;
+        _queue = new MotherlandQueue
+        {
+            Current = current,
+            Tracks = active.Select(entry => entry.Song.Track).ToList(),
+            Decisions = active.Where(entry => entry.Rejected).ToDictionary(entry => entry.Song.Track.Key, _ => "skip"),
+            LocalFiles = active.Where(entry => entry.LocalPath != null).ToDictionary(entry => entry.Song.Track.Key, entry => entry.LocalPath!)
+        };
+        Preparing = false;
+        Refresh();
+        if (hadCatalog) Page = Math.Min(page, PageCount);
+    }
+
+    internal void MarkUnavailable(string key)
+    {
+        if (_queue == null) return;
+        var index = _queue.Tracks.FindIndex(track => track.Key == key);
+        if (index < 0) return;
+        _queue.Tracks[index] = _queue.Tracks[index] with { Available = false };
+        Refresh();
     }
 
     private void SavePreferences()
@@ -275,39 +240,22 @@ public partial class MotherlandViewModel : ObservableObject
         catch (Exception) { Status = "Не удалось сохранить настройки."; }
     }
 
-    private void Save()
+    private bool SetDecision(string key, string choice)
     {
-        if (Environment.GetCommandLineArgs().Contains("--preview")) return;
-        try { _queue?.Save(AppPaths.VkQueue); }
-        catch (Exception ex) { _dialogs.ShowMessage("Queue could not be saved", ex.Message); }
-    }
-
-    public async Task ImportAsync(MotherlandBatch source)
-    {
-        if (_queue == null) return;
-        var batch = source.Tracks;
-        if (batch.Count == 0)
+        if (_queue == null) return false;
+        try
         {
-            Status = "VK не вернул треки. Проверь подключение.";
-            return;
+            if (!Environment.GetCommandLineArgs().Contains("--preview"))
+                CatalogLibrary.SetRejected(key, choice == "skip");
+            if (choice == "reset") _queue.Decisions.Remove(key);
+            else _queue.Decisions[key] = choice;
+            return true;
         }
-        var remembered = _queue.Tracks.ToLookup(t => t.Key);
-        for (var i = 0; i < batch.Count; i++)
+        catch (Exception)
         {
-            var cached = remembered[batch[i].Key].FirstOrDefault();
-            if (cached?.Seconds > 0 && cached.Key == _queue.Current)
-                batch[i] = batch[i] with { Seconds = cached.Seconds };
+            Status = "Не удалось записать оценку.";
+            return false;
         }
-        var blocked = _queue.Tracks.Where(t => !t.Available).Select(t => t.MatchKey).ToHashSet();
-        var restored = batch.Count(t => t.Available && blocked.Contains(t.MatchKey));
-        _queue.Merge(batch, source.OldestFirst);
-        // A rotating playlist must never retain stale entries from the community library.
-        _queue.Tracks = batch;
-        _queue.Total = Math.Max(batch.Count, source.Total);
-        await MatchFilesAsync();
-        Refresh();
-        Save();
-        Status = restored > 0 ? $"Стали доступны ещё {restored}." : "";
     }
 
     partial void OnNewestFirstChanged(bool value) { OnPropertyChanged(nameof(SortLabel)); Refresh(); }
@@ -328,7 +276,6 @@ public partial class MotherlandViewModel : ObservableObject
         Page = (value.Number - 1) / Size + 1;
         if (Mode is not (0 or 4) || _queue.Current == value.Key) return;
         _queue.Current = value.Key;
-        Save();
     }
 
     internal string? PlaybackKey { get; set; }
@@ -366,11 +313,9 @@ public partial class MotherlandViewModel : ObservableObject
         }
 
         int page = Page;
-        if (row.SkipAction == "reset") _queue.Decisions.Remove(row.Key);
-        else _queue.Decisions[row.Key] = "skip";
+        if (!SetDecision(row.Key, row.SkipAction)) return;
         Refresh();
         Page = Math.Min(page, PageCount);
-        Save();
     }
 
     [RelayCommand]
@@ -378,22 +323,12 @@ public partial class MotherlandViewModel : ObservableObject
     {
         if (Selected == null || _queue == null || !Selected.CanReject) return;
         int index = Rows.IndexOf(Selected);
-        if (choice == "reset") _queue.Decisions.Remove(Selected.Key);
-        else _queue.Decisions[Selected.Key] = choice;
-        if (choice != "reset") await LoadNextIfNeeded(index);
+        if (!SetDecision(Selected.Key, choice)) return;
         var next = Mode is 0 or 4 && choice != "reset"
             ? Rows.Skip(index + 1).FirstOrDefault(t => t.Available) : null;
         if (next != null) PlaybackKey = _queue.Current = next.Key;
         Refresh();
-        Save();
         if (next != null && Play != null) await Play(next.Id);
-    }
-
-    private async Task LoadNextIfNeeded(int index)
-    {
-        if (Mode != 4 || !NewestFirst || Query.Length != 0 || LoadThrough == null) return;
-        if (Loaded < Total && !Rows.Skip(index + 1).Any(t => t.Available))
-            await LoadThrough(Math.Min(Total, Loaded + Size));
     }
 
     internal Task AdvanceAfterApprovalAsync(string key, string path)
@@ -424,8 +359,6 @@ public partial class MotherlandViewModel : ObservableObject
     private async Task MoveFromAsync(string key, bool back, Func<bool>? stillCurrent = null)
     {
         if (_queue == null || Play == null) return;
-        var index = Rows.FindIndex(row => row.Key == key);
-        if (!back && index >= 0) await LoadNextIfNeeded(index);
         if (LocalSong != null || stillCurrent?.Invoke() == false || Play == null) return;
         var nextKey = _queue.NextPlayableKey(key, Rows.Select(row => row.Key), back ? !NewestFirst : NewestFirst);
         var next = Rows.FirstOrDefault(row => row.Key == nextKey);

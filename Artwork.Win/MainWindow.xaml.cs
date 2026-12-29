@@ -129,7 +129,7 @@ public partial class MainWindow : Window
         Look = look;
         look.Apply();
         DisableSystemBackdrop();
-        _ = ((MainWindowViewModel)DataContext).Motherland.SetLayoutAsync(look.Archive);
+        ((MainWindowViewModel)DataContext).Motherland.SetLayout(look.Archive);
         if (layoutChanged) Views.MotherlandView.FindChild<Views.MotherlandView>(this)?.RefreshPanelCover();
         SkinName.Text = look.Archive ? "Фонотека" : "Эфир";
         ArchiveItem.FontWeight = look.Archive ? FontWeights.Bold : FontWeights.Normal;

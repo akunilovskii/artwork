@@ -56,6 +56,13 @@ using (var catalog = new MotherlandCatalog(":memory:"))
     var prior = new MotherlandQueue { Tracks = [new("vk1", "First", "A & B", true, 91)], Decisions = { ["vk1"] = "skip" } };
     catalog.Update(entries, prior);
     Check(catalog.Read().Single(x => x.Rejected).Song.Track.Id == "ya:1", "Import a matching rejection by credits and duration");
+    prior.Tracks.Add(new("vk2", "Second", "C", true, 120));
+    prior.Decisions["vk2"] = "skip";
+    catalog.ImportLegacyRejections(prior);
+    Check(catalog.Read().All(x => x.Rejected), "Merge later VK skips into existing catalog rows once");
+    catalog.Reject("ya:2", false);
+    catalog.ImportLegacyRejections(prior);
+    Check(!catalog.Read().Single(x => x.Song.Track.Id == "ya:2").Rejected, "Keep a cleared catalog rating after reopening");
     catalog.Reject("ya:1", false);
     catalog.Update([entries[0]], prior);
     Check(catalog.Read().Count(x => !x.Active) == 1, "Keep removed tracks in history");

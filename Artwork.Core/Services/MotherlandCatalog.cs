@@ -59,6 +59,38 @@ public sealed class MotherlandCatalog : IDisposable
         return songs.OrderByDescending(x => x.Added).DistinctBy(x => x.Track.Key).ToList();
     }
 
+    public void ImportLegacyRejections(MotherlandQueue legacy)
+    {
+        using var transaction = _db.BeginTransaction();
+        using var command = _db.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "PRAGMA user_version";
+        if (Convert.ToInt32(command.ExecuteScalar()) != 0) return;
+
+        // Reconcile ratings made in the VK list after the first catalog import only once.
+        command.CommandText = """
+            UPDATE songs SET rejected=1
+            WHERE active=1 AND rejected=0
+              AND json_extract(metadata, '$.Track.Artist')=$artist
+              AND json_extract(metadata, '$.Track.Title')=$title
+              AND json_extract(metadata, '$.Track.Seconds')>0
+              AND abs(json_extract(metadata, '$.Track.Seconds')-$seconds)<=3
+            """;
+        var artist = command.Parameters.Add("$artist", SqliteType.Text);
+        var title = command.Parameters.Add("$title", SqliteType.Text);
+        var seconds = command.Parameters.Add("$seconds", SqliteType.Integer);
+        foreach (var track in legacy.Tracks.Where(t => t.Seconds > 0 && legacy.Decisions.GetValueOrDefault(t.Key) == "skip"))
+        {
+            artist.Value = track.Artist;
+            title.Value = track.Title;
+            seconds.Value = track.Seconds;
+            command.ExecuteNonQuery();
+        }
+        command.CommandText = "PRAGMA user_version=1";
+        command.ExecuteNonQuery();
+        transaction.Commit();
+    }
+
     public void Update(IReadOnlyList<CatalogSong> songs, MotherlandQueue legacy)
     {
         if (songs.Count == 0) throw new InvalidDataException("Empty playlist");

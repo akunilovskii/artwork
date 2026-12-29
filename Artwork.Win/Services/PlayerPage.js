@@ -1,52 +1,11 @@
 (() => {
-    if (window.top !== window || location.hostname !== 'vk.ru' ||
-        location.pathname !== '/music/playlist/-34035188_71224328') return;
-    let wanted = window.artworkResume || 15;
-    let previous = -1;
-    let opened = false;
-    const update = () => {
-        const more = !opened && [...document.querySelectorAll('[role=button],button')].find(e=>/^(Показать все|Показать всё|Show all|Смотреть все|Все треки)$/i.test(e.innerText.trim()));
-        const count = [...document.querySelectorAll('[aria-disabled]')].filter(r =>
-            r.parentElement?.parentElement?.querySelector(':scope > [role="button"][aria-label]') &&
-            r.innerText.includes('\n')).length;
-        if (!opened && more) {
-            opened = true;
-            more.click();
-            return;
-        }
-        if (!count || count === previous) return;
-        previous = count;
-        const total = Number(document.body?.innerText.match(/(?:Треки|Tracks)\s*(\d+)/i)?.[1]);
-        window.chrome.webview.postMessage({ loadedTracks: count, target: total > 0 ? Math.min(total, wanted) : wanted });
-        if (count >= wanted || (total > 0 && count >= total)) {
-            observer.disconnect();
-            window.chrome.webview.postMessage('ready');
-        } else if (count >= 20) {
-            requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        }
-    };
-    // Coalesce VK's DOM mutations into one layout read per rendered frame.
-    let frame;
-    const observer = new MutationObserver(() => {
-        if (!frame) frame = requestAnimationFrame(() => { frame = null; update(); });
-    });
-    window.loadArtworkPage = target => {
-        if (frame) cancelAnimationFrame(frame);
-        frame = null;
-        wanted = target;
-        previous = -1;
-        observer.observe(document, {subtree:true,childList:true});
-        update();
-    };
-    window.loadArtworkPage(wanted);
-
+    if (window.top !== window || location.origin !== 'https://vk.ru' || location.pathname !== '/audio') return;
     // VK can use a detached audio element, so listen on the element itself.
     const play = HTMLMediaElement.prototype.play;
     let audio;
     let level = window.artworkInitialVolume ?? 0.65;
     let selection;
     let lastArtwork;
-    let lastRecording;
     function reportArtwork() {
         if (!selection) return;
         const { key, title, artist } = selection;
@@ -55,7 +14,6 @@
             ? Array.from(metadata.artwork || []) : [];
         const width = image => parseInt(image.sizes, 10) || 0;
         const sources = images.sort((a, b) => width(b) - width(a)).map(image => image.src);
-        sources.push(window.artworkCovers?.get(key));
         const covers = [...new Set(sources.filter(value => value?.startsWith('https://')))];
         const signature = JSON.stringify([key, covers]);
         if (signature === lastArtwork) return;
@@ -67,7 +25,13 @@
         reportArtwork();
     };
     let request;
-    window.artworkRequest = (id, revision) => { request = { id, revision }; };
+    window.artworkRequest = (id, revision) => {
+        request = { id, revision };
+        setTimeout(() => {
+            if (request?.revision === revision && !request.started)
+                window.chrome.webview.postMessage({ playFailed: true, revision });
+        }, 15000);
+    };
     function finishTrack(event) {
         if (event.target !== audio || !request) return;
         // Keep VK's unfiltered autoplay handler from advancing before the app picks a row.
@@ -77,20 +41,20 @@
     }
     const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause', 'playing'];
     function reportPosition(event) {
+        if (event?.type === 'playing' && request) request.started = true;
         if (event?.type === 'pause' || event?.type === 'playing')
             window.chrome.webview.postMessage({paused: audio.paused});
-        const media = navigator.mediaSession?.metadata;
-        if (media?.title && !audio.paused && audio.currentTime > 0) {
-            const recording = JSON.stringify([media.title, media.artist]);
-            if (recording !== lastRecording) {
-                lastRecording = recording;
-                window.chrome.webview.postMessage({ playingTitle: media.title, artist: media.artist });
-            }
-        }
         reportArtwork();
         const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
-        window.chrome.webview.postMessage({ position: audio.currentTime, duration });
+        window.chrome.webview.postMessage({ position: audio.currentTime, duration, revision: request?.revision });
     }
+    window.artworkToggle = (revision, startOnly) => {
+        if (!audio || !request) return false;
+        request.revision = revision;
+        if (audio.paused) audio.play();
+        else if (!startOnly) audio.pause();
+        return true;
+    };
     window.artworkIdle = () => !audio || audio.paused || audio.ended;
     window.artworkPause = () => audio?.pause();
     window.artworkSeek = seconds => {

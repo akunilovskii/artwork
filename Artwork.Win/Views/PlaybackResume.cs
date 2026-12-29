@@ -56,6 +56,15 @@ public partial class MotherlandView
     {
         if (_pendingResume is not { VkKey: { } key } bookmark) return;
         var row = Model.PlaybackRow(key);
+        if (row == null && !key.StartsWith("ya:", StringComparison.Ordinal))
+        {
+            var matches = Model.Songs.Values.Where(song => song.Track.Artist == bookmark.Artist &&
+                song.Track.Title == bookmark.Title && Math.Abs(song.Track.Seconds - bookmark.Duration) <= 3).Take(2).ToList();
+            if (matches.Count != 1) return;
+            key = matches[0].Track.Key;
+            row = Model.PlaybackRow(key);
+            _pendingResume = bookmark with { VkKey = key };
+        }
         if (row?.Available != true) return;
         Model.PlaybackKey = key;
         Model.Selected = row;

@@ -41,6 +41,8 @@ public partial class MotherlandView
         Model.LocalSong = song;
         if (Window.GetWindow(this)?.DataContext is MainWindowViewModel shell)
             shell.YouTube.DisplaySongs.Current = song;
+        _playRevision++;
+        _searchReady?.TrySetCanceled();
         _requested = null;
         Model.PlaybackKey = null;
         ResetCover();

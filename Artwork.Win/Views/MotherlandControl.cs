@@ -33,15 +33,13 @@ public partial class MotherlandView
         {
             case "status": break;
             case "catalog" when value is "open" or "status" or "close":
-                if (value == "open") await ShowCatalogAsync();
-                else if (value == "close") HideCatalog();
                 return new
                 {
-                    visible = CatalogPanel.IsVisible, total = _catalogRows.Count(x => x.Active),
-                    saved = _catalogRows.Count(x => !x.CanReject), rejected = _catalogRows.Count(x => x.Rejected),
-                    page = CatalogRange.Text, notice = CatalogSummary.Text,
+                    visible = Tracks.IsVisible, total = vm.Songs.Count,
+                    saved = vm.SavedCount, rejected = vm.RejectedCount,
+                    page = vm.Summary, notice = vm.Status,
                     candidates = _candidateCount, selected = _vkChoice,
-                    covers = _catalogRows.Count(x => x.Thumbnail != null)
+                    covers = vm.VisibleRows.Count(x => x.Thumbnail != null)
                 };
             case "settings-check" when Environment.GetCommandLineArgs().Contains("--preview") &&
                 SectionContent.Content is SettingsViewModel form && FindChild<SettingsView>(SectionContent) is { } settings:
@@ -186,14 +184,14 @@ public partial class MotherlandView
             case "theme" when value is "dark" or "light":
                 shell.SetAppearance(shell.Look with { Dark = value == "dark" });
                 break;
-            case "page" when number >= 1 && number <= vm.PageCount: await GoToPageAsync(number); break;
+            case "page" when number >= 1 && number <= vm.PageCount: GoToPage(number); break;
             case "volume" when int.TryParse(value, out var level) && level >= 0 && level <= 100:
                 vm.Volume = level; await ApplyVolumeAsync(); break;
             case "window" when value is "maximize" or "restore":
                 Window.GetWindow(this).WindowState = value == "maximize" ? WindowState.Maximized : WindowState.Normal;
                 break;
             case "check-audio": return (await ExportAsync(false)).Message;
-            case "search": if (value.Length > 0) await LoadThroughAsync(vm.Total); vm.Query = value; break;
+            case "search": vm.Query = value; break;
             case "close-preview" when Environment.GetCommandLineArgs().Contains("--preview"):
                 _ = Dispatcher.InvokeAsync(() => Window.GetWindow(this)?.Close(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 return new { closed = true };
@@ -212,15 +210,14 @@ public partial class MotherlandView
                 vm.Selected = vm.Rows[number - 1]; break;
             case "filter" when value is "all" or "new" or "favorites" or "unavailable" or "skipped":
                 await ApplyFilterAsync(Array.IndexOf(new[] { "new", "favorites", "unavailable", "skipped", "all" }, value)); break;
-            case "sort" when value is "oldest" or "newest": await LoadThroughAsync(vm.Total); vm.NewestFirst = value == "newest"; break;
+            case "sort" when value is "oldest" or "newest": vm.NewestFirst = value == "newest"; break;
             case "previous": case "next":
                 await vm.MoveCommand.ExecuteAsync(parts[0] == "previous" ? "back" : "next"); break;
             case "skip": case "reset": await vm.DecideCommand.ExecuteAsync(parts[0]); break;
             case "toggle": await vm.ToggleCommand.ExecuteAsync(null); break;
             case "pause" when _localPlayer != null: SetLocalPlaying(false); break;
             case "pause" when Browser?.CoreWebView2 != null: await RunVkAsync(PauseScript); break;
-            case "import": await ImportAsync(); break;
-            case "refresh": Navigate(this, new RoutedEventArgs()); break;
+            case "import": case "refresh": await LoadCatalogAsync(true); break;
             case "snapshot": return Snapshot();
             case "layout" when value is "settings-edit" or "library" or "settings" or "youtube" or "dialog" or "connection" or "sync" or "empty":
                 return LayoutPreview(value);
@@ -236,7 +233,7 @@ public partial class MotherlandView
             JsonSerializer.Deserialize<JsonElement?>(await Browser.CoreWebView2.ExecuteScriptAsync(StateScript));
         return new
         {
-            firstRowsMs = _firstRowsMs, idleState = _idleState, onlineRows = _onlineRows, suspended = Browser?.CoreWebView2?.IsSuspended,
+            firstRowsMs = _firstRowsMs, idleState = _idleState, catalogRows = vm.Songs.Count, suspended = Browser?.CoreWebView2?.IsSuspended,
             loading = ((MainWindowViewModel)shell.DataContext).HeaderBusy, vm.Preparing,
             rowHeight = (Tracks.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem)?.ActualHeight,
             services = new
@@ -413,16 +410,14 @@ public partial class MotherlandView
 
     private const string PauseScript = """
         (() => {
-          if (location.hostname !== 'vk.ru' || location.pathname !== '/music/playlist/-34035188_71224328') return;
-          const pause = [...document.querySelectorAll('button,[role=button]')].find(e=>/^(Приостановить|Пауза|Pause)$/.test(e.innerText));
-          if (pause) pause.click();
-          else window.artworkPause?.();
+          if (location.hostname !== 'vk.ru' || location.pathname !== '/audio') return;
+          window.artworkPause?.();
         })()
         """;
 
     private const string StateScript = """
         (() => {
-          if (location.hostname !== 'vk.ru' || location.pathname !== '/music/playlist/-34035188_71224328') return {library:false};
+          if (location.hostname !== 'vk.ru' || location.pathname !== '/audio') return {library:false};
           const rows = [...document.querySelectorAll('[aria-disabled]')].filter(e=>e.querySelector('a[href*="/audio"]'));
           const player = [...document.querySelectorAll('button,[role=button]')].find(e=>/^(Приостановить|Воспроизвести|Пауза|Pause|Play)$/.test(e.innerText));
           const active = rows.find(e=>e.parentElement.parentElement.querySelector(':scope > [role=button]')?.ariaLabel?.match(/пауза|приостановить|pause/i));

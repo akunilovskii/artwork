@@ -53,11 +53,10 @@ public partial class MotherlandView
         if (model.LocalSong != null) return;
         var row = model.Selected;
         if (row?.Key != _coverKey) ResetCover();
-        if (row == null || Browser?.CoreWebView2 == null) return;
+        if (row == null || _proxy == null || !model.Songs.TryGetValue(row.Key, out var song) || song.Artwork == null) return;
         _coverKey = row.Key;
-        var request = JsonSerializer.Serialize(new { key = row.Key, title = row.Title, artist = row.Artist });
-        try { await RunVkAsync($"window.artworkShowCover?.({request})"); }
-        catch (InvalidOperationException) { }
+        var source = song.Artwork.Replace("%%", "600x600");
+        await DisplayCoverAsync(row.Key, JsonSerializer.SerializeToElement(new[] { source }));
     }
 
     private HttpClient? _artClient;
@@ -72,7 +71,6 @@ public partial class MotherlandView
         };
         if (_proxy != null) handler.Proxy = new WebProxy("http://127.0.0.1:" + _proxy.Port);
         var client = new HttpClient(handler) { MaxResponseContentBufferSize = 5_000_000, Timeout = TimeSpan.FromSeconds(12) };
-        client.DefaultRequestHeaders.Referrer = new Uri("https://vk.ru/");
         return client;
     }
 
@@ -89,27 +87,13 @@ public partial class MotherlandView
         _pageArtwork?.Cancel();
         if (DataContext is not MotherlandViewModel model) return;
         ApplyThumbnails(model.VisibleRows);
-        if (_idleState == "released" && model.VisibleRows.Any(row => row.Thumbnail == null))
-        {
-            await RestoreBrowserAsync(model.RequiredRows(model.VisibleRows));
-            return;
-        }
-        if (_artClient == null || Browser?.CoreWebView2 == null || _onlineRows == 0) return;
-        int needed = model.RequiredRows(model.VisibleRows);
-        if (needed > _onlineRows && model.VisibleRows.Any(row => row.Thumbnail == null) &&
-            _playlistLoad == null && _pendingPage == null)
-        {
-            await EnsureOnlineAsync(needed, "Загружаем страницу VK…");
-            return;
-        }
+        if (_artClient == null || _proxy == null) return;
         using var page = new CancellationTokenSource();
         _pageArtwork = page;
         try
         {
             var rows = model.VisibleRows.ToArray();
-            var keys = JsonSerializer.Serialize(rows.Select(r => r.Key));
-            var json = await RunVkAsync($"{keys}.map(key => window.artworkCovers?.get(key) ?? null)");
-            if (page.IsCancellationRequested || JsonSerializer.Deserialize<string?[]>(json) is not { } urls) return;
+            var urls = rows.Select(r => model.Songs.GetValueOrDefault(r.Key)?.Cover);
             using var slots = new SemaphoreSlim(5);
             await Task.WhenAll(rows.Zip(urls).Select(async pair =>
             {
@@ -140,7 +124,7 @@ public partial class MotherlandView
     {
         if (_artClient == null || !Uri.TryCreate(source, UriKind.Absolute, out var uri) ||
             uri.Scheme != "https" || !uri.IsDefaultPort ||
-            !CoverHosts
+            uri.IdnHost != "avatars.yandex.net" && !CoverHosts
                 .Any(suffix => uri.IdnHost.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))) return null;
         return await DownloadImageAsync(_artClient, uri, maxWidth, token);
     }
