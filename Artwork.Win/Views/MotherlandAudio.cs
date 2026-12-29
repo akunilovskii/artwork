@@ -44,20 +44,26 @@ public partial class MotherlandView
         catch (Exception) { /* VK may discard a buffered response when skipping. */ }
     }
 
-    private async void SaveAudio()
+    private async void Approve(string key)
     {
         if (!SaveButton.IsEnabled || Window.GetWindow(this)?.DataContext is not MainWindowViewModel shell) return;
+        if (key != ActiveApprovalKey)
+        {
+            Model.Status = Model.PlaybackKey == key && _searchReady != null
+                ? "Дождись начала воспроизведения."
+                : "Сначала включи этот трек.";
+            return;
+        }
         SaveButton.IsEnabled = false;
         var model = Model;
         shell.ShowNotification("Сохраняем MP3…", busy: true);
         bool saved = false;
         try
         {
-            var key = model.Selected?.Key;
             var revision = _playRevision;
             var unrated = model.Mode == 0;
             await model.MatchFilesAsync(true);
-            if (!IsLoaded || DataContext != model || model.Selected?.Key != key)
+            if (!IsLoaded || DataContext != model || revision != _playRevision || key != ActiveApprovalKey)
             {
                 shell.ShowNotification("Трек изменился. Файл не сохранён.", warning: true);
                 return;
@@ -75,7 +81,7 @@ public partial class MotherlandView
             }
             saved = true;
             shell.ShowNotification(result.Message, warning: !result.HasCover);
-            if (unrated && key != null && IsLoaded && DataContext == model && revision == _playRevision)
+            if (unrated && IsLoaded && DataContext == model && revision == _playRevision)
                 await model.AdvanceAfterApprovalAsync(key, result.SavedPath);
         }
         catch (Exception) when (saved) { shell.ShowNotification("MP3 сохранён. Не удалось перейти к следующему треку.", warning: true); }

@@ -33,7 +33,7 @@ public partial class MotherlandView
             info.ThumbButtonInfos.Add(button);
         }
         Add("Одобрить", Glyph("ApproveGlyph", true),
-            (_, _) => { if (CanRate) SaveAudio(); });
+            (_, _) => { if (CanRate && ActiveApprovalKey is { } key) Approve(key); });
         Add("Отклонить", Glyph("RejectGlyph", true),
             (_, _) => { if (CanRate && Model.Selected?.Choice != "skip" && Model.DecideCommand.CanExecute("skip")) Model.DecideCommand.Execute("skip"); });
         Add("Пауза", PauseGlyph, (_, _) => TransportFromTaskbar(false));
@@ -67,7 +67,7 @@ public partial class MotherlandView
     {
         if (_taskbarControls is not { } info || DataContext == null) return;
         var buttons = info.ThumbButtonInfos;
-        buttons[0].IsEnabled = CanRate;
+        buttons[0].IsEnabled = CanRate && ActiveApprovalKey != null;
         buttons[1].IsEnabled = CanRate && Model.Selected?.Choice != "skip";
         var playing = _preview?.Playing ?? (PlayButton.Tag is "playing");
         buttons[2].Description = playing ? "Пауза" : "Продолжить";

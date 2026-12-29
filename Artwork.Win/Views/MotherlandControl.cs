@@ -35,7 +35,7 @@ public partial class MotherlandView
             case "catalog" when value is "open" or "status" or "close":
                 return new
                 {
-                    visible = Tracks.IsVisible, total = vm.Songs.Count,
+                    visible = Tracks.IsVisible, total = vm.Songs.Count, activeApprovalKey = ActiveApprovalKey,
                     saved = vm.SavedCount, rejected = vm.RejectedCount,
                     page = vm.Summary, notice = vm.Status,
                     album = _matchedAlbum, candidates = _candidates.Length, selected = _vkChoice, playback = _lastStart, details = _startDetails,

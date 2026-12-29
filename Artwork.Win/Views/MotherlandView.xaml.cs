@@ -199,19 +199,19 @@ public partial class MotherlandView : UserControl
 
     private async void Heart(object sender, RoutedEventArgs e)
     {
-        var row = ((Button)sender).DataContext as PlayerRow ?? Model.Selected;
-        if (row?.LocalPath != null)
+        if (sender is not Button { DataContext: PlayerRow row }) return;
+        if (row.LocalPath != null)
         {
             await RemoveSongDialog.ShowAsync(Window.GetWindow(this), row.Artist, row.Title, row.LocalPath);
             return;
         }
-        if (row == null || row.Key != Model.Selected?.Key)
-        {
-            Model.Status = "Включи этот трек перед сохранением.";
-            return;
-        }
-        SaveAudio();
+        Approve(row.Key);
     }
+
+    private string? ActiveApprovalKey =>
+        _preview == null && Model.LocalSong == null && _lastStart == "Playing" &&
+        Model.Selected is { Available: true } selected && selected.Key == Model.PlaybackKey &&
+        selected.Key == _requested?.Key ? selected.Key : null;
 
     private async void ShowLogin()
     {
@@ -402,6 +402,7 @@ public partial class MotherlandView : UserControl
                     if (_playStart == null && _lastStart == "Timeout")
                     {
                         _lastStart = "Playing";
+                        UpdateTaskbar();
                         model.Status = "";
                     }
                     _playStart?.TrySetResult("Playing");
@@ -484,6 +485,7 @@ public partial class MotherlandView : UserControl
         _searchReady?.TrySetCanceled();
         _playStart?.TrySetCanceled();
         _playRevision++;
+        _lastStart = null;
         EndConnection();
         if (_localPlayer == null)
         {
