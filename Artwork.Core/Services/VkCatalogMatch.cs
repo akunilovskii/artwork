@@ -20,8 +20,9 @@ public static partial class VkCatalogMatch
     private static string[] Credits(string value) =>
         CreditSeparator().Split(value).Select(Normalize).Where(part => part.Length > 0).Order(StringComparer.Ordinal).ToArray();
 
-    internal static bool SameCredits(string left, string right)
+    public static bool SameCredits(string? left, string? right)
     {
+        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right)) return false;
         var credits = Credits(left);
         return credits.Length > 0 && credits.SequenceEqual(Credits(right));
     }

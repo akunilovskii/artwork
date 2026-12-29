@@ -106,7 +106,7 @@ public partial class MotherlandView
                 return new("VK не передал данные записи. Файл не сохранён.");
             if (title.GetString() != track.Title)
                 return new("Название в VK отличается от выбранного. Файл не сохранён.");
-            if (artist.GetString() != track.Artist)
+            if (!VkCatalogMatch.SameCredits(artist.GetString(), track.Artist))
                 return new("Исполнители в VK указаны иначе. Файл не сохранён.");
             var cover = await ExportCoverAsync(row);
             using var handler = new HttpClientHandler { UseProxy = _proxy != null, AllowAutoRedirect = false };

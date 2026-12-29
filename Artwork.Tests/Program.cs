@@ -268,6 +268,18 @@ Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "
 Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "Lurmish", "Всё остановится (live)", 190), "Keep live versions distinct");
 Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "Lurmish", "Всё остановится", 200), "Reject conflicting durations");
 var duet = new MotherlandTrack("ya:1", "ЖЗЛ", "Холодный ты, Конец туристического сезона", true, 246);
+Check(VkCatalogMatch.SameCredits("Холодный ты feat. Конец туристического сезона", duet.Artist),
+    "Treat VK feat. and catalog commas as equivalent credits for ЖЗЛ");
+Check(VkCatalogMatch.SameCredits("КОНЕЦ ТУРИСТИЧЕСКОГО СЕЗОНА ft. Холодный ты", duet.Artist),
+    "Allow credit order and case differences");
+Check(VkCatalogMatch.SameCredits("Холодный ты featuring Конец туристического сезона", duet.Artist),
+    "Recognize the long featuring separator");
+Check(!VkCatalogMatch.SameCredits("Холодный ты", duet.Artist) &&
+    !VkCatalogMatch.SameCredits("Холодный ты, Другой", duet.Artist) &&
+    !VkCatalogMatch.SameCredits(duet.Artist + ", Другой", duet.Artist),
+    "Reject missing, substituted and additional performers");
+Check(!VkCatalogMatch.SameCredits(null, duet.Artist) && !VkCatalogMatch.SameCredits("", "") &&
+    !VkCatalogMatch.SameCredits("...", ",;"), "Reject absent or empty credits");
 const string duetPath = "01 - Холодный ты feat. Конец туристического сезона - ЖЗЛ.mp3";
 Check(LocalMusicIndex.Matches(duet, duetPath, "Холодный ты feat. Конец туристического сезона", "ЖЗЛ", 246),
     "Recognize featured credits in local tags");
