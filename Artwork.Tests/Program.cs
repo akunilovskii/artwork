@@ -267,6 +267,14 @@ Check(LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "L
 Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "Other", "Всё остановится", 190), "Reject a different artist");
 Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "Lurmish", "Всё остановится (live)", 190), "Keep live versions distinct");
 Check(!LocalMusicIndex.Matches(song, "03 - Всё остановится.mp3", "Lurmish", "Всё остановится", 200), "Reject conflicting durations");
+var duet = new MotherlandTrack("ya:1", "ЖЗЛ", "Холодный ты, Конец туристического сезона", true, 246);
+const string duetPath = "01 - Холодный ты feat. Конец туристического сезона - ЖЗЛ.mp3";
+Check(LocalMusicIndex.Matches(duet, duetPath, "Холодный ты feat. Конец туристического сезона", "ЖЗЛ", 246),
+    "Recognize featured credits in local tags");
+Check(LocalMusicIndex.Matches(duet, duetPath, "", "", 246), "Recognize featured credits in numbered filenames");
+Check(!LocalMusicIndex.Matches(duet, duetPath, "Холодный ты", "ЖЗЛ", 246), "Require all credited artists");
+Check(!LocalMusicIndex.Matches(duet, duetPath, "Холодный ты ft. Конец туристического сезона", "ЖЗЛ (Live)", 246),
+    "Keep alternate local versions distinct with featured credits");
 if (args.Contains("--music"))
 {
     var settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Artwork", "settings.json");

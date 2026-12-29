@@ -95,9 +95,13 @@ public partial class MotherlandView
         {
             var state = _idleState == "released" ? _releasedState ?? "{}" : await RunVkAsync(StateScript);
             using var json = JsonDocument.Parse(state);
-            if (!json.RootElement.TryGetProperty("title", out var title) || title.GetString() != track.Title ||
-                !json.RootElement.TryGetProperty("artist", out var artist) || artist.GetString() != track.Artist)
-                return new("В плеере другая запись. Включи выбранный трек.");
+            if (!json.RootElement.TryGetProperty("title", out var title) || title.ValueKind != JsonValueKind.String ||
+                !json.RootElement.TryGetProperty("artist", out var artist) || artist.ValueKind != JsonValueKind.String)
+                return new("VK не передал данные записи. Файл не сохранён.");
+            if (title.GetString() != track.Title)
+                return new("Название в VK отличается от выбранного. Файл не сохранён.");
+            if (artist.GetString() != track.Artist)
+                return new("Исполнители в VK указаны иначе. Файл не сохранён.");
             var cover = await ExportCoverAsync(row);
             using var handler = new HttpClientHandler { UseProxy = _proxy != null, AllowAutoRedirect = false };
             if (_proxy != null) handler.Proxy = new WebProxy("http://127.0.0.1:" + _proxy.Port);

@@ -50,15 +50,16 @@ public sealed class LocalMusicIndex
         var performer = Normalize(track.Artist);
         if (name.Length == 0 || performer.Length == 0) return false;
         var stem = StripNumber(path);
+        bool SameArtist(string value) => Normalize(value) == performer || VkCatalogMatch.SameCredits(track.Artist, value);
         bool HasCredits(string text)
         {
             var split = text.IndexOf(" - ", StringComparison.Ordinal);
-            return split > 0 && Normalize(text[..split]) == performer && Normalize(text[(split + 3)..]) == name;
+            return split > 0 && SameArtist(text[..split]) && Normalize(text[(split + 3)..]) == name;
         }
         var explicitName = HasCredits(stem);
         if (string.IsNullOrWhiteSpace(artist) || Normalize(artist) == "VARIOUSARTISTS")
             return explicitName || HasCredits(title);
-        return Normalize(artist) == performer &&
+        return SameArtist(artist) &&
             (Normalize(title) == name || (title.Length == 0 && (explicitName || Normalize(stem) == name)));
     }
 
