@@ -69,7 +69,7 @@ public partial class MotherlandView
 
     private string? _matchedAlbum;
 
-    private static async Task<string?> FindAlbumAsync(CoreWebView2 core, CatalogSong song, Task cancelled)
+    private static async Task<string?> FindAlbumAsync(CoreWebView2 core, CatalogSong song, Task? cancelled = null)
     {
         var opened = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         void LocationChanged(object? sender, CoreWebView2SourceChangedEventArgs args)
@@ -85,10 +85,87 @@ public partial class MotherlandView
         {
             var click = $"window.artworkOpenAlbum?.({JsonSerializer.Serialize(song.Track.Artist)}, {JsonSerializer.Serialize(song.Album)})";
             if (await core.ExecuteScriptAsync(click) != "true") return null;
-            var result = await Task.WhenAny(opened.Task, cancelled, Task.Delay(TimeSpan.FromSeconds(6)));
+            var timeout = Task.Delay(TimeSpan.FromSeconds(6));
+            var result = await Task.WhenAny(opened.Task, cancelled ?? timeout, timeout);
             return result == opened.Task ? await opened.Task : null;
         }
         finally { core.SourceChanged -= LocationChanged; }
+    }
+
+    private async Task<VkSelection> FindVersionAsync(CatalogSong song,
+        Func<string, Task<VkCandidate[]>> load, Func<Task<string?>> openAlbum, Action<string?>? matchedAlbum = null)
+    {
+        var selection = VkCatalogMatch.Select(song.Track, await load(song.SearchUri));
+        if (selection.Choice != null || song.AlbumSearchUri is not { } query) return selection;
+
+        using var albumWork = Operation("Проверяем альбом в VK…");
+        if (query != song.SearchUri) await load(query);
+        if (await openAlbum() is not { } album) return selection;
+        selection = VkCatalogMatch.Select(song.Track, await load(album));
+        if (selection.Choice != null) matchedAlbum?.Invoke(song.Album);
+        return selection;
+    }
+
+    // Navigating the player itself would discard the paused track and its position.
+    private async Task<string> LookupApprovalAsync(PlayerRow row)
+    {
+        if (!Model.Songs.TryGetValue(row.Key, out var song) || Browser?.CoreWebView2 is not { } player)
+            return "Поиск в VK недоступен.";
+        using var work = Operation("Ищем версию в VK…");
+        var environment = player.Environment;
+        var handle = new System.Windows.Interop.WindowInteropHelper(System.Windows.Window.GetWindow(this)).Handle;
+        var lookup = await environment.CreateCoreWebView2ControllerAsync(handle);
+        try
+        {
+            lookup.IsVisible = false;
+            var core = lookup.CoreWebView2;
+            core.IsMuted = true;
+            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Media);
+            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Image);
+            core.WebResourceRequested += (_, args) =>
+                args.Response = environment.CreateWebResourceResponse(null, 204, "No Content", "");
+            TaskCompletionSource? ready = null;
+            string? expected = null;
+            core.DOMContentLoaded += async (_, _) =>
+            {
+                var signal = ready;
+                if (signal == null || core.Source != expected) return;
+                try { await core.ExecuteScriptAsync(SearchAdapter); }
+                catch (Exception ex) { signal.TrySetException(ex); }
+            };
+            core.WebMessageReceived += (_, message) =>
+            {
+                if (message.Source == expected && message.WebMessageAsJson == "\"vk-search-ready\"")
+                    ready?.TrySetResult();
+            };
+            core.NavigationCompleted += (_, result) =>
+            {
+                if (ready != null && (!result.IsSuccess || !IsMusicPage(core.Source)))
+                    ready.TrySetException(new InvalidOperationException());
+            };
+
+            async Task<VkCandidate[]> LoadAsync(string uri)
+            {
+                expected = uri;
+                ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                core.Navigate(uri);
+                await ready.Task.WaitAsync(TimeSpan.FromSeconds(30));
+                ready = null;
+                var json = await core.ExecuteScriptAsync("window.artworkSearchRows?.()");
+                return JsonSerializer.Deserialize<VkCandidate[]>(json) ?? [];
+            }
+
+            var selection = await FindVersionAsync(song, LoadAsync,
+                () => FindAlbumAsync(core, song));
+            if (selection.Choice == null)
+                return selection.Matches > 1 ? "В VK несколько подходящих версий." : "Версия в VK не найдена.";
+            return Model.PlaybackRow(row.Key)?.LocalPath != null
+                ? "Трек уже в медиатеке."
+                : "Версия найдена в VK. Файла в медиатеке нет.";
+        }
+        catch (TimeoutException) { return "VK не ответил на запрос поиска."; }
+        catch (Exception) { return "Не удалось выполнить поиск в VK."; }
+        finally { lookup.Close(); }
     }
 
     private async Task SearchAndPlayAsync(PlayerRow row, int revision)
@@ -111,41 +188,30 @@ public partial class MotherlandView
         TaskCompletionSource? ready = null;
         bool Current() => _searchReady == ready && revision == _playRevision && IsLoaded &&
             core == Browser?.CoreWebView2 && Model.LocalSong == null && Model.PlaybackKey == row.Key;
-        async Task NavigateAsync(string uri)
+        async Task<VkCandidate[]> LoadAsync(string uri)
         {
             ready = _searchReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
             _searchUri = uri;
             core.Navigate(uri);
             await ready.Task.WaitAsync(TimeSpan.FromSeconds(30));
             if (!Current()) throw new OperationCanceledException();
-        }
-
-        async Task<VkSelection> ReadSelectionAsync()
-        {
             var json = await core.ExecuteScriptAsync("window.artworkSearchRows?.()");
             if (!Current()) throw new OperationCanceledException();
-            _candidates = JsonSerializer.Deserialize<VkCandidate[]>(json) ?? [];
-            return VkCatalogMatch.Select(row.Track, _candidates);
+            return _candidates = JsonSerializer.Deserialize<VkCandidate[]>(json) ?? [];
+        }
+
+        async Task<string?> OpenAlbumAsync()
+        {
+            ready = _searchReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            var album = await FindAlbumAsync(core, song, ready.Task);
+            if (!Current()) throw new OperationCanceledException();
+            return album;
         }
 
         try
         {
-            await NavigateAsync(song.SearchUri);
-            var selection = await ReadSelectionAsync();
-            if (selection.Choice == null && song.AlbumSearchUri is { } query)
-            {
-                using var albumWork = Operation("Проверяем альбом в VK…");
-                if (query != song.SearchUri) await NavigateAsync(query);
-                ready = _searchReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                var album = await FindAlbumAsync(core, song, ready.Task);
-                if (!Current()) return;
-                if (album != null)
-                {
-                    await NavigateAsync(album);
-                    selection = await ReadSelectionAsync();
-                    if (selection.Choice != null) _matchedAlbum = song.Album;
-                }
-            }
+            var selection = await FindVersionAsync(song, LoadAsync, OpenAlbumAsync, album => _matchedAlbum = album);
+            if (!Current()) return;
             if (selection.Choice is not { } match)
             {
                 Model.RecordSearchResult(row.Key, matched: false);

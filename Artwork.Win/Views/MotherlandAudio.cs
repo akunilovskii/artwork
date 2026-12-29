@@ -64,21 +64,17 @@ public partial class MotherlandView
                     return;
                 }
 
-                var opening = PlayTrack(target.Id, true);
                 var request = _playRevision;
-                await opening;
-                if (!IsLoaded || DataContext != model || request != _playRevision || key != ActiveApprovalKey) return;
-                if (model.PlaybackRow(key)?.LocalPath != null)
-                    shell.ShowNotification("Трек уже в медиатеке.");
-                else
-                    shell.ShowNotification("Версия найдена в VK. Файла в медиатеке нет.", warning: true);
+                var message = await LookupApprovalAsync(target);
+                if (IsLoaded && DataContext == model && request == _playRevision)
+                    model.Status = message;
                 return;
             }
 
             if (Environment.GetCommandLineArgs().Contains("--preview") || model.Selected is not { } row) return;
             shell.ShowNotification("Сохраняем MP3…", busy: true);
             var revision = _playRevision;
-            var unrated = model.Mode == 0;
+            var advance = model.Mode == 0 && PlayButton.Tag is "playing";
             var result = await ExportAsync(row, true);
             if (result.SavedPath == null)
             {
@@ -87,7 +83,7 @@ public partial class MotherlandView
             }
             saved = true;
             shell.ShowNotification(result.Message, warning: !result.HasCover);
-            if (unrated && IsLoaded && DataContext == model && revision == _playRevision)
+            if (advance && PlayButton.Tag is "playing" && IsLoaded && DataContext == model && revision == _playRevision)
                 await model.AdvanceAfterApprovalAsync(key, result.SavedPath);
         }
         catch (Exception) when (saved) { shell.ShowNotification("MP3 сохранён. Не удалось перейти к следующему треку.", warning: true); }

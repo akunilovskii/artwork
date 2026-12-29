@@ -35,9 +35,8 @@ public partial class MotherlandView : UserControl
         };
         ConnectionForm.ConnectButton.Click += Connect;
         ConnectionForm.DirectButton.Click += Direct;
-        ConnectionForm.OpenVkButton.Click += async (_, _) =>
+        ConnectionForm.OpenVkButton.Click += (_, _) =>
         {
-            await RestoreBrowserAsync();
             if (Browser?.CoreWebView2 == null)
                 ConnectionForm.Message.Text = "VK недоступен. Проверь подключение.";
             else
@@ -298,12 +297,6 @@ public partial class MotherlandView : UserControl
                 catch (TimeoutException) { }
             }
             if (!IsLoaded) { proxy?.Dispose(); return; }
-            if (_idleState == "released")
-            {
-                StopThumbnails();
-                _sources.Clear();
-                _proxy?.Dispose();
-            }
             _proxy = proxy;
             model.VpnAvailable = proxy != null;
             _artClient ??= CreateArtClient();
@@ -448,7 +441,12 @@ public partial class MotherlandView : UserControl
                 !IsMusicPage(core.Source)) return;
             model.VkAvailable = true;
             EndConnection();
-            if (_searchReady == null || core.Source != _searchUri) return;
+            if (_searchReady == null)
+            {
+                ScheduleIdle(core);
+                return;
+            }
+            if (core.Source != _searchUri) return;
             try { await core.ExecuteScriptAsync(SearchAdapter); }
             catch (Exception) { if (Browser == controller && result.NavigationId == _navigationId) _searchReady?.TrySetException(new InvalidOperationException()); }
         };
@@ -663,20 +661,7 @@ public partial class MotherlandView : UserControl
 
     private Task Play(string id) => PlayTrack(id, false);
 
-    private (string Key, int Revision, Task Work)? _opening;
-
-    private Task PlayTrack(string id, bool startOnly)
-    {
-        if (startOnly && _opening is { } pending && pending.Key == id &&
-            pending.Revision == _playRevision && !pending.Work.IsCompleted)
-            return pending.Work;
-
-        var work = OpenTrackAsync(id, startOnly);
-        _opening = startOnly ? (id, _playRevision, work) : null;
-        return work;
-    }
-
-    private async Task OpenTrackAsync(string id, bool startOnly)
+    private async Task PlayTrack(string id, bool startOnly)
     {
         var model = Model;
         _preview?.Close();
@@ -693,7 +678,6 @@ public partial class MotherlandView : UserControl
             var revision = ++_playRevision;
             _searchReady?.TrySetCanceled();
             _playStart?.TrySetCanceled();
-            await RestoreBrowserAsync();
             if (_connecting != null) await _connecting.Task.WaitAsync(TimeSpan.FromSeconds(30));
             if (!IsLoaded || revision != _playRevision || model.LocalSong != null || Browser?.CoreWebView2 == null) return;
             if (leavingLibrary || _vkVolumePending)

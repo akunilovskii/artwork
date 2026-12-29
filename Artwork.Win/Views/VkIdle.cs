@@ -9,56 +9,12 @@ public partial class MotherlandView
     private Task<bool>? _suspending;
     private string _idleState = "active";
 
-    private Task? _restore;
-
-    private Task RestoreBrowserAsync()
-    {
-        if (_restore is { IsCompleted: false }) return _restore;
-        if (_idleState != "released" || !IsLoaded || _stopped) return Task.CompletedTask;
-        return _restore = ReconnectAsync();
-    }
-
-    private async Task ReconnectAsync()
-    {
-        using var work = Operation("Подключаемся к VK…");
-        var ready = _connecting = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        ConnectionForm.IsEnabled = false;
-        try
-        {
-            await CreateBrowserAsync(Model);
-            if (Browser == null || !IsLoaded) return;
-            Browser.CoreWebView2.Navigate(Url);
-            await ready.Task.WaitAsync(TimeSpan.FromSeconds(50));
-        }
-        catch (Exception)
-        {
-            if (!IsLoaded) return;
-            EndConnection();
-            Browser?.Close();
-            Browser = null!;
-            _idleState = "released";
-            Model.VkAvailable = false;
-            Model.Status = "Не удалось подключиться к VK. Попробуй ещё раз.";
-        }
-        finally { ConnectionForm.IsEnabled = true; }
-    }
-
-    private void ReleaseBrowser()
-    {
-        if (_localPlayer == null && _pendingResume == null && _requested is { } track && Timeline.IsEnabled)
-            _pendingResume = _seekWhenReady ?? new(null, track.Key, track.Artist, track.Title, Timeline.Value, Timeline.Maximum);
-        _seekWhenReady = null;
-        _idleState = "released";
-        var controller = Browser;
-        Browser = null!;
-        controller.Close();
-    }
-
     private async Task WakeVkAsync(CoreWebView2 core)
     {
-        _idleState = "active";
         _idle?.Cancel();
         if (_suspending is { } pending) await pending;
+        if (core != Browser?.CoreWebView2) throw new InvalidOperationException();
+        _idleState = "active";
         if (core.IsSuspended) core.Resume();
         if (core == Browser?.CoreWebView2 && !Browser.IsVisible) Browser.IsVisible = true;
     }
@@ -83,18 +39,13 @@ public partial class MotherlandView
             if (core != Browser?.CoreWebView2 || !IsLoaded || Model.OpenConnection ||
                 _searchReady != null || core.IsSuspended || core.IsDocumentPlayingAudio) return;
             // Muted playback and buffering can both look silent to WebView2.
-            if (await core.ExecuteScriptAsync("window.artworkIdle?.()") != "true" || idle.IsCancellationRequested ||
-                core != Browser?.CoreWebView2 || Model.OpenConnection || core.IsDocumentPlayingAudio) return;
-            if (idle.IsCancellationRequested || core != Browser?.CoreWebView2) return;
+            if (_requested != null && await core.ExecuteScriptAsync("window.artworkIdle?.()") != "true") return;
+            if (idle.IsCancellationRequested || core != Browser?.CoreWebView2 ||
+                Model.OpenConnection || core.IsDocumentPlayingAudio) return;
             Browser.IsVisible = false;
             _suspending = core.TrySuspendAsync();
             try { _idleState = await _suspending ? "suspended" : "busy"; }
             finally { _suspending = null; }
-            if (!core.IsSuspended || idle.IsCancellationRequested) return;
-            await Task.Delay(TimeSpan.FromSeconds(15), idle.Token);
-            if (core != Browser?.CoreWebView2 || !IsLoaded || Model.OpenConnection || !core.IsSuspended ||
-                _searchReady != null || !SaveButton.IsEnabled || core.IsDocumentPlayingAudio) return;
-            ReleaseBrowser();
         }
         catch (Exception ex) when (ex is OperationCanceledException or InvalidOperationException or
             System.Runtime.InteropServices.COMException or NotImplementedException) { if (ex is not OperationCanceledException) _idleState = ex.GetType().Name; }
