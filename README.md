@@ -93,9 +93,9 @@ With the library open, local control commands `library-play N` and `youtube-play
 The desktop shortcut runs with `--motherland --control`. Omit `--control` to disable the local command interface. The named pipe accepts only the current Windows user. No HTTP server is started. The PowerShell client selects a unique active player or accepts `-PlayerId`. Use `service Folder`, `service YouTube`, `service VK` or `service VPN` to activate the header shortcuts. Use `connection` to reveal the VK and VPN sections in settings and `layout connection` to render a sample with fictitious connection details. Use `section music`, `section library` or `section settings` to navigate. `section youtube` is an alias for the merged library. Use `library-play 1` to activate the first visible file. `compare library`, `compare missing`, `compare review` and `compare playlist` switch filters. `compare find` requests suggestions. `picker open` and `picker close` exercise the playlist dropdown. The snapshot command renders the WPF interface as base64 PNG and refuses capture outside the Motherland track list. Commands do not expose an arbitrary script evaluator, cookies or connection credentials.
 
 ```powershell
-& 'C:\Users\alexa\source\repos\Artwork\Motherland.ps1' status
-& 'C:\Users\alexa\source\repos\Artwork\Motherland.ps1' page 2
-& 'C:\Users\alexa\source\repos\Artwork\Motherland.ps1' tracks 26
+& 'C:\Users\alexa\source\MyPc\Artwork\Motherland.ps1' status
+& 'C:\Users\alexa\source\MyPc\Artwork\Motherland.ps1' page 2
+& 'C:\Users\alexa\source\MyPc\Artwork\Motherland.ps1' tracks 26
 ```
 
 Use `skin studio`, `skin archive`, `theme light` or `theme dark` to change appearance. The client also supports click, select, seek (seconds), search, filter, sort, next, previous, toggle, pause, volume, skip, reset, refresh, import, snapshot, layout, size, window and check-audio. The last command verifies an MP3 in memory without adding it to the collection.
@@ -108,14 +108,14 @@ Install the .NET 10 SDK on Windows and Microsoft Edge WebView2 Runtime. The fram
 dotnet build Artwork.Win -c Release
 dotnet run --project Artwork.Tests -c Release
 dotnet run --project Artwork.Tests -c Release -- --xray --music
-dotnet publish Artwork.Win -c Release -r win-x64 -p:PublishReadyToRun=true --no-self-contained -o build\Player
+dotnet publish Artwork.Win -c Release -r win-x64 -p:PublishReadyToRun=true --no-self-contained -o build\Desktop
 ```
 
-For cloud development, use a Windows runner with the .NET 10 SDK for the Release build and the default console tests. A clean checkout needs no Google account, VPN subscription or personal music folder for these checks. The solution builds the desktop app and core library. Run the test project separately. With Node.js installed, run `node --test Artwork.Tests/PlayerPage.test.js` from the repository root to verify playback events without a network connection. Use an interactive Windows desktop to check both skins, WebView2, media codecs and audio output. Keep live account and folder checks on the configured PC.
+The source lives at `C:\Users\alexa\source\MyPc\Artwork` in its own Git repository on the `master` branch. Visual Studio is not required. A .NET CLI build creates disposable `bin` and `obj` directories, which are not part of the source. For cloud development, use a Windows runner with the .NET 10 SDK for the Release build and the default console tests. A clean checkout needs no Google account, VPN subscription or personal music folder for these checks. The solution builds the desktop app and core library. Run the test project separately. With Node.js installed, run `node --test Artwork.Tests/PlayerPage.test.js` from the repository root to verify playback events without a network connection. Use an interactive Windows desktop to check both skins, WebView2, media codecs and audio output. Keep live account and folder checks on the configured PC.
 
 On the primary PC, restart Artwork after every desktop update, even during playback. Close it normally to preserve the track and position, then launch the installed build with `--motherland --control`. VK and local tracks reopen paused when available. YouTube preview positions are not saved.
 
-Publish into an empty output directory to avoid carrying over assemblies from older builds. The Start menu and desktop shortcuts on the primary PC both target `C:\Users\alexa\source\repos\Artwork\build\Desktop\Artwork.Win.exe`. The separate `C:\Users\alexa\source\repos\Artwork\build\Player` directory is disposable after verification. The blue waveform is the executable icon. The alternate disc is preserved in `C:\Users\alexa\source\repos\Artwork\Artwork.Win\app.ico`.
+Publish into an empty output directory to avoid carrying over assemblies from older builds. The Start menu and desktop shortcuts on the primary PC both target `C:\Users\alexa\source\MyPc\Artwork\build\Desktop\Artwork.Win.exe`. The blue waveform is the executable icon. The alternate disc is preserved in `C:\Users\alexa\source\MyPc\Artwork\Artwork.Win\app.ico`.
 
 The optional `--xray` check uses the local Happ installation and a dummy loopback server. The `--music` check requires saved settings and access to the configured music folder. Omit either flag when its prerequisites are unavailable.
 
