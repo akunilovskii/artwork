@@ -25,20 +25,39 @@
         reportArtwork();
     };
     let request;
-    window.artworkRequest = (id, revision) => {
-        request = { id, revision };
+    window.artworkRequest = (id, revision, seconds) => {
+        request = { id, revision, seconds, started: false, progressed: false };
     };
+    function matchesDuration() {
+        return request && Number.isFinite(audio.duration) && audio.duration > 0 &&
+            Math.abs(audio.duration - request.seconds) <= 3;
+    }
     function finishTrack(event) {
-        if (event.target !== audio || !request) return;
-        // Keep VK's unfiltered autoplay handler from advancing before the app picks a row.
+        // VK can also play a short auxiliary sound through a detached audio element.
+        if (event.target !== audio || !matchesDuration()) return;
         event.stopImmediatePropagation();
+        if (!request.started || !request.progressed || !audio.ended ||
+            !Number.isFinite(audio.currentTime) || Math.abs(audio.duration - audio.currentTime) > 1) return;
         window.chrome.webview.postMessage({ ended: request.id, revision: request.revision });
         request = null;
     }
     const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause', 'playing'];
     function reportPosition(event) {
-        if (event?.type === 'playing' && request)
+        if (event && event.target !== audio) return;
+        if (!request) return;
+        if (event?.type === 'emptied') {
+            request.started = request.progressed = false;
+            return;
+        }
+        if (!matchesDuration()) return;
+        if (!request.started && !audio.paused && !audio.ended &&
+            (event?.type === 'playing' || event?.type === 'timeupdate')) {
+            request.started = true;
             window.chrome.webview.postMessage({ started: request.id, revision: request.revision });
+        }
+        if (!request.started) return;
+        if (event?.type === 'timeupdate' && !audio.paused && !audio.ended && audio.currentTime > 0)
+            request.progressed = true;
         if (event?.type === 'pause' || event?.type === 'playing')
             window.chrome.webview.postMessage({paused: audio.paused});
         reportArtwork();
@@ -46,7 +65,7 @@
         window.chrome.webview.postMessage({ position: audio.currentTime, duration, revision: request?.revision });
     }
     window.artworkToggle = (revision, startOnly) => {
-        if (!audio || !request) return false;
+        if (!audio || !matchesDuration() || !request.started) return false;
         request.revision = revision;
         if (audio.paused) audio.play();
         else if (!startOnly) audio.pause();
@@ -71,6 +90,7 @@
                 for (const event of events) audio?.removeEventListener(event, reportPosition);
                 audio?.removeEventListener('ended', finishTrack, true);
                 audio = this;
+                if (request) request.started = request.progressed = false;
                 audio.addEventListener('ended', finishTrack, true);
                 for (const event of events) audio.addEventListener(event, reportPosition);
                 reportPosition();

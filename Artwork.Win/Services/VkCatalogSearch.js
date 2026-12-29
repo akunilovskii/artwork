@@ -28,7 +28,7 @@
             data.Seconds === match.Seconds && data.Id === match.Id);
         if (!current) return false;
         if (!window.artworkRequest) return false;
-        window.artworkRequest(key, revision);
+        window.artworkRequest(key, revision, match.Seconds);
         window.artworkShowCover({ key, title: match.Title, artist: match.Artist });
         current.play.click();
         return true;
