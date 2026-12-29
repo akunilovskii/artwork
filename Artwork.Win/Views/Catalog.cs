@@ -63,6 +63,7 @@ public partial class MotherlandView
     private VkCandidate[] _candidates = [];
     private TaskCompletionSource<string>? _playStart;
     private string? _lastStart;
+    private JsonElement? _startDetails;
 
     private async Task SearchAndPlayAsync(PlayerRow row, int revision)
     {
@@ -73,6 +74,7 @@ public partial class MotherlandView
         if (revision != _playRevision || Model.LocalSong != null) return;
         _requested = null;
         _lastStart = null;
+        _startDetails = null;
         Model.Status = "";
         _candidates = [];
         _vkChoice = null;
@@ -121,14 +123,21 @@ public partial class MotherlandView
             catch (TimeoutException) { outcome = "Timeout"; }
             if (!Current()) return;
             _lastStart = outcome;
-            if (outcome != "Playing") _requested = null;
+            if (outcome != "Playing")
+            {
+                var details = await core.ExecuteScriptAsync("window.artworkPlaybackState?.()");
+                if (!Current()) return;
+                _startDetails = JsonSerializer.Deserialize<JsonElement?>(details);
+                if (start.Task.IsCompletedSuccessfully) outcome = _lastStart = start.Task.Result;
+                if (outcome is not ("Playing" or "Timeout")) _requested = null;
+            }
             Model.Status = outcome switch
             {
                 "Playing" => "",
                 "NotAllowedError" => "VK заблокировал запуск. Открой VK в настройках и проверь воспроизведение.",
                 "NotSupportedError" => "VK не поддерживает воспроизведение этой записи.",
                 "MissingButton" => "Результаты VK изменились. Выбери трек ещё раз.",
-                "Timeout" => "Версия найдена, но VK не начал воспроизведение за 15 секунд.",
+                "Timeout" => "VK не подтвердил запуск за 15 секунд. Нажми ещё раз для повтора.",
                 _ => "VK не запустил трек. Проверь доступ к записи."
             };
             UpdateTaskbar();

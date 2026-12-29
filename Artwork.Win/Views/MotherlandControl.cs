@@ -38,7 +38,7 @@ public partial class MotherlandView
                     visible = Tracks.IsVisible, total = vm.Songs.Count,
                     saved = vm.SavedCount, rejected = vm.RejectedCount,
                     page = vm.Summary, notice = vm.Status,
-                    candidates = _candidates.Length, selected = _vkChoice, playback = _lastStart,
+                    candidates = _candidates.Length, selected = _vkChoice, playback = _lastStart, details = _startDetails,
                     results = Environment.GetCommandLineArgs().Contains("--preview") ? _candidates : null,
                     covers = vm.VisibleRows.Count(x => x.Thumbnail != null)
                 };

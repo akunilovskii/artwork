@@ -75,3 +75,22 @@ test('A complete track advances once with the original catalog key and revision'
     assert.equal(ended[0].ended, 'ya:1');
     assert.equal(ended[0].revision, 7);
 });
+
+test('A cue during buffering cannot steal the song or its controls', () => {
+    const { messages, Audio } = player();
+    const song = new Audio();
+    song.duration = NaN;
+    song.play();
+    const cue = new Audio();
+    cue.duration = 0.25;
+    cue.play();
+    cue.finish(0.25);
+    song.duration = 144;
+    song.progress(1);
+    assert.equal(messages.filter(m => m.started).length, 1);
+    cue.play();
+    song.progress(42);
+    assert.equal(messages.at(-1).position, 42);
+    song.finish(144);
+    assert.equal(messages.at(-1).ended, 'ya:1');
+});

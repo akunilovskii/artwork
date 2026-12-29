@@ -25,12 +25,17 @@
         reportArtwork();
     };
     let request;
+    const attempts = new WeakMap();
+    const diagnostics = [];
+    window.artworkPlaybackState = () => diagnostics;
     window.artworkRequest = (id, revision, seconds) => {
+        audio = null;
+        diagnostics.length = 0;
         request = { id, revision, seconds, started: false, progressed: false };
     };
-    function matchesDuration() {
-        return request && Number.isFinite(audio.duration) && audio.duration > 0 &&
-            Math.abs(audio.duration - request.seconds) <= 3;
+    function matchesDuration(element = audio) {
+        return request && element && Number.isFinite(element.duration) && element.duration > 0 &&
+            Math.abs(element.duration - request.seconds) <= 3;
     }
     function finishTrack(event) {
         // VK can also play a short auxiliary sound through a detached audio element.
@@ -41,10 +46,27 @@
         window.chrome.webview.postMessage({ ended: request.id, revision: request.revision });
         request = null;
     }
-    const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause', 'playing'];
+    const events = ['timeupdate', 'durationchange', 'seeked', 'loadedmetadata', 'emptied', 'pause', 'playing', 'error', 'waiting', 'stalled'];
     function reportPosition(event) {
-        if (event && event.target !== audio) return;
-        if (!request) return;
+        const element = event?.target ?? audio;
+        const attempt = attempts.get(element);
+        if (!request || attempt?.request !== request) return;
+        if (event) {
+            const info = attempt.info;
+            info.duration = Number.isFinite(element.duration) ? element.duration : null;
+            info.position = element.currentTime;
+            info.last = event.type;
+            if (event.type === 'error') info.error = element.error?.code;
+            if (event.type === 'playing') info.playing = true;
+        }
+        // Keep listening to the requested song even if a second element plays a short cue.
+        if (element !== audio) {
+            if (!matchesDuration(element) || element.paused || element.ended ||
+                (event?.type !== 'playing' && event?.type !== 'timeupdate')) return;
+            if (audio && !audio.paused && matchesDuration()) return;
+            audio = element;
+            request.started = request.progressed = false;
+        }
         if (event?.type === 'emptied') {
             request.started = request.progressed = false;
             return;
@@ -85,23 +107,23 @@
         return audio?.volume ?? level;
     };
     HTMLMediaElement.prototype.play = function (...args) {
-        if (this instanceof HTMLAudioElement) {
-            if (audio !== this) {
-                for (const event of events) audio?.removeEventListener(event, reportPosition);
-                audio?.removeEventListener('ended', finishTrack, true);
-                audio = this;
-                if (request) request.started = request.progressed = false;
-                audio.addEventListener('ended', finishTrack, true);
-                for (const event of events) audio.addEventListener(event, reportPosition);
-                reportPosition();
-            }
-            this.volume = level;
+        if (!(this instanceof HTMLAudioElement)) return play.apply(this, args);
+        if (!attempts.has(this)) {
+            this.addEventListener('ended', finishTrack, true);
+            for (const event of events) this.addEventListener(event, reportPosition);
         }
+        const info = { last: 'play' };
+        attempts.set(this, { request, info });
+        if (diagnostics.length === 8) diagnostics.shift();
+        diagnostics.push(info);
+        this.volume = level;
         const result = play.apply(this, args);
-        if (this === audio && request && result) {
+        if (request && result) {
             const revision = request.revision;
             result.catch(error => {
-                if (request?.revision === revision && error.name !== 'AbortError')
+                info.failure = error.name;
+                if (request?.revision === revision && error.name !== 'AbortError' &&
+                    (this === audio || (!audio && matchesDuration(this))))
                     window.chrome.webview.postMessage({ playFailed: error.name, revision });
             });
         }

@@ -396,6 +396,11 @@ public partial class MotherlandView : UserControl
                 if (root.TryGetProperty("revision", out var revisionTag) && revisionTag.GetInt32() != _playRevision) return;
                 if (root.TryGetProperty("started", out var started) && started.GetString() == _requested?.Key)
                 {
+                    if (_playStart == null && _lastStart == "Timeout")
+                    {
+                        _lastStart = "Playing";
+                        model.Status = "";
+                    }
                     _playStart?.TrySetResult("Playing");
                     return;
                 }
